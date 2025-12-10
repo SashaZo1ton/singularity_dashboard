@@ -8,6 +8,7 @@ import { AICore3D } from "@/components/AICore3D";
 import { SINGULARITY_DATA } from "@/lib/data";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
 import { Volume2, VolumeX, Cpu, Atom, Brain, Bot, Activity } from "lucide-react";
+import { AudioVisualizer } from "@/components/AudioVisualizer";
 import { useEffect } from "react";
 
 export default function Home() {
@@ -39,9 +40,12 @@ export default function Home() {
           </div>
         </div>
         
-        <div className="w-1/3 flex justify-center">
+        <div className="w-1/3 flex flex-col items-center justify-center gap-1">
           <div className="px-4 py-1 border border-cyan-500/30 rounded-full bg-cyan-950/30 text-[10px] tracking-[0.3em] text-cyan-300">
             {SINGULARITY_DATA.countdown.targetDate.split('T')[0]} // CONVERGENCE
+          </div>
+          <div className="w-32 h-4">
+            <AudioVisualizer />
           </div>
         </div>
 

@@ -3,7 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 export function useAudioEngine() {
   const audioContextRef = useRef<AudioContext | null>(null);
   const masterGainRef = useRef<GainNode | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
   const musicAudioRef = useRef<HTMLAudioElement | null>(null);
+  const sourceNodeRef = useRef<MediaElementAudioSourceNode | null>(null);
 
   const [isMuted, setIsMuted] = useState(true);
   const [isInitialized, setIsInitialized] = useState(false);
@@ -20,9 +22,22 @@ export function useAudioEngine() {
     masterGain.connect(ctx.destination);
     masterGainRef.current = masterGain;
 
+    // Create Analyser
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 256;
+    analyser.connect(masterGain);
+    analyserRef.current = analyser;
+
     setIsInitialized(true);
     setIsMuted(false);
-    // Ambient noise removed as per user request
+  };
+
+  const getAudioData = () => {
+    if (!analyserRef.current) return new Uint8Array(0);
+    const bufferLength = analyserRef.current.frequencyBinCount;
+    const dataArray = new Uint8Array(bufferLength);
+    analyserRef.current.getByteFrequencyData(dataArray);
+    return dataArray;
   };
 
   const playHoverSound = () => {
@@ -38,8 +53,14 @@ export function useAudioEngine() {
     gain.gain.setValueAtTime(0.05, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
 
-    osc.connect(gain);
-    gain.connect(masterGainRef.current);
+    // Connect to analyser for visualization
+    if (analyserRef.current) {
+      osc.connect(gain);
+      gain.connect(analyserRef.current);
+    } else {
+      osc.connect(gain);
+      gain.connect(masterGainRef.current);
+    }
 
     osc.start();
     osc.stop(ctx.currentTime + 0.05);
@@ -59,8 +80,14 @@ export function useAudioEngine() {
     gain.gain.setValueAtTime(0.1, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
 
-    osc.connect(gain);
-    gain.connect(masterGainRef.current);
+    // Connect to analyser for visualization
+    if (analyserRef.current) {
+      osc.connect(gain);
+      gain.connect(analyserRef.current);
+    } else {
+      osc.connect(gain);
+      gain.connect(masterGainRef.current);
+    }
 
     osc.start();
     osc.stop(ctx.currentTime + 0.1);
@@ -74,7 +101,19 @@ export function useAudioEngine() {
       const music = new Audio('/sounds/Schuro-FeelMe.mp3');
       music.volume = 0.3; // Moderate volume
       music.loop = true;
+      music.crossOrigin = "anonymous"; // Enable CORS for audio analysis
       musicAudioRef.current = music;
+      
+      // Connect music to analyser if context is ready
+      if (audioContextRef.current && analyserRef.current && !sourceNodeRef.current) {
+        try {
+          const source = audioContextRef.current.createMediaElementSource(music);
+          source.connect(analyserRef.current);
+          sourceNodeRef.current = source;
+        } catch (e) {
+          console.warn("Could not connect media element source:", e);
+        }
+      }
       
       // Start playing immediately if not muted
       if (!isMuted) {
@@ -99,6 +138,18 @@ export function useAudioEngine() {
     // Play JARVIS voice
     const audio = new Audio('/audio/system_init.wav');
     audio.volume = 0.8;
+    audio.crossOrigin = "anonymous";
+    
+    // Connect voice to analyser
+    if (audioContextRef.current && analyserRef.current) {
+      try {
+        const source = audioContextRef.current.createMediaElementSource(audio);
+        source.connect(analyserRef.current);
+        // Note: we don't store this source as it's temporary
+      } catch (e) {
+        console.warn("Could not connect voice source:", e);
+      }
+    }
     
     audio.onended = () => {
       // Restore music volume after voice ends
@@ -145,10 +196,13 @@ export function useAudioEngine() {
   // Cleanup on unmount
   useEffect(() => {
     return () => {
-
       if (musicAudioRef.current) {
         musicAudioRef.current.pause();
         musicAudioRef.current = null;
+      }
+      if (sourceNodeRef.current) {
+        sourceNodeRef.current.disconnect();
+        sourceNodeRef.current = null;
       }
     };
   }, []);
@@ -159,6 +213,7 @@ export function useAudioEngine() {
     playClickSound,
     playSystemVoice,
     toggleMute,
+    getAudioData,
     isMuted,
     isInitialized
   };
