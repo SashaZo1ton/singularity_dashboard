@@ -7,11 +7,13 @@ import { NewsFeed } from "@/components/NewsFeed";
 import { AICore3D } from "@/components/AICore3D";
 import { SINGULARITY_DATA } from "@/lib/data";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
+import { useIdleTimer } from "@/hooks/useIdleTimer";
 import { Volume2, VolumeX, Cpu, Atom, Brain, Bot, Activity } from "lucide-react";
 import { useEffect } from "react";
 
 export default function Home() {
   const { initAudio, playHoverSound, playClickSound, playSystemVoice, toggleMute, isMuted, isInitialized } = useAudioEngine();
+  const isIdle = useIdleTimer(10000); // 10 seconds idle timeout
 
   useEffect(() => {
     if (isInitialized && !isMuted) {
@@ -27,7 +29,7 @@ export default function Home() {
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,#050A14_100%)] pointer-events-none"></div>
 
       {/* Header - Compact & Symmetric */}
-      <header className="flex-none h-16 border-b border-cyan-500/20 bg-[#050A14]/80 backdrop-blur-sm flex items-center justify-between px-6 relative z-20">
+      <header className={`flex-none h-16 border-b border-cyan-500/20 bg-[#050A14]/80 backdrop-blur-sm flex items-center justify-between px-6 relative z-20 transition-all duration-1000 ${isIdle ? '-translate-y-full opacity-0' : 'translate-y-0 opacity-100'}`}>
         <div className="flex items-center gap-3 w-1/3">
           <div className="w-8 h-8 border border-cyan-500 rounded-full flex items-center justify-center animate-[spin_10s_linear_infinite]">
             <div className="w-5 h-5 border border-cyan-400 rounded-full animate-[spin_3s_linear_infinite_reverse]"></div>
@@ -61,10 +63,10 @@ export default function Home() {
       </header>
 
       {/* Main Content - Rubber Grid Layout */}
-      <main className="flex-1 min-h-0 p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-4 gap-4 lg:gap-6 relative z-10 overflow-y-auto lg:overflow-hidden">
+      <main className="flex-1 min-h-0 p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-4 gap-4 lg:gap-6 relative z-10 overflow-y-auto lg:overflow-hidden transition-all duration-1000">
         
         {/* Left Column: Intelligence & Compute */}
-        <div className="flex flex-col gap-4 lg:gap-6 h-full">
+        <div className={`flex flex-col gap-4 lg:gap-6 h-full transition-all duration-1000 ${isIdle ? '-translate-x-full opacity-0' : 'translate-x-0 opacity-100'}`}>
           {/* AI Panel */}
           <div className="flex-1 min-h-[250px] hud-panel p-4 flex flex-col hover:border-cyan-400/50 transition-colors group bg-[#050A14]/50 backdrop-blur-sm">
             <div className="flex items-center gap-2 mb-2 text-cyan-400 border-b border-cyan-500/20 pb-2">
@@ -94,7 +96,7 @@ export default function Home() {
         </div>
 
         {/* Center Column: The Core (Double Width) */}
-        <div className="lg:col-span-2 flex flex-col gap-4 lg:gap-6 h-full relative">
+        <div className={`lg:col-span-2 flex flex-col gap-4 lg:gap-6 h-full relative transition-all duration-1000 ${isIdle ? 'scale-150 z-50' : 'scale-100 z-0'}`}>
           
           {/* 3D Core Visualization */}
           <div className="flex-[2] relative min-h-[300px] lg:min-h-0 rounded-lg border border-cyan-500/10 bg-black/20 overflow-hidden">
@@ -103,21 +105,21 @@ export default function Home() {
             </div>
             
             {/* Floating Countdown Overlay */}
-            <div className="absolute bottom-8 left-0 right-0 flex justify-center pointer-events-none">
+            <div className={`absolute bottom-8 left-0 right-0 flex justify-center pointer-events-none transition-all duration-1000 ${isIdle ? 'opacity-0' : 'opacity-100'}`}>
               <div className="bg-black/60 backdrop-blur-md border border-cyan-500/30 px-8 py-4 rounded-2xl">
                 <CountdownTimer />
               </div>
             </div>
 
             {/* Decorative Corners */}
-            <div className="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-cyan-500"></div>
-            <div className="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-cyan-500"></div>
-            <div className="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-cyan-500"></div>
-            <div className="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-cyan-500"></div>
+            <div className={`absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-cyan-500 transition-opacity duration-1000 ${isIdle ? 'opacity-0' : 'opacity-100'}`}></div>
+            <div className={`absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-cyan-500 transition-opacity duration-1000 ${isIdle ? 'opacity-0' : 'opacity-100'}`}></div>
+            <div className={`absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-cyan-500 transition-opacity duration-1000 ${isIdle ? 'opacity-0' : 'opacity-100'}`}></div>
+            <div className={`absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-cyan-500 transition-opacity duration-1000 ${isIdle ? 'opacity-0' : 'opacity-100'}`}></div>
           </div>
 
           {/* News Feed Terminal */}
-          <div className="flex-1 min-h-[200px] hud-panel overflow-hidden flex flex-col bg-[#050A14]/80 backdrop-blur-sm">
+          <div className={`flex-1 min-h-[200px] hud-panel overflow-hidden flex flex-col bg-[#050A14]/80 backdrop-blur-sm transition-all duration-1000 ${isIdle ? 'translate-y-full opacity-0' : 'translate-y-0 opacity-100'}`}>
             <div className="px-4 py-2 border-b border-cyan-500/20 flex items-center justify-between bg-cyan-950/20">
               <div className="flex items-center gap-2 text-cyan-400">
                 <Activity size={14} />
@@ -136,7 +138,7 @@ export default function Home() {
         </div>
 
         {/* Right Column: Robotics & Fusion */}
-        <div className="flex flex-col gap-4 lg:gap-6 h-full">
+        <div className={`flex flex-col gap-4 lg:gap-6 h-full transition-all duration-1000 ${isIdle ? 'translate-x-full opacity-0' : 'translate-x-0 opacity-100'}`}>
           {/* Robotics Panel */}
           <div className="flex-1 min-h-[250px] hud-panel p-4 flex flex-col hover:border-cyan-400/50 transition-colors group bg-[#050A14]/50 backdrop-blur-sm">
             <div className="flex items-center gap-2 mb-2 text-cyan-400 border-b border-cyan-500/20 pb-2">
