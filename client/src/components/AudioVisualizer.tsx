@@ -4,7 +4,7 @@ import { useAudioEngine } from '@/hooks/useAudioEngine';
 export function AudioVisualizer() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { getAudioData, isInitialized, isMuted } = useAudioEngine();
-  const animationRef = useRef<number>();
+  const animationRef = useRef<number>(0);
 
   useEffect(() => {
     if (!isInitialized || isMuted) {
@@ -19,7 +19,7 @@ export function AudioVisualizer() {
     if (!ctx) return;
 
     const render = () => {
-      const dataArray = getAudioData(); // getAudioData doesn't take arguments in updated hook
+      const dataArray = getAudioData();
       const width = canvas.width;
       const height = canvas.height;
       
