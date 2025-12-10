@@ -61,9 +61,16 @@ export function ComputeChart() {
           <div className="text-[10px] text-cyan-400 uppercase">NVIDIA Share</div>
           <div className="text-lg font-bold text-white">{SINGULARITY_DATA.compute.globalGpu.nvidia}%</div>
         </div>
-        <div className="bg-cyan-900/20 p-2 border border-cyan-500/20">
-          <div className="text-[10px] text-cyan-400 uppercase">Clusters</div>
-          <div className="text-lg font-bold text-white">{SINGULARITY_DATA.compute.clusters.length}</div>
+        <div className="bg-cyan-900/20 p-2 border border-cyan-500/20 col-span-3">
+          <div className="text-[10px] text-cyan-400 uppercase mb-1">Top Clusters</div>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {SINGULARITY_DATA.compute.clusters.map(c => (
+              <div key={c.id} className="flex-shrink-0 bg-black/40 px-2 py-1 border border-cyan-500/30 rounded text-[10px]">
+                <span className="text-white font-bold">{c.name}</span>
+                <span className="block text-cyan-500/70 text-[8px]">{c.desc}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>
