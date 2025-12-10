@@ -7,14 +7,26 @@ export function ComputeChart() {
 
   return (
     <div 
-      className="h-full w-full flex flex-col"
+      className="h-full w-full flex flex-col relative"
       onMouseEnter={playHoverSound}
     >
-      <div className="flex-1 min-h-[100px]">
+      {/* Overlay Metrics */}
+      <div className="absolute top-2 right-2 z-10 flex gap-3">
+        <div className="text-right">
+          <div className="text-[8px] text-cyan-500/70 uppercase">FLOP Cost</div>
+          <div className="text-xs font-bold text-white">${SINGULARITY_DATA.compute.flopCost}</div>
+        </div>
+        <div className="text-right">
+          <div className="text-[8px] text-cyan-500/70 uppercase">NVIDIA</div>
+          <div className="text-xs font-bold text-white">{SINGULARITY_DATA.compute.nvidiaShare}%</div>
+        </div>
+      </div>
+
+      <div className="flex-1 min-h-0">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart
             data={SINGULARITY_DATA.compute.growthCurve}
-            margin={{ top: 5, right: 5, left: -20, bottom: 0 }}
+            margin={{ top: 10, right: 5, left: -20, bottom: 0 }}
           >
             <defs>
               <linearGradient id="colorPower" x1="0" y1="0" x2="0" y2="1">
@@ -47,28 +59,6 @@ export function ComputeChart() {
             />
           </AreaChart>
         </ResponsiveContainer>
-      </div>
-
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <div className="bg-cyan-900/20 p-1.5 border border-cyan-500/20">
-          <div className="text-[9px] text-cyan-400 uppercase">FLOP Cost</div>
-          <div className="text-sm font-bold text-white">${SINGULARITY_DATA.compute.flopCost}</div>
-        </div>
-        <div className="bg-cyan-900/20 p-1.5 border border-cyan-500/20">
-          <div className="text-[9px] text-cyan-400 uppercase">NVIDIA Share</div>
-          <div className="text-sm font-bold text-white">{SINGULARITY_DATA.compute.nvidiaShare}%</div>
-        </div>
-        <div className="bg-cyan-900/20 p-1.5 border border-cyan-500/20 col-span-2">
-          <div className="text-[9px] text-cyan-400 uppercase mb-1">Top Clusters</div>
-          <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-            {SINGULARITY_DATA.compute.topClusters.map((c, i) => (
-              <div key={i} className="flex-shrink-0 bg-black/40 px-2 py-1 border border-cyan-500/30 rounded text-[9px] min-w-[80px]">
-                <span className="text-white font-bold block truncate">{c.name}</span>
-                <span className="block text-cyan-500/70 text-[8px]">{c.size.toLocaleString()} {c.type}</span>
-              </div>
-            ))}
-          </div>
-        </div>
       </div>
     </div>
   );

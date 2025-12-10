@@ -86,7 +86,7 @@ export default function Home() {
               <div className="flex-1 relative min-h-0">
                 <ComputeChart />
               </div>
-              <div className="h-[80px] border-t border-cyan-500/10 pt-2">
+              <div className="h-[110px] border-t border-cyan-500/10 pt-2 mt-2">
                 <QuantumProcessor />
               </div>
             </div>
@@ -173,7 +173,7 @@ export default function Home() {
               </div>
 
               <div className="mt-2 text-[9px] text-cyan-500/40 font-mono border-t border-cyan-500/10 pt-2">
-                &gt; SYSTEMS: {SINGULARITY_DATA.robotics.keyPlayers.join(" / ")}
+                {">"} SYSTEMS: {SINGULARITY_DATA.robotics.keyPlayers.join(" / ")}
               </div>
             </div>
           </div>
