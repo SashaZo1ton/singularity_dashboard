@@ -4,6 +4,7 @@ import { ComputeChart } from "@/components/ComputeChart";
 import { FusionReactor } from "@/components/FusionReactor";
 import { QuantumProcessor } from "@/components/QuantumProcessor";
 import { NewsFeed } from "@/components/NewsFeed";
+import { AICore3D } from "@/components/AICore3D";
 import { SINGULARITY_DATA } from "@/lib/data";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
 import { Volume2, VolumeX, Cpu, Atom, Brain, Bot } from "lucide-react";
@@ -110,13 +111,17 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Middle Row: Countdown & News */}
+        {/* Middle Row: 3D Core & Countdown & News */}
         <div className="md:col-span-8 flex flex-col justify-center items-center relative min-h-[300px]">
-          <div className="absolute inset-0 flex items-center justify-center opacity-20 pointer-events-none">
-            <div className="w-[500px] h-[500px] border border-cyan-500/30 rounded-full animate-[spin_60s_linear_infinite]"></div>
-            <div className="absolute w-[400px] h-[400px] border border-cyan-500/20 rounded-full animate-[spin_40s_linear_infinite_reverse]"></div>
+          {/* 3D Core Background */}
+          <div className="absolute inset-0 z-0 opacity-80">
+            <AICore3D />
           </div>
-          <CountdownTimer />
+          
+          {/* Countdown Overlay */}
+          <div className="relative z-10 pointer-events-none">
+            <CountdownTimer />
+          </div>
         </div>
 
         <div className="md:col-span-4 h-[300px]">
@@ -127,7 +132,7 @@ export default function Home() {
 
       {/* Footer */}
       <footer className="mt-6 border-t border-cyan-500/30 pt-4 flex justify-between items-center text-[10px] text-cyan-500/50 uppercase tracking-widest relative z-10">
-        <div>SINGULARITY DASHBOARD v2.0 // QUANTUM READY</div>
+        <div>SINGULARITY DASHBOARD v3.0 // 3D CORE ONLINE</div>
         <div className="flex gap-4 items-center">
           <button 
             onClick={(e) => { e.stopPropagation(); toggleMute(); playClickSound(); }}
