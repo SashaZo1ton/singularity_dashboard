@@ -26,7 +26,7 @@ export function ComputeChart() {
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart
             data={SINGULARITY_DATA.compute.growthCurve}
-            margin={{ top: 10, right: 5, left: -20, bottom: 0 }}
+            margin={{ top: 10, right: 5, left: -20, bottom: 0 }} style={{height: '137px'}}
           >
             <defs>
               <linearGradient id="colorPower" x1="0" y1="0" x2="0" y2="1">

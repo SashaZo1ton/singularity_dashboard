@@ -9,9 +9,9 @@ export function QuantumProcessor() {
       className="h-full flex flex-col relative overflow-hidden"
       onMouseEnter={playHoverSound}
     >
-      <div className="flex justify-between items-center mb-4 border-b border-cyan-500/30 pb-2">
-        <h3 className="text-cyan-400 text-xs tracking-widest uppercase">Quantum Computing</h3>
-        <span className="text-[10px] text-cyan-500/50">ERR: {SINGULARITY_DATA.quantum.errorRate}%</span>
+      <div className="flex justify-between items-center mb-4 border-b border-cyan-500/30 pb-2" style={{width: '346px', height: '36px'}}>
+        <h3 className="text-cyan-400 text-xs tracking-widest uppercase" style={{height: '16px'}}>Quantum Computing</h3>
+        <span className="text-[10px] text-cyan-500/50" style={{height: '17px'}}>ERR: {SINGULARITY_DATA.quantum.errorRate}%</span>
       </div>
 
       <div className="flex-1 grid grid-cols-2 gap-4">

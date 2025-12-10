@@ -34,7 +34,7 @@ export default function Home() {
           </div>
           <div>
             <h1 className="text-xl font-bold text-white tracking-[0.2em] hud-text-glow font-display">
-              SINGULARITY <span className="text-cyan-400">NEXUS</span>
+              SINGULARITY <span className="text-cyan-400">INDEX</span>
             </h1>
           </div>
         </div>
@@ -86,7 +86,7 @@ export default function Home() {
               <div className="flex-1 relative min-h-0">
                 <ComputeChart />
               </div>
-              <div className="h-[110px] border-t border-cyan-500/10 pt-2 mt-2">
+              <div className="h-[110px] border-t border-cyan-500/10 pt-2 mt-2" style={{height: '172px'}}>
                 <QuantumProcessor />
               </div>
             </div>

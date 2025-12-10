@@ -112,24 +112,50 @@ export function useAudioEngine() {
   const playSystemVoice = () => {
     if (isMuted) return;
     
+    // Duck music volume if playing
+    if (musicAudioRef.current && !musicAudioRef.current.paused) {
+      // Smoothly lower volume to 20%
+      const fadeOut = setInterval(() => {
+        if (musicAudioRef.current && musicAudioRef.current.volume > 0.1) {
+          musicAudioRef.current.volume = Math.max(0.1, musicAudioRef.current.volume - 0.05);
+        } else {
+          clearInterval(fadeOut);
+        }
+      }, 50);
+    }
+
     // Play JARVIS voice
     const audio = new Audio('/audio/system_init.wav');
     audio.volume = 0.8;
+    
+    audio.onended = () => {
+      // Restore music volume after voice ends
+      if (musicAudioRef.current && !musicAudioRef.current.paused) {
+        const fadeIn = setInterval(() => {
+          if (musicAudioRef.current && musicAudioRef.current.volume < 0.3) {
+            musicAudioRef.current.volume = Math.min(0.3, musicAudioRef.current.volume + 0.05);
+          } else {
+            clearInterval(fadeIn);
+          }
+        }, 100);
+      }
+    };
+
     audio.play().catch(e => console.log("Audio play failed", e));
 
-    // Schedule background music to start 10 minutes (600000ms) after voice
-    // For testing purposes, we can set this to a shorter duration if needed, but user asked for 10 mins
-    if (musicTimeoutRef.current) clearTimeout(musicTimeoutRef.current);
-    
-    musicTimeoutRef.current = setTimeout(() => {
+    // Schedule background music to start immediately (or keep playing if already started)
+    // User requested "moderately playing music"
+    if (!musicAudioRef.current) {
+      const music = new Audio('/sounds/Schuro-FeelMe.mp3');
+      music.volume = 0.3; // Moderate volume
+      music.loop = true;
+      musicAudioRef.current = music;
+      
+      // Start playing immediately if not muted
       if (!isMuted) {
-        const music = new Audio('/sounds/cornfield_chase.mp3');
-        music.volume = 0.4; // Background level
-        music.loop = true;
         music.play().catch(e => console.log("Music play failed", e));
-        musicAudioRef.current = music;
       }
-    }, 600000); // 10 minutes
+    }
   };
 
   const toggleMute = () => {
