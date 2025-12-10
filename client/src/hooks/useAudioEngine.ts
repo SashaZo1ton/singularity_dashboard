@@ -4,7 +4,7 @@ export function useAudioEngine() {
   const audioContextRef = useRef<AudioContext | null>(null);
   const masterGainRef = useRef<GainNode | null>(null);
   const musicAudioRef = useRef<HTMLAudioElement | null>(null);
-  const musicTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
   const [isMuted, setIsMuted] = useState(true);
   const [isInitialized, setIsInitialized] = useState(false);
 
@@ -69,9 +69,24 @@ export function useAudioEngine() {
   const playSystemVoice = () => {
     if (isMuted) return;
     
+    // Start background music immediately if not already playing
+    if (!musicAudioRef.current) {
+      const music = new Audio('/sounds/Schuro-FeelMe.mp3');
+      music.volume = 0.3; // Moderate volume
+      music.loop = true;
+      musicAudioRef.current = music;
+      
+      // Start playing immediately if not muted
+      if (!isMuted) {
+        music.play().catch(e => console.log("Music play failed", e));
+      }
+    } else if (musicAudioRef.current.paused && !isMuted) {
+      musicAudioRef.current.play().catch(e => console.log("Music play failed", e));
+    }
+
     // Duck music volume if playing
     if (musicAudioRef.current && !musicAudioRef.current.paused) {
-      // Smoothly lower volume to 20%
+      // Smoothly lower volume to 10% for better voice clarity
       const fadeOut = setInterval(() => {
         if (musicAudioRef.current && musicAudioRef.current.volume > 0.1) {
           musicAudioRef.current.volume = Math.max(0.1, musicAudioRef.current.volume - 0.05);
@@ -99,20 +114,6 @@ export function useAudioEngine() {
     };
 
     audio.play().catch(e => console.log("Audio play failed", e));
-
-    // Schedule background music to start immediately (or keep playing if already started)
-    // User requested "moderately playing music"
-    if (!musicAudioRef.current) {
-      const music = new Audio('/sounds/Schuro-FeelMe.mp3');
-      music.volume = 0.3; // Moderate volume
-      music.loop = true;
-      musicAudioRef.current = music;
-      
-      // Start playing immediately if not muted
-      if (!isMuted) {
-        music.play().catch(e => console.log("Music play failed", e));
-      }
-    }
   };
 
   const toggleMute = () => {
@@ -144,7 +145,7 @@ export function useAudioEngine() {
   // Cleanup on unmount
   useEffect(() => {
     return () => {
-      if (musicTimeoutRef.current) clearTimeout(musicTimeoutRef.current);
+
       if (musicAudioRef.current) {
         musicAudioRef.current.pause();
         musicAudioRef.current = null;
