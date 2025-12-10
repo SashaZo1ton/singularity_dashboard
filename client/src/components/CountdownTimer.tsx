@@ -34,55 +34,68 @@ export function CountdownTimer() {
   }, []);
 
   return (
-    <div className="relative flex flex-col items-center justify-center p-8 hud-panel rounded-full aspect-square w-full max-w-[500px] mx-auto">
-      {/* Arc Reactor Background */}
-      <div className="absolute inset-0 rounded-full border-4 border-cyan-500/20 animate-[spin_10s_linear_infinite]"></div>
-      <div className="absolute inset-4 rounded-full border-2 border-cyan-400/10 animate-[spin_15s_linear_infinite_reverse]"></div>
+    <div className="relative flex flex-col items-center justify-center p-8 hud-panel rounded-full aspect-square w-full max-w-[500px] mx-auto overflow-hidden">
+      {/* Dynamic Rotating Rings - Perfectly Centered & Symmetric */}
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+        {/* Outer Ring - Clockwise */}
+        <div className="absolute w-[95%] h-[95%] rounded-full border border-cyan-500/30 border-t-transparent border-b-transparent animate-[spin_20s_linear_infinite]"></div>
+        
+        {/* Middle Ring - Counter-Clockwise */}
+        <div className="absolute w-[85%] h-[85%] rounded-full border-2 border-cyan-400/20 border-l-transparent border-r-transparent animate-[spin_15s_linear_infinite_reverse]"></div>
+        
+        {/* Inner Ring - Clockwise Fast */}
+        <div className="absolute w-[75%] h-[75%] rounded-full border border-cyan-300/10 border-dashed animate-[spin_30s_linear_infinite]"></div>
+        
+        {/* Core Ring - Pulse */}
+        <div className="absolute w-[65%] h-[65%] rounded-full border-4 border-cyan-500/5 animate-pulse"></div>
+      </div>
+
+      {/* Background Core Image */}
       <img 
         src="/images/arc-reactor-core.png" 
         alt="Core" 
-        className="absolute inset-0 w-full h-full object-contain opacity-30 animate-pulse"
+        className="absolute inset-0 w-full h-full object-contain opacity-20 animate-pulse pointer-events-none"
       />
       
-      <div className="z-10 text-center space-y-4">
-        <h2 className="text-cyan-400 text-sm tracking-[0.3em] uppercase animate-pulse">Time to Singularity</h2>
+      <div className="z-10 text-center space-y-6 relative">
+        <h2 className="text-cyan-400 text-sm tracking-[0.3em] uppercase animate-pulse font-bold">Time to Singularity</h2>
         
-        <div className="flex items-baseline justify-center gap-4 text-white hud-text-glow">
+        <div className="flex items-baseline justify-center gap-6 text-white hud-text-glow">
           <div className="flex flex-col items-center">
-            <span className="text-6xl font-bold">{timeLeft.years}</span>
-            <span className="text-xs text-cyan-500/70 uppercase">Years</span>
+            <span className="text-7xl font-bold font-display tracking-tighter">{timeLeft.years}</span>
+            <span className="text-xs text-cyan-500/70 uppercase tracking-widest mt-1">Years</span>
           </div>
-          <span className="text-4xl text-cyan-500">:</span>
+          <span className="text-5xl text-cyan-500/50 font-light">:</span>
           <div className="flex flex-col items-center">
-            <span className="text-6xl font-bold">{String(timeLeft.days).padStart(3, '0')}</span>
-            <span className="text-xs text-cyan-500/70 uppercase">Days</span>
+            <span className="text-7xl font-bold font-display tracking-tighter">{String(timeLeft.days).padStart(3, '0')}</span>
+            <span className="text-xs text-cyan-500/70 uppercase tracking-widest mt-1">Days</span>
           </div>
         </div>
 
-        <div className="flex items-center justify-center gap-4 text-cyan-100">
+        <div className="flex items-center justify-center gap-6 text-cyan-100 border-t border-cyan-500/20 pt-4 mx-auto w-fit px-6">
           <div className="flex flex-col items-center w-16">
-            <span className="text-2xl">{String(timeLeft.hours).padStart(2, '0')}</span>
-            <span className="text-[10px] text-cyan-500/70 uppercase">HRS</span>
+            <span className="text-2xl font-mono">{String(timeLeft.hours).padStart(2, '0')}</span>
+            <span className="text-[9px] text-cyan-500/70 uppercase tracking-wider">HRS</span>
           </div>
           <div className="flex flex-col items-center w-16">
-            <span className="text-2xl">{String(timeLeft.minutes).padStart(2, '0')}</span>
-            <span className="text-[10px] text-cyan-500/70 uppercase">MIN</span>
+            <span className="text-2xl font-mono">{String(timeLeft.minutes).padStart(2, '0')}</span>
+            <span className="text-[9px] text-cyan-500/70 uppercase tracking-wider">MIN</span>
           </div>
           <div className="flex flex-col items-center w-16">
-            <span className="text-2xl">{String(timeLeft.seconds).padStart(2, '0')}</span>
-            <span className="text-[10px] text-cyan-500/70 uppercase">SEC</span>
+            <span className="text-2xl font-mono">{String(timeLeft.seconds).padStart(2, '0')}</span>
+            <span className="text-[9px] text-cyan-500/70 uppercase tracking-wider">SEC</span>
           </div>
-          <div className="flex flex-col items-center w-12">
-            <span className="text-xl text-cyan-400">{String(timeLeft.milliseconds).padStart(2, '0')}</span>
-            <span className="text-[10px] text-cyan-500/70 uppercase">MS</span>
+          <div className="flex flex-col items-center w-12 border-l border-cyan-500/20 pl-4">
+            <span className="text-xl text-cyan-400 font-mono">{String(timeLeft.milliseconds).padStart(2, '0')}</span>
+            <span className="text-[9px] text-cyan-500/70 uppercase tracking-wider">MS</span>
           </div>
         </div>
       </div>
 
-      {/* Decorative Rings */}
-      <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100">
-        <circle cx="50" cy="50" r="48" fill="none" stroke="cyan" strokeWidth="0.2" strokeDasharray="4 2" className="opacity-30" />
-        <circle cx="50" cy="50" r="45" fill="none" stroke="cyan" strokeWidth="0.1" className="opacity-20" />
+      {/* SVG Overlay for Precision Markers */}
+      <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-40" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="49" fill="none" stroke="cyan" strokeWidth="0.1" />
+        <path d="M50 2 V5 M50 95 V98 M2 50 H5 M95 50 H98" stroke="cyan" strokeWidth="0.5" />
       </svg>
     </div>
   );
