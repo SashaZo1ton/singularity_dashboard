@@ -57,37 +57,37 @@ export function CountdownTimer() {
         className="absolute inset-0 w-full h-full object-contain opacity-20 animate-pulse pointer-events-none"
       />
       
-      <div className="z-10 text-center space-y-4 relative">
-        <h2 className="text-cyan-400 text-[10px] tracking-[0.3em] uppercase animate-pulse font-bold">Time to Singularity</h2>
+      <div className="z-10 text-center space-y-2 relative flex flex-col items-center justify-center h-full pb-4">
+        <h2 className="text-cyan-400 text-[9px] tracking-[0.3em] uppercase animate-pulse font-bold mb-1">Time to Singularity</h2>
         
-        <div className="flex items-baseline justify-center gap-4 text-white hud-text-glow drop-shadow-[0_0_10px_rgba(255,255,255,0.5)]">
+        <div className="flex items-baseline justify-center gap-3 text-white hud-text-glow drop-shadow-[0_0_15px_rgba(255,255,255,0.8)]">
           <div className="flex flex-col items-center">
-            <span className="text-5xl font-bold font-display tracking-tighter">{timeLeft.years}</span>
-            <span className="text-[10px] text-cyan-500/70 uppercase tracking-widest mt-1">Years</span>
+            <span className="text-4xl font-bold font-display tracking-tighter text-white">{timeLeft.years}</span>
+            <span className="text-[8px] text-cyan-100/80 uppercase tracking-widest mt-0.5 font-bold">Years</span>
           </div>
-          <span className="text-3xl text-cyan-500/50 font-light">:</span>
+          <span className="text-2xl text-cyan-500/50 font-light self-center mb-4">:</span>
           <div className="flex flex-col items-center">
-            <span className="text-5xl font-bold font-display tracking-tighter">{String(timeLeft.days).padStart(3, '0')}</span>
-            <span className="text-[10px] text-cyan-500/70 uppercase tracking-widest mt-1">Days</span>
+            <span className="text-4xl font-bold font-display tracking-tighter text-white">{String(timeLeft.days).padStart(3, '0')}</span>
+            <span className="text-[8px] text-cyan-100/80 uppercase tracking-widest mt-0.5 font-bold">Days</span>
           </div>
         </div>
 
-        <div className="flex items-center justify-center gap-4 text-cyan-100 border-t border-cyan-500/20 pt-3 mx-auto w-fit px-4">
-          <div className="flex flex-col items-center w-12">
-            <span className="text-xl font-mono font-bold">{String(timeLeft.hours).padStart(2, '0')}</span>
-            <span className="text-[8px] text-cyan-500/70 uppercase tracking-wider">HRS</span>
+        <div className="flex items-center justify-center gap-3 text-cyan-100 border-t border-cyan-500/20 pt-2 mx-auto w-fit px-3 mt-1">
+          <div className="flex flex-col items-center w-10">
+            <span className="text-lg font-mono font-bold text-white">{String(timeLeft.hours).padStart(2, '0')}</span>
+            <span className="text-[7px] text-cyan-400/80 uppercase tracking-wider">HRS</span>
           </div>
-          <div className="flex flex-col items-center w-12">
-            <span className="text-xl font-mono font-bold">{String(timeLeft.minutes).padStart(2, '0')}</span>
-            <span className="text-[8px] text-cyan-500/70 uppercase tracking-wider">MIN</span>
+          <div className="flex flex-col items-center w-10">
+            <span className="text-lg font-mono font-bold text-white">{String(timeLeft.minutes).padStart(2, '0')}</span>
+            <span className="text-[7px] text-cyan-400/80 uppercase tracking-wider">MIN</span>
           </div>
-          <div className="flex flex-col items-center w-12">
-            <span className="text-xl font-mono font-bold">{String(timeLeft.seconds).padStart(2, '0')}</span>
-            <span className="text-[8px] text-cyan-500/70 uppercase tracking-wider">SEC</span>
+          <div className="flex flex-col items-center w-10">
+            <span className="text-lg font-mono font-bold text-white">{String(timeLeft.seconds).padStart(2, '0')}</span>
+            <span className="text-[7px] text-cyan-400/80 uppercase tracking-wider">SEC</span>
           </div>
-          <div className="flex flex-col items-center w-10 border-l border-cyan-500/20 pl-3">
-            <span className="text-lg text-cyan-400 font-mono">{String(timeLeft.milliseconds).padStart(2, '0')}</span>
-            <span className="text-[8px] text-cyan-500/70 uppercase tracking-wider">MS</span>
+          <div className="flex flex-col items-center w-8 border-l border-cyan-500/20 pl-2">
+            <span className="text-base text-cyan-300 font-mono">{String(timeLeft.milliseconds).padStart(2, '0')}</span>
+            <span className="text-[7px] text-cyan-500/70 uppercase tracking-wider">MS</span>
           </div>
         </div>
       </div>
