@@ -5,6 +5,7 @@ import { WorldMap } from "@/components/WorldMap";
 import { SINGULARITY_DATA } from "@/lib/data";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
 import { Volume2, VolumeX } from "lucide-react";
+import { NewsFeed } from "@/components/NewsFeed";
 import { useEffect } from "react";
 
 export default function Home() {
@@ -91,24 +92,8 @@ export default function Home() {
           <div className="absolute top-1/2 left-0 w-8 h-[1px] bg-cyan-500/50 hidden md:block"></div>
           <div className="absolute top-1/2 right-0 w-8 h-[1px] bg-cyan-500/50 hidden md:block"></div>
           
-          <div className="mt-8 w-full">
-             <div className="hud-panel p-4">
-                <div className="flex justify-between items-center text-xs text-cyan-500/70 uppercase tracking-widest mb-2">
-                  <span>System Log</span>
-                  <span>Live Feed</span>
-                </div>
-                <div className="font-mono text-xs text-cyan-300 space-y-1 h-24 overflow-hidden relative">
-                  <div className="animate-[slideUp_5s_linear_infinite]">
-                    <p>&gt; Detecting new SOTA model release...</p>
-                    <p>&gt; Optimizing energy grid for cluster 4...</p>
-                    <p>&gt; Neural link stability: 99.8%...</p>
-                    <p>&gt; Analyzing global compute distribution...</p>
-                    <p>&gt; Robotics production quota exceeded...</p>
-                    <p>&gt; Updating risk parameters...</p>
-                  </div>
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent pointer-events-none"></div>
-                </div>
-             </div>
+          <div className="mt-8 w-full h-[250px]">
+             <NewsFeed />
           </div>
         </div>
 
