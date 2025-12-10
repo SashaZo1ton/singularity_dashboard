@@ -3,10 +3,22 @@ import { AIRadarChart } from "@/components/AIRadarChart";
 import { ComputeChart } from "@/components/ComputeChart";
 import { WorldMap } from "@/components/WorldMap";
 import { SINGULARITY_DATA } from "@/lib/data";
+import { useAudioEngine } from "@/hooks/useAudioEngine";
+import { Volume2, VolumeX } from "lucide-react";
+import { useEffect } from "react";
 
 export default function Home() {
+  const { initAudio, playHoverSound, playClickSound, playSystemVoice, toggleMute, isMuted, isInitialized } = useAudioEngine();
+
+  useEffect(() => {
+    // Play system voice on first interaction if initialized
+    if (isInitialized && !isMuted) {
+      playSystemVoice();
+    }
+  }, [isInitialized]);
+
   return (
-    <div className="min-h-screen flex flex-col p-4 md:p-8 relative">
+    <div className="min-h-screen flex flex-col p-4 md:p-8 relative" onClick={!isInitialized ? initAudio : undefined}>
       {/* Header */}
       <header className="flex justify-between items-center mb-8 border-b border-cyan-500/30 pb-4">
         <div className="flex items-center gap-4">
@@ -33,10 +45,18 @@ export default function Home() {
         
         {/* Left Column - AI & Science */}
         <div className="md:col-span-3 flex flex-col gap-6">
-          <div className="hud-panel p-4 flex-1 min-h-[300px]">
+          <div 
+            className="hud-panel p-4 flex-1 min-h-[300px] hover:border-cyan-400/60 transition-colors cursor-crosshair"
+            onMouseEnter={playHoverSound}
+            onClick={playClickSound}
+          >
             <AIRadarChart />
           </div>
-          <div className="hud-panel p-4 h-[200px] flex flex-col justify-between">
+          <div 
+            className="hud-panel p-4 h-[200px] flex flex-col justify-between hover:border-cyan-400/60 transition-colors cursor-crosshair"
+            onMouseEnter={playHoverSound}
+            onClick={playClickSound}
+          >
             <h3 className="text-cyan-400 text-xs tracking-widest uppercase border-b border-cyan-500/30 pb-2">
               Science Acceleration
             </h3>
@@ -94,10 +114,18 @@ export default function Home() {
 
         {/* Right Column - Compute & Map */}
         <div className="md:col-span-3 flex flex-col gap-6">
-          <div className="hud-panel p-4 flex-1 min-h-[250px]">
+          <div 
+            className="hud-panel p-4 flex-1 min-h-[250px] hover:border-cyan-400/60 transition-colors cursor-crosshair"
+            onMouseEnter={playHoverSound}
+            onClick={playClickSound}
+          >
             <ComputeChart />
           </div>
-          <div className="hud-panel p-4 flex-1 min-h-[250px]">
+          <div 
+            className="hud-panel p-4 flex-1 min-h-[250px] hover:border-cyan-400/60 transition-colors cursor-crosshair"
+            onMouseEnter={playHoverSound}
+            onClick={playClickSound}
+          >
             <WorldMap />
           </div>
         </div>
@@ -107,7 +135,16 @@ export default function Home() {
       {/* Footer */}
       <footer className="mt-8 border-t border-cyan-500/30 pt-4 flex justify-between items-center text-[10px] text-cyan-500/50 uppercase tracking-widest">
         <div>JARVIS UI v45.2.1 // BUILD 2025.12.10</div>
-        <div className="flex gap-4">
+        <div className="flex gap-4 items-center">
+          <button 
+            onClick={(e) => { e.stopPropagation(); toggleMute(); playClickSound(); }}
+            className="flex items-center gap-2 hover:text-cyan-400 transition-colors"
+            onMouseEnter={playHoverSound}
+          >
+            {isMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+            <span>AUDIO: {isMuted ? 'OFF' : 'ON'}</span>
+          </button>
+          <span className="w-[1px] h-3 bg-cyan-500/30"></span>
           <span>SECURE CONNECTION</span>
           <span>ENCRYPTION: QUANTUM-256</span>
         </div>
