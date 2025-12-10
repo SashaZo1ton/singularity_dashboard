@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 export function useAudioEngine() {
   const audioContextRef = useRef<AudioContext | null>(null);
   const masterGainRef = useRef<GainNode | null>(null);
-  const ambientOscillatorsRef = useRef<OscillatorNode[]>([]);
   const musicAudioRef = useRef<HTMLAudioElement | null>(null);
   const musicTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [isMuted, setIsMuted] = useState(true);
@@ -23,49 +22,7 @@ export function useAudioEngine() {
 
     setIsInitialized(true);
     setIsMuted(false);
-    startAmbient();
-  };
-
-  const startAmbient = () => {
-    if (!audioContextRef.current || !masterGainRef.current) return;
-    const ctx = audioContextRef.current;
-
-    // Low frequency drone (Sub-bass)
-    const osc1 = ctx.createOscillator();
-    osc1.type = 'sine';
-    osc1.frequency.value = 50;
-    const gain1 = ctx.createGain();
-    gain1.gain.value = 0.15;
-    osc1.connect(gain1);
-    gain1.connect(masterGainRef.current);
-    osc1.start();
-
-    // Mid frequency texture (Sawtooth with filter)
-    const osc2 = ctx.createOscillator();
-    osc2.type = 'sawtooth';
-    osc2.frequency.value = 120;
-    const filter2 = ctx.createBiquadFilter();
-    filter2.type = 'lowpass';
-    filter2.frequency.value = 200;
-    const gain2 = ctx.createGain();
-    gain2.gain.value = 0.05;
-    
-    // LFO for filter modulation
-    const lfo = ctx.createOscillator();
-    lfo.type = 'sine';
-    lfo.frequency.value = 0.1; // Slow pulse
-    const lfoGain = ctx.createGain();
-    lfoGain.gain.value = 50;
-    lfo.connect(lfoGain);
-    lfoGain.connect(filter2.frequency);
-    lfo.start();
-
-    osc2.connect(filter2);
-    filter2.connect(gain2);
-    gain2.connect(masterGainRef.current);
-    osc2.start();
-
-    ambientOscillatorsRef.current = [osc1, osc2, lfo];
+    // Ambient noise removed as per user request
   };
 
   const playHoverSound = () => {
