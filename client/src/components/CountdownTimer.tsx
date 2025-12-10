@@ -34,7 +34,7 @@ export function CountdownTimer() {
   }, []);
 
   return (
-    <div className="relative flex flex-col items-center justify-center p-8 hud-panel rounded-full aspect-square w-full max-w-[500px] mx-auto overflow-hidden">
+    <div className="relative flex flex-col items-center justify-center p-8 hud-panel rounded-full aspect-square w-full max-w-[400px] lg:max-w-[450px] mx-auto overflow-hidden">
       {/* Dynamic Rotating Rings - Perfectly Centered & Symmetric */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
         {/* Outer Ring - Clockwise */}

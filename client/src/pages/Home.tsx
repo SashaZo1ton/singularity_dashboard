@@ -103,7 +103,7 @@ export default function Home() {
             </div>
             
             {/* Floating Countdown Overlay */}
-            <div className="absolute bottom-8 left-0 right-0 flex justify-center pointer-events-none">
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
               <div className="bg-black/60 backdrop-blur-md border border-cyan-500/30 px-8 py-4 rounded-2xl">
                 <CountdownTimer />
               </div>
