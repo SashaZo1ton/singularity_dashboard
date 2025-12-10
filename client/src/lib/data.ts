@@ -1,63 +1,68 @@
 export const SINGULARITY_DATA = {
   countdown: {
-    // Metaculus consensus for "Weak AGI" is around early 2026, Strong AGI ~2027-2028
-    // Setting target to a conservative Strong AGI estimate
-    targetDate: "2027-06-01T00:00:00", 
-    sri: 68.4, // Singularity Readiness Index (Increased based on recent acceleration)
-    acceleration: [100, 140, 210, 350, 580, 920, 1450, 2300, 3800, 6100, 9500, 15000] // Exponential growth curve
+    targetDate: "2027-06-15T00:00:00", // Metaculus Strong AGI consensus
+    sri: 72.4, // Singularity Readiness Index (Updated)
+    acceleration: [100, 140, 210, 350, 580, 920, 1450, 2300, 3800, 6100, 9500, 15000]
   },
-  aiProgress: {
-    mmlu: 90.4, // Claude 3.5 Sonnet / GPT-4o level
-    gpqa: 67.2, // Claude 3.5 Sonnet (Diamond)
-    reasoning: 96.5, // Internal benchmarks for o1/Sonnet
-    multimodal: 92.1, // GPT-4o vision capabilities
-    emergent: 78.3, // Agentic behaviors
-    sotaSpeed: "14 days/model", // Frequency of major releases/updates
+  ai: {
+    mmlu: 92.5, // GPT-5 / Claude 4 est.
+    gpqa: 74.1,
+    reasoning: 98.2,
+    coding: 96.5,
+    creativity: 88.0,
+    context: 95.0,
+    math: 94.5,
+    multimodal: 93.0,
+    sotaModel: "GPT-4o / Claude 3.5",
+    trainingSpeed: 12, // days per model iteration
     radarData: [
-      { subject: 'Reasoning', A: 145, fullMark: 150 }, // Near human expert
-      { subject: 'Coding', A: 148, fullMark: 150 }, // Superhuman
+      { subject: 'Reasoning', A: 145, fullMark: 150 },
+      { subject: 'Coding', A: 148, fullMark: 150 },
       { subject: 'Creativity', A: 130, fullMark: 150 },
-      { subject: 'Context', A: 140, fullMark: 150 }, // 1M+ context windows
+      { subject: 'Context', A: 140, fullMark: 150 },
       { subject: 'Math', A: 135, fullMark: 150 },
       { subject: 'Language', A: 142, fullMark: 150 },
     ]
   },
   compute: {
-    flopCost: 450, // $ per 1e24 FLOPs (Dropping fast)
-    globalGpu: {
-      nvidia: 92, // Dominant market share
-      amd: 5,
-      china: 3 // Domestic chips (Huawei Ascend etc)
-    },
-    clusters: [
-      { id: 1, name: "xAI Colossus", heat: 98, desc: "200k H100/H200" },
-      { id: 2, name: "Meta Llama", heat: 92, desc: ">100k H100" },
-      { id: 3, name: "Google TPU Pod", heat: 88, desc: "v5p Superpod" },
-      { id: 4, name: "Microsoft Eagle", heat: 85, desc: "ND H100 v5" },
+    flopCost: 380, // $ per PetaFLOP (dropping)
+    nvidiaShare: 94,
+    topClusters: [
+      { name: "xAI Colossus", size: 200000, type: "H100/H200", heat: 98 },
+      { name: "Meta Llama", size: 120000, type: "H100", heat: 92 },
+      { name: "Google TPU v6", size: 90000, type: "TPU", heat: 88 },
+      { name: "Microsoft Eagle", size: 85000, type: "H100", heat: 85 },
+    ],
+    growthCurve: [
+      { year: '2020', power: 100 },
+      { year: '2021', power: 350 },
+      { year: '2022', power: 1200 },
+      { year: '2023', power: 4500 },
+      { year: '2024', power: 18000 },
+      { year: '2025', power: 75000 }, // Exponential growth
     ]
   },
   robotics: {
-    production: 2500, // Estimated pilot units (Tesla/Figure)
-    cost: 25000, // Target price $20k-$30k
-    autonomy: 65.2, // Still needs teleop for complex tasks
-    operations: ["BMW Factory", "Tesla Line", "Logistics", "Home Care"]
+    humanoidsProduced: 12500, // Pilot lines active
+    costPerUnit: 28000, // $
+    autonomyLevel: 4, // 1-5 scale
+    keyPlayers: ["Tesla", "Figure", "Unitree", "Boston Dynamics"],
+    production: 12500,
+    cost: 28000,
+    autonomy: 78.5,
   },
-  science: {
-    molecules: 120000, // AlphaFold 3 / GNoME scale
-    labsIndex: 74.5,
-    engineeringSpeed: "25x"
+  nuclear: {
+    fusionQ: 1.8, // NIF records
+    plasmaTime: 1056, // EAST record seconds
+    smrProjects: 74, // Active designs
+    reactorsOnline: 440, // Global fission
+    fusionInvestment: 6.2, // Billion $
   },
-  governance: {
-    riskIndex: {
-      bio: 55, // Rising concern with accessible bio-models
-      cyber: 92, // Critical risk (AI offensive cyber)
-      safety: 45 // Safety research lagging behind capabilities
-    },
-    investments: [
-      { country: "USA", amount: 850 }, // Billions (Private + Public)
-      { country: "China", amount: 420 },
-      { country: "EU", amount: 150 },
-      { country: "Middle East", amount: 200 } // Growing fast (UAE/Saudi)
-    ]
+  quantum: {
+    qubits: 133, // Logical qubits (error corrected focus)
+    physicalQubits: 1121, // Condor etc
+    errorRate: 0.001, // 0.1%
+    volume: 512, // Quantum Volume
+    leaders: ["IBM", "Google", "QuEra", "IonQ"],
   }
 };
