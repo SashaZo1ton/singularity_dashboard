@@ -4,6 +4,8 @@ export function useAudioEngine() {
   const audioContextRef = useRef<AudioContext | null>(null);
   const masterGainRef = useRef<GainNode | null>(null);
   const ambientOscillatorsRef = useRef<OscillatorNode[]>([]);
+  const musicAudioRef = useRef<HTMLAudioElement | null>(null);
+  const musicTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [isMuted, setIsMuted] = useState(true);
   const [isInitialized, setIsInitialized] = useState(false);
 
@@ -109,9 +111,25 @@ export function useAudioEngine() {
 
   const playSystemVoice = () => {
     if (isMuted) return;
+    
+    // Play JARVIS voice
     const audio = new Audio('/audio/system_init.wav');
     audio.volume = 0.8;
     audio.play().catch(e => console.log("Audio play failed", e));
+
+    // Schedule background music to start 10 minutes (600000ms) after voice
+    // For testing purposes, we can set this to a shorter duration if needed, but user asked for 10 mins
+    if (musicTimeoutRef.current) clearTimeout(musicTimeoutRef.current);
+    
+    musicTimeoutRef.current = setTimeout(() => {
+      if (!isMuted) {
+        const music = new Audio('/sounds/cornfield_chase.mp3');
+        music.volume = 0.4; // Background level
+        music.loop = true;
+        music.play().catch(e => console.log("Music play failed", e));
+        musicAudioRef.current = music;
+      }
+    }, 600000); // 10 minutes
   };
 
   const toggleMute = () => {
@@ -124,11 +142,32 @@ export function useAudioEngine() {
       audioContextRef.current.resume();
     }
 
-    setIsMuted(!isMuted);
+    const newMutedState = !isMuted;
+    setIsMuted(newMutedState);
+    
     if (masterGainRef.current) {
-      masterGainRef.current.gain.setTargetAtTime(isMuted ? 0.3 : 0, audioContextRef.current.currentTime, 0.1);
+      masterGainRef.current.gain.setTargetAtTime(newMutedState ? 0 : 0.3, audioContextRef.current.currentTime, 0.1);
+    }
+
+    // Handle music mute state
+    if (musicAudioRef.current) {
+      musicAudioRef.current.muted = newMutedState;
+      if (!newMutedState && musicAudioRef.current.paused) {
+        musicAudioRef.current.play().catch(e => console.log("Resume music failed", e));
+      }
     }
   };
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (musicTimeoutRef.current) clearTimeout(musicTimeoutRef.current);
+      if (musicAudioRef.current) {
+        musicAudioRef.current.pause();
+        musicAudioRef.current = null;
+      }
+    };
+  }, []);
 
   return {
     initAudio,
