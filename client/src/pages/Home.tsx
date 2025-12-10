@@ -7,7 +7,7 @@ import { NewsFeed } from "@/components/NewsFeed";
 import { AICore3D } from "@/components/AICore3D";
 import { SINGULARITY_DATA } from "@/lib/data";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
-import { Volume2, VolumeX, Cpu, Atom, Brain, Bot } from "lucide-react";
+import { Volume2, VolumeX, Cpu, Atom, Brain, Bot, Activity } from "lucide-react";
 import { useEffect } from "react";
 
 export default function Home() {
@@ -20,132 +20,177 @@ export default function Home() {
   }, [isInitialized]);
 
   return (
-    <div className="min-h-screen flex flex-col p-4 md:p-6 relative bg-[#050A14] overflow-hidden" onClick={!isInitialized ? initAudio : undefined}>
+    <div className="h-screen w-screen flex flex-col bg-[#050A14] overflow-hidden text-cyan-500 font-sans selection:bg-cyan-500/30" onClick={!isInitialized ? initAudio : undefined}>
       
-      {/* Background Grid & Effects */}
-      <div className="absolute inset-0 bg-[linear-gradient(rgba(0,240,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(0,240,255,0.03)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none"></div>
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,#050A14_90%)] pointer-events-none"></div>
+      {/* Global Background Effects */}
+      <div className="absolute inset-0 bg-[linear-gradient(rgba(0,240,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(0,240,255,0.02)_1px,transparent_1px)] bg-[size:50px_50px] pointer-events-none"></div>
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,#050A14_100%)] pointer-events-none"></div>
 
-      {/* Header */}
-      <header className="flex justify-between items-end mb-6 border-b border-cyan-500/30 pb-4 relative z-10">
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 border-2 border-cyan-500 rounded-full flex items-center justify-center animate-[spin_10s_linear_infinite]">
-            <div className="w-8 h-8 border border-cyan-400 rounded-full animate-[spin_3s_linear_infinite_reverse]"></div>
+      {/* Header - Compact & Symmetric */}
+      <header className="flex-none h-16 border-b border-cyan-500/20 bg-[#050A14]/80 backdrop-blur-sm flex items-center justify-between px-6 relative z-20">
+        <div className="flex items-center gap-3 w-1/3">
+          <div className="w-8 h-8 border border-cyan-500 rounded-full flex items-center justify-center animate-[spin_10s_linear_infinite]">
+            <div className="w-5 h-5 border border-cyan-400 rounded-full animate-[spin_3s_linear_infinite_reverse]"></div>
           </div>
           <div>
-            <h1 className="text-3xl md:text-5xl font-bold text-white tracking-widest hud-text-glow font-display">
+            <h1 className="text-xl font-bold text-white tracking-[0.2em] hud-text-glow font-display">
               SINGULARITY <span className="text-cyan-400">NEXUS</span>
             </h1>
-            <div className="text-xs text-cyan-500/70 tracking-[0.5em] uppercase mt-1">
-              Timeline Convergence: {SINGULARITY_DATA.countdown.targetDate.split('T')[0]}
-            </div>
           </div>
         </div>
-        <div className="text-right hidden md:block">
-          <div className="flex items-end gap-2">
-            <div className="text-5xl font-bold text-cyan-400 leading-none">{SINGULARITY_DATA.countdown.sri}%</div>
-            <div className="text-sm text-cyan-500/70 mb-1">SRI INDEX</div>
+        
+        <div className="w-1/3 flex justify-center">
+          <div className="px-4 py-1 border border-cyan-500/30 rounded-full bg-cyan-950/30 text-[10px] tracking-[0.3em] text-cyan-300">
+            {SINGULARITY_DATA.countdown.targetDate.split('T')[0]} // CONVERGENCE
           </div>
+        </div>
+
+        <div className="w-1/3 flex justify-end items-center gap-4">
+          <div className="text-right">
+            <div className="text-2xl font-bold text-white leading-none">{SINGULARITY_DATA.countdown.sri}%</div>
+            <div className="text-[8px] text-cyan-500/70 tracking-widest">SRI INDEX</div>
+          </div>
+          <button 
+            onClick={(e) => { e.stopPropagation(); toggleMute(); playClickSound(); }}
+            className="p-2 hover:bg-cyan-500/10 rounded-full transition-colors"
+            onMouseEnter={playHoverSound}
+          >
+            {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+          </button>
         </div>
       </header>
 
-      {/* Main Grid Layout */}
-      <main className="flex-1 grid grid-cols-1 md:grid-cols-12 grid-rows-[auto_1fr_auto] gap-6 relative z-10">
+      {/* Main Content - Rubber Grid Layout */}
+      <main className="flex-1 min-h-0 p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-4 gap-4 lg:gap-6 relative z-10 overflow-y-auto lg:overflow-hidden">
         
-        {/* Top Row: The 4 Pillars of Singularity */}
-        <div className="md:col-span-3 hud-panel p-4 h-[220px] hover:border-cyan-400/60 transition-all group">
-          <div className="flex items-center gap-2 mb-2 text-cyan-400">
-            <Brain size={16} />
-            <span className="text-xs tracking-widest">ARTIFICIAL INTELLIGENCE</span>
+        {/* Left Column: Intelligence & Compute */}
+        <div className="flex flex-col gap-4 lg:gap-6 h-full">
+          {/* AI Panel */}
+          <div className="flex-1 min-h-[250px] hud-panel p-4 flex flex-col hover:border-cyan-400/50 transition-colors group bg-[#050A14]/50 backdrop-blur-sm">
+            <div className="flex items-center gap-2 mb-2 text-cyan-400 border-b border-cyan-500/20 pb-2">
+              <Brain size={16} />
+              <span className="text-xs tracking-widest font-bold">ARTIFICIAL INTELLIGENCE</span>
+            </div>
+            <div className="flex-1 relative">
+              <AIRadarChart />
+            </div>
           </div>
-          <div className="h-[calc(100%-24px)]">
-            <AIRadarChart />
-          </div>
-        </div>
 
-        <div className="md:col-span-3 hud-panel p-4 h-[220px] hover:border-cyan-400/60 transition-all group">
-          <div className="flex items-center gap-2 mb-2 text-cyan-400">
-            <Cpu size={16} />
-            <span className="text-xs tracking-widest">COMPUTE & QUANTUM</span>
-          </div>
-          <div className="h-[calc(100%-24px)] flex flex-col gap-2">
-            <div className="flex-1 border-b border-cyan-500/10 pb-2">
-              <ComputeChart />
+          {/* Compute Panel */}
+          <div className="flex-1 min-h-[250px] hud-panel p-4 flex flex-col hover:border-cyan-400/50 transition-colors group bg-[#050A14]/50 backdrop-blur-sm">
+            <div className="flex items-center gap-2 mb-2 text-cyan-400 border-b border-cyan-500/20 pb-2">
+              <Cpu size={16} />
+              <span className="text-xs tracking-widest font-bold">COMPUTE & QUANTUM</span>
             </div>
-            <div className="h-[80px]">
-              <QuantumProcessor />
-            </div>
-          </div>
-        </div>
-
-        <div className="md:col-span-3 hud-panel p-4 h-[220px] hover:border-cyan-400/60 transition-all group">
-          <div className="flex items-center gap-2 mb-2 text-cyan-400">
-            <Bot size={16} />
-            <span className="text-xs tracking-widest">ROBOTICS & AUTOMATION</span>
-          </div>
-          <div className="flex flex-col justify-between h-[calc(100%-24px)]">
-            <div className="flex justify-between items-end">
-              <div className="text-3xl font-bold text-white">{SINGULARITY_DATA.robotics.humanoidsProduced.toLocaleString()}</div>
-              <div className="text-[10px] text-cyan-500/50 mb-1">UNITS DEPLOYED</div>
-            </div>
-            <div className="w-full bg-cyan-900/30 h-1 my-2">
-              <div className="bg-cyan-400 h-full w-[65%] animate-pulse"></div>
-            </div>
-            <div className="grid grid-cols-2 gap-2 text-[10px] text-cyan-300">
-              <div>COST: ${SINGULARITY_DATA.robotics.costPerUnit.toLocaleString()}</div>
-              <div>AUTONOMY: L{SINGULARITY_DATA.robotics.autonomyLevel}</div>
-            </div>
-            <div className="mt-2 text-[10px] text-cyan-500/50">
-              KEY PLAYERS: {SINGULARITY_DATA.robotics.keyPlayers.join(", ")}
+            <div className="flex-1 flex flex-col gap-2">
+              <div className="flex-1 relative min-h-0">
+                <ComputeChart />
+              </div>
+              <div className="h-[80px] border-t border-cyan-500/10 pt-2">
+                <QuantumProcessor />
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="md:col-span-3 hud-panel p-4 h-[220px] hover:border-cyan-400/60 transition-all group">
-          <div className="flex items-center gap-2 mb-2 text-cyan-400">
-            <Atom size={16} />
-            <span className="text-xs tracking-widest">NUCLEAR FUSION</span>
-          </div>
-          <div className="h-[calc(100%-24px)]">
-            <FusionReactor />
-          </div>
-        </div>
-
-        {/* Middle Row: 3D Core & Countdown & News */}
-        <div className="md:col-span-8 flex flex-col justify-center items-center relative min-h-[300px]">
-          {/* 3D Core Background */}
-          <div className="absolute inset-0 z-0 opacity-80">
-            <AICore3D />
-          </div>
+        {/* Center Column: The Core (Double Width) */}
+        <div className="lg:col-span-2 flex flex-col gap-4 lg:gap-6 h-full relative">
           
-          {/* Countdown Overlay */}
-          <div className="relative z-10 pointer-events-none">
-            <CountdownTimer />
+          {/* 3D Core Visualization */}
+          <div className="flex-[2] relative min-h-[300px] lg:min-h-0 rounded-lg border border-cyan-500/10 bg-black/20 overflow-hidden">
+            <div className="absolute inset-0 z-0">
+              <AICore3D />
+            </div>
+            
+            {/* Floating Countdown Overlay */}
+            <div className="absolute bottom-8 left-0 right-0 flex justify-center pointer-events-none">
+              <div className="bg-black/60 backdrop-blur-md border border-cyan-500/30 px-8 py-4 rounded-2xl">
+                <CountdownTimer />
+              </div>
+            </div>
+
+            {/* Decorative Corners */}
+            <div className="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-cyan-500"></div>
+            <div className="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-cyan-500"></div>
+            <div className="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-cyan-500"></div>
+            <div className="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-cyan-500"></div>
+          </div>
+
+          {/* News Feed Terminal */}
+          <div className="flex-1 min-h-[200px] hud-panel overflow-hidden flex flex-col bg-[#050A14]/80 backdrop-blur-sm">
+            <div className="px-4 py-2 border-b border-cyan-500/20 flex items-center justify-between bg-cyan-950/20">
+              <div className="flex items-center gap-2 text-cyan-400">
+                <Activity size={14} />
+                <span className="text-[10px] tracking-widest font-bold">GLOBAL INTELLIGENCE FEED</span>
+              </div>
+              <div className="flex gap-1">
+                <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></div>
+                <div className="w-2 h-2 rounded-full bg-yellow-500 animate-pulse delay-75"></div>
+                <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse delay-150"></div>
+              </div>
+            </div>
+            <div className="flex-1 relative overflow-hidden">
+              <NewsFeed />
+            </div>
           </div>
         </div>
 
-        <div className="md:col-span-4 h-[300px]">
-          <NewsFeed />
+        {/* Right Column: Robotics & Fusion */}
+        <div className="flex flex-col gap-4 lg:gap-6 h-full">
+          {/* Robotics Panel */}
+          <div className="flex-1 min-h-[250px] hud-panel p-4 flex flex-col hover:border-cyan-400/50 transition-colors group bg-[#050A14]/50 backdrop-blur-sm">
+            <div className="flex items-center gap-2 mb-2 text-cyan-400 border-b border-cyan-500/20 pb-2">
+              <Bot size={16} />
+              <span className="text-xs tracking-widest font-bold">ROBOTICS & AUTOMATION</span>
+            </div>
+            <div className="flex-1 flex flex-col justify-between">
+              <div className="flex justify-between items-end">
+                <div className="text-4xl font-bold text-white tracking-tighter">{SINGULARITY_DATA.robotics.humanoidsProduced.toLocaleString()}</div>
+                <div className="text-[9px] text-cyan-500/50 mb-1 tracking-widest">UNITS ACTIVE</div>
+              </div>
+              
+              <div className="space-y-4 my-auto">
+                <div className="space-y-1">
+                  <div className="flex justify-between text-[9px] text-cyan-400">
+                    <span>GLOBAL DEPLOYMENT</span>
+                    <span>72%</span>
+                  </div>
+                  <div className="w-full bg-cyan-900/30 h-1.5 rounded-full overflow-hidden">
+                    <div className="bg-cyan-400 h-full w-[72%] animate-[pulse_3s_infinite]"></div>
+                  </div>
+                </div>
+                
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="bg-cyan-900/20 p-2 rounded border border-cyan-500/10">
+                    <div className="text-[8px] text-cyan-500/70">UNIT COST</div>
+                    <div className="text-sm text-white font-mono">${SINGULARITY_DATA.robotics.costPerUnit.toLocaleString()}</div>
+                  </div>
+                  <div className="bg-cyan-900/20 p-2 rounded border border-cyan-500/10">
+                    <div className="text-[8px] text-cyan-500/70">AUTONOMY</div>
+                    <div className="text-sm text-white font-mono">LEVEL {SINGULARITY_DATA.robotics.autonomyLevel}</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-2 text-[9px] text-cyan-500/40 font-mono border-t border-cyan-500/10 pt-2">
+                &gt; SYSTEMS: {SINGULARITY_DATA.robotics.keyPlayers.join(" / ")}
+              </div>
+            </div>
+          </div>
+
+          {/* Fusion Panel */}
+          <div className="flex-1 min-h-[250px] hud-panel p-4 flex flex-col hover:border-cyan-400/50 transition-colors group bg-[#050A14]/50 backdrop-blur-sm">
+            <div className="flex items-center gap-2 mb-2 text-cyan-400 border-b border-cyan-500/20 pb-2">
+              <Atom size={16} />
+              <span className="text-xs tracking-widest font-bold">NUCLEAR FUSION</span>
+            </div>
+            <div className="flex-1 relative">
+              <FusionReactor />
+            </div>
+          </div>
         </div>
 
       </main>
-
-      {/* Footer */}
-      <footer className="mt-6 border-t border-cyan-500/30 pt-4 flex justify-between items-center text-[10px] text-cyan-500/50 uppercase tracking-widest relative z-10">
-        <div>SINGULARITY DASHBOARD v3.0 // 3D CORE ONLINE</div>
-        <div className="flex gap-4 items-center">
-          <button 
-            onClick={(e) => { e.stopPropagation(); toggleMute(); playClickSound(); }}
-            className="flex items-center gap-2 hover:text-cyan-400 transition-colors"
-            onMouseEnter={playHoverSound}
-          >
-            {isMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-            <span>AUDIO: {isMuted ? 'OFF' : 'ON'}</span>
-          </button>
-          <span className="w-[1px] h-3 bg-cyan-500/30"></span>
-          <span className="animate-pulse text-cyan-400">LIVE DATA STREAM</span>
-        </div>
-      </footer>
     </div>
   );
 }
