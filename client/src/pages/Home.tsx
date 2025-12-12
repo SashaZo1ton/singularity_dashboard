@@ -89,7 +89,7 @@ export default function Home() {
           {/* AI Panel */}
           <div 
             onClick={() => setModalType('ai')}
-            className="flex-1 min-h-[250px] hud-panel p-4 flex flex-col hover:border-cyan-400/50 transition-colors group bg-[#050A14]/50 backdrop-blur-sm cursor-pointer relative"
+            className="flex-1 min-h-[250px] hud-panel p-4 flex flex-col hover:border-cyan-400/80 transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_0_30px_rgba(34,211,238,0.1)] group bg-[#050A14]/50 backdrop-blur-sm cursor-pointer relative transform"
           >
             <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity text-cyan-400 text-[10px] font-mono border border-cyan-500/30 px-2 py-1 rounded bg-black/60 z-20">CLICK FOR DETAILS</div>
             <div className="flex items-center gap-2 mb-2 text-cyan-400 border-b border-cyan-500/20 pb-2">
@@ -104,7 +104,7 @@ export default function Home() {
           {/* Compute Panel */}
           <div 
             onClick={() => setModalType('compute')}
-            className="flex-1 min-h-[250px] hud-panel p-4 flex flex-col hover:border-cyan-400/50 transition-colors group bg-[#050A14]/50 backdrop-blur-sm cursor-pointer relative"
+            className="flex-1 min-h-[250px] hud-panel p-4 flex flex-col hover:border-cyan-400/80 transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_0_30px_rgba(34,211,238,0.1)] group bg-[#050A14]/50 backdrop-blur-sm cursor-pointer relative transform"
           >
             <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity text-cyan-400 text-[10px] font-mono border border-cyan-500/30 px-2 py-1 rounded bg-black/60 z-20">CLICK FOR DETAILS</div>
             <div className="flex items-center gap-2 mb-2 text-cyan-400 border-b border-cyan-500/20 pb-2">
@@ -169,7 +169,7 @@ export default function Home() {
           {/* Robotics Panel */}
           <div 
             onClick={() => setModalType('robotics')}
-            className="flex-1 min-h-[250px] hud-panel p-4 flex flex-col hover:border-cyan-400/50 transition-colors group bg-[#050A14]/50 backdrop-blur-sm cursor-pointer relative"
+            className="flex-1 min-h-[250px] hud-panel p-4 flex flex-col hover:border-cyan-400/80 transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_0_30px_rgba(34,211,238,0.1)] group bg-[#050A14]/50 backdrop-blur-sm cursor-pointer relative transform"
           >
             <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity text-cyan-400 text-[10px] font-mono border border-cyan-500/30 px-2 py-1 rounded bg-black/60 z-20">CLICK FOR DETAILS</div>
             <div className="flex items-center gap-2 mb-2 text-cyan-400 border-b border-cyan-500/20 pb-2">
@@ -214,7 +214,7 @@ export default function Home() {
           {/* Fusion Panel */}
           <div 
             onClick={() => setModalType('fusion')}
-            className="flex-1 min-h-[250px] hud-panel p-4 flex flex-col hover:border-cyan-400/50 transition-colors group bg-[#050A14]/50 backdrop-blur-sm cursor-pointer relative"
+            className="flex-1 min-h-[250px] hud-panel p-4 flex flex-col hover:border-cyan-400/80 transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_0_30px_rgba(34,211,238,0.1)] group bg-[#050A14]/50 backdrop-blur-sm cursor-pointer relative transform"
           >
             <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity text-cyan-400 text-[10px] font-mono border border-cyan-500/30 px-2 py-1 rounded bg-black/60 z-20">CLICK FOR DETAILS</div>
             <div className="flex items-center gap-2 mb-2 text-cyan-400 border-b border-cyan-500/20 pb-2">
