@@ -52,7 +52,7 @@ export default function Home() {
         
         <div className="w-full lg:w-1/3 flex flex-col items-center justify-center gap-1 order-3 lg:order-2">
           <div className="px-4 py-1 border border-cyan-500/30 rounded-full bg-cyan-950/30 text-[10px] tracking-[0.3em] text-cyan-300">
-            {SINGULARITY_DATA.countdown.targetDate.split('T')[0]} // CONVERGENCE
+            Zo1ton incorporation 2025
           </div>
           <div className="w-32 h-4 hidden lg:block">
             <AudioVisualizer />
