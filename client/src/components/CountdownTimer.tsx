@@ -1,7 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { SINGULARITY_DATA } from "@/lib/data";
+import { useAudioEngine } from "@/hooks/useAudioEngine";
 
 export function CountdownTimer() {
+  const { playTickSound, speakTime } = useAudioEngine();
+  const lastMinuteRef = useRef<number>(-1);
   const [timeLeft, setTimeLeft] = useState({
     years: 0,
     days: 0,
@@ -27,6 +30,13 @@ export function CountdownTimer() {
           seconds: Math.floor((difference % (1000 * 60)) / 1000),
           milliseconds: Math.floor((difference % 1000) / 10)
         });
+
+        // Play tick sound on minute change
+        const currentMinute = Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60));
+        if (lastMinuteRef.current !== -1 && lastMinuteRef.current !== currentMinute) {
+          playTickSound();
+        }
+        lastMinuteRef.current = currentMinute;
       }
     }, 10);
 
@@ -34,20 +44,20 @@ export function CountdownTimer() {
   }, []);
 
   return (
-    <div className="relative flex flex-col items-center justify-center p-8 hud-panel rounded-full aspect-square w-full max-w-[320px] lg:max-w-[360px] mx-auto overflow-hidden">
+    <div className="relative flex flex-col items-center justify-center p-8 hud-panel rounded-full aspect-square w-full max-w-[320px] lg:max-w-[360px] mx-auto overflow-hidden group cursor-pointer transition-all duration-500 hover:scale-105 hover:shadow-[0_0_50px_rgba(6,182,212,0.3)]">
       {/* Dynamic Rotating Rings - Perfectly Centered & Symmetric */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
         {/* Outer Ring - Clockwise */}
-        <div className="absolute w-[95%] h-[95%] rounded-full border border-cyan-500/30 border-t-transparent border-b-transparent animate-[spin_20s_linear_infinite]"></div>
+        <div className="absolute w-[95%] h-[95%] rounded-full border border-cyan-500/30 border-t-transparent border-b-transparent animate-[spin_20s_linear_infinite] group-hover:animate-[spin_5s_linear_infinite] transition-all duration-700"></div>
         
         {/* Middle Ring - Counter-Clockwise */}
-        <div className="absolute w-[85%] h-[85%] rounded-full border-2 border-cyan-400/20 border-l-transparent border-r-transparent animate-[spin_15s_linear_infinite_reverse]"></div>
+        <div className="absolute w-[85%] h-[85%] rounded-full border-2 border-cyan-400/20 border-l-transparent border-r-transparent animate-[spin_15s_linear_infinite_reverse] group-hover:animate-[spin_3s_linear_infinite_reverse] group-hover:border-cyan-400/40 transition-all duration-700"></div>
         
         {/* Inner Ring - Clockwise Fast */}
-        <div className="absolute w-[75%] h-[75%] rounded-full border border-cyan-300/10 border-dashed animate-[spin_30s_linear_infinite]"></div>
+        <div className="absolute w-[75%] h-[75%] rounded-full border border-cyan-300/10 border-dashed animate-[spin_30s_linear_infinite] group-hover:scale-110 transition-transform duration-500"></div>
         
         {/* Core Ring - Pulse */}
-        <div className="absolute w-[65%] h-[65%] rounded-full border-4 border-cyan-500/5 animate-pulse"></div>
+        <div className="absolute w-[65%] h-[65%] rounded-full border-4 border-cyan-500/5 animate-pulse group-hover:border-cyan-500/20 group-hover:scale-90 transition-all duration-500"></div>
       </div>
 
       {/* Background Core Image */}
@@ -97,6 +107,17 @@ export function CountdownTimer() {
         <circle cx="50" cy="50" r="49" fill="none" stroke="cyan" strokeWidth="0.1" />
         <path d="M50 2 V5 M50 95 V98 M2 50 H5 M95 50 H98" stroke="cyan" strokeWidth="0.5" />
       </svg>
+
+      {/* JARVIS Voice Trigger */}
+      <button 
+        onClick={(e) => {
+          e.stopPropagation();
+          speakTime(timeLeft.years, timeLeft.days, timeLeft.hours, timeLeft.minutes);
+        }}
+        className="absolute bottom-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-cyan-950/80 border border-cyan-500/30 text-cyan-400 text-[10px] px-3 py-1 rounded-full hover:bg-cyan-900 hover:text-cyan-200 uppercase tracking-widest font-bold z-20"
+      >
+        Ask JARVIS
+      </button>
     </div>
   );
 }

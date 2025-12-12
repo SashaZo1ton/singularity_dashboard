@@ -66,6 +66,74 @@ export function useAudioEngine() {
     osc.stop(ctx.currentTime + 0.05);
   };
 
+  const speakTime = (years: number, days: number, hours: number, minutes: number) => {
+    if (isMuted) return;
+
+    // Duck music volume
+    if (musicAudioRef.current && !musicAudioRef.current.paused) {
+      const fadeOut = setInterval(() => {
+        if (musicAudioRef.current && musicAudioRef.current.volume > 0.1) {
+          musicAudioRef.current.volume = Math.max(0.1, musicAudioRef.current.volume - 0.05);
+        } else {
+          clearInterval(fadeOut);
+        }
+      }, 50);
+    }
+
+    const text = `Time remaining to Singularity: ${years} years, ${days} days, ${hours} hours, and ${minutes} minutes.`;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = 0.9;
+    utterance.pitch = 0.8;
+    utterance.volume = 1.0;
+    
+    // Try to select a robotic/male voice
+    const voices = window.speechSynthesis.getVoices();
+    const roboticVoice = voices.find(v => v.name.includes('Google US English') || v.name.includes('Samantha') || v.name.includes('Daniel'));
+    if (roboticVoice) utterance.voice = roboticVoice;
+
+    utterance.onend = () => {
+      // Restore music volume
+      if (musicAudioRef.current && !musicAudioRef.current.paused) {
+        const fadeIn = setInterval(() => {
+          if (musicAudioRef.current && musicAudioRef.current.volume < 0.3) {
+            musicAudioRef.current.volume = Math.min(0.3, musicAudioRef.current.volume + 0.05);
+          } else {
+            clearInterval(fadeIn);
+          }
+        }, 100);
+      }
+    };
+
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const playTickSound = () => {
+    if (!audioContextRef.current || !masterGainRef.current || isMuted) return;
+    const ctx = audioContextRef.current;
+
+    // Mechanical tick sound
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(1200, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(800, ctx.currentTime + 0.02);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.02, ctx.currentTime); // Very quiet
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.02);
+
+    // Connect to analyser for visualization
+    if (analyserRef.current) {
+      osc.connect(gain);
+      gain.connect(analyserRef.current);
+    } else {
+      osc.connect(gain);
+      gain.connect(masterGainRef.current);
+    }
+
+    osc.start();
+    osc.stop(ctx.currentTime + 0.02);
+  };
+
   const playClickSound = () => {
     if (!audioContextRef.current || !masterGainRef.current || isMuted) return;
     const ctx = audioContextRef.current;
@@ -211,7 +279,9 @@ export function useAudioEngine() {
     initAudio,
     playHoverSound,
     playClickSound,
+    playTickSound,
     playSystemVoice,
+    speakTime,
     toggleMute,
     getAudioData,
     isMuted,
