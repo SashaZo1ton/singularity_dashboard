@@ -45,13 +45,15 @@ export default function Home() {
           </div>
           
           {/* Mobile Controls */}
-          <div className="flex items-center gap-2 lg:hidden">
+          <div className="flex items-center gap-1 lg:hidden">
             <VoiceControl />
+            <div className="w-px h-6 bg-cyan-500/30 mx-1"></div>
             <button 
               onClick={(e) => { e.stopPropagation(); toggleMute(); playClickSound(); }}
-              className="p-2 hover:bg-cyan-500/10 rounded-full transition-colors"
+              className="w-9 h-9 flex items-center justify-center hover:bg-cyan-500/10 rounded-full transition-colors border border-cyan-500/30"
+              title={isMuted ? 'Включить звук' : 'Выключить звук'}
             >
-              {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+              {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
             </button>
           </div>
         </div>
@@ -65,20 +67,34 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="w-full lg:w-1/3 flex justify-between lg:justify-end items-center gap-4 order-2 lg:order-3 border-t lg:border-t-0 border-cyan-500/10 pt-2 lg:pt-0">
+        <div className="w-full lg:w-1/3 flex justify-between lg:justify-end items-center gap-3 order-2 lg:order-3 border-t lg:border-t-0 border-cyan-500/10 pt-2 lg:pt-0">
           <div className="lg:hidden w-32 h-4">
             <AudioVisualizer />
           </div>
-          <div className="flex items-center gap-4 ml-auto">
+          <div className="flex items-center gap-3 ml-auto">
+            {/* SRI Index */}
             <div className="text-right">
               <div className="text-xl lg:text-2xl font-bold text-white leading-none">{SINGULARITY_DATA.countdown.sri}%</div>
               <div className="text-[8px] text-cyan-500/70 tracking-widest">SRI INDEX</div>
             </div>
-<VoiceControl className="hidden lg:block" />
+            
+            {/* Divider */}
+            <div className="hidden lg:block w-px h-8 bg-cyan-500/30"></div>
+            
+            {/* JARVIS Voice Control - Desktop */}
+            <div className="hidden lg:flex items-center gap-2">
+              <VoiceControl />
+            </div>
+            
+            {/* Divider */}
+            <div className="hidden lg:block w-px h-8 bg-cyan-500/30"></div>
+            
+            {/* Sound Toggle - Desktop */}
             <button 
               onClick={(e) => { e.stopPropagation(); toggleMute(); playClickSound(); }}
-              className="hidden lg:block p-2 hover:bg-cyan-500/10 rounded-full transition-colors"
+              className="hidden lg:flex w-10 h-10 items-center justify-center hover:bg-cyan-500/10 rounded-full transition-colors border border-cyan-500/30"
               onMouseEnter={playHoverSound}
+              title={isMuted ? 'Включить звук' : 'Выключить звук'}
             >
               {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
             </button>
@@ -109,18 +125,20 @@ export default function Home() {
           {/* Compute Panel */}
           <div 
             onClick={() => { setModalType('compute'); playModalOpenSound(); }}
-            className="flex-1 min-h-[250px] hud-panel p-4 flex flex-col hover:border-cyan-400/80 transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_0_30px_rgba(34,211,238,0.1)] group bg-[#050A14]/50 backdrop-blur-sm cursor-pointer relative transform"
+            className="flex-1 min-h-[280px] hud-panel p-4 flex flex-col hover:border-cyan-400/80 transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_0_30px_rgba(34,211,238,0.1)] group bg-[#050A14]/50 backdrop-blur-sm cursor-pointer relative transform"
           >
             <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity text-cyan-400 text-[10px] font-mono border border-cyan-500/30 px-2 py-1 rounded bg-black/60 z-20">CLICK FOR DETAILS</div>
-            <div className="flex items-center gap-2 mb-2 text-cyan-400 border-b border-cyan-500/20 pb-2">
+            <div className="flex items-center gap-2 mb-3 text-cyan-400 border-b border-cyan-500/20 pb-2">
               <Cpu size={16} />
               <span className="text-xs tracking-widest font-bold">COMPUTE & QUANTUM</span>
             </div>
-            <div className="flex-1 flex flex-col gap-2 min-h-0">
-              <div className="flex-1 relative min-h-0 basis-1/2">
+            <div className="flex flex-col gap-3">
+              {/* Compute Chart Section */}
+              <div className="relative">
                 <ComputeChart />
               </div>
-              <div className="relative min-h-0 basis-1/2 border-t border-cyan-500/10 pt-2 mt-2">
+              {/* Quantum Section */}
+              <div className="relative border-t border-cyan-500/20 pt-3">
                 <QuantumProcessor />
               </div>
             </div>

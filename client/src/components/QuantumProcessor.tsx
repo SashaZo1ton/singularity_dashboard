@@ -6,17 +6,18 @@ export function QuantumProcessor() {
 
   return (
     <div 
-      className="h-full flex flex-col relative overflow-hidden"
+      className="flex flex-col relative overflow-hidden"
       onMouseEnter={playHoverSound}
+      style={{ height: '130px' }}
     >
-      <div className="flex justify-between items-center mb-4 border-b border-cyan-500/30 pb-2" style={{width: '346px', height: '36px'}}>
-        <h3 className="text-cyan-400 text-xs tracking-widest uppercase" style={{height: '16px'}}>Quantum Computing</h3>
-        <span className="text-[10px] text-cyan-500/50" style={{height: '17px'}}>ERR: {SINGULARITY_DATA.quantum.errorRate}%</span>
+      <div className="flex justify-between items-center mb-2 border-b border-cyan-500/30 pb-1">
+        <h3 className="text-cyan-400 text-[10px] tracking-widest uppercase">Quantum Computing</h3>
+        <span className="text-[9px] text-cyan-500/50">LOGICAL QUBITS</span>
       </div>
 
-      <div className="flex-1 grid grid-cols-2 gap-4">
+      <div className="flex-1 grid grid-cols-2 gap-3">
         {/* Qubit Visualization */}
-        <div className="relative flex items-center justify-center border border-cyan-500/20 bg-cyan-900/10">
+        <div className="relative flex items-center justify-center border border-cyan-500/20 bg-cyan-900/10 rounded p-2">
           <div className="grid grid-cols-4 gap-1">
             {Array.from({ length: 16 }).map((_, i) => (
               <div 
@@ -26,22 +27,20 @@ export function QuantumProcessor() {
               ></div>
             ))}
           </div>
-          <div className="absolute bottom-2 text-[10px] text-cyan-500/70">COHERENCE STATE</div>
         </div>
 
         {/* Metrics */}
-        <div className="flex flex-col justify-center space-y-4">
+        <div className="flex flex-col justify-center space-y-2">
           <div>
-            <div className="text-[10px] text-cyan-500/70 mb-1">LOGICAL QUBITS</div>
-            <div className="text-2xl font-bold text-white font-mono">{SINGULARITY_DATA.quantum.qubits}</div>
-            <div className="w-full bg-cyan-900/30 h-1 mt-1">
+            <div className="text-2xl font-bold text-white font-mono leading-none">{SINGULARITY_DATA.quantum.qubits}</div>
+            <div className="w-full bg-cyan-900/30 h-1 mt-1 rounded-full overflow-hidden">
               <div className="bg-cyan-400 h-full w-[45%]"></div>
             </div>
           </div>
           
-          <div>
-            <div className="text-[10px] text-cyan-500/70 mb-1">QUANTUM VOLUME</div>
-            <div className="text-xl font-bold text-cyan-300 font-mono">{SINGULARITY_DATA.quantum.volume}</div>
+          <div className="flex justify-between items-center text-[9px]">
+            <span className="text-cyan-500/70">ERR RATE</span>
+            <span className="text-cyan-300 font-mono">{SINGULARITY_DATA.quantum.errorRate}%</span>
           </div>
         </div>
       </div>

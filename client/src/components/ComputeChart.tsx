@@ -7,11 +7,12 @@ export function ComputeChart() {
 
   return (
     <div 
-      className="h-full w-full flex flex-col relative"
+      className="w-full flex flex-col relative"
       onMouseEnter={playHoverSound}
+      style={{ height: '120px' }}
     >
       {/* Overlay Metrics */}
-      <div className="absolute top-2 right-2 z-10 flex gap-3">
+      <div className="absolute top-0 right-0 z-10 flex gap-3">
         <div className="text-right">
           <div className="text-[8px] text-cyan-500/70 uppercase">FLOP Cost</div>
           <div className="text-xs font-bold text-white">${SINGULARITY_DATA.compute.flopCost}</div>
@@ -23,10 +24,10 @@ export function ComputeChart() {
       </div>
 
       <div className="flex-1 min-h-0">
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer width="100%" height={100}>
           <AreaChart
             data={SINGULARITY_DATA.compute.growthCurve}
-            margin={{ top: 10, right: 5, left: -20, bottom: 0 }} style={{height: '137px'}}
+            margin={{ top: 10, right: 5, left: -20, bottom: 0 }}
           >
             <defs>
               <linearGradient id="colorPower" x1="0" y1="0" x2="0" y2="1">
