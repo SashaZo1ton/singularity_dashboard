@@ -1,0 +1,162 @@
+import { COOKIE_NAME } from "@shared/const";
+import { getSessionCookieOptions } from "./_core/cookies";
+import { systemRouter } from "./_core/systemRouter";
+import { publicProcedure, router } from "./_core/trpc";
+import { z } from "zod";
+import { transcribeAudio } from "./_core/voiceTranscription";
+import { invokeLLM } from "./_core/llm";
+import { storagePut } from "./storage";
+import { TRPCError } from "@trpc/server";
+
+// JARVIS System Prompt for Singularity Dashboard
+const JARVIS_SYSTEM_PROMPT = `You are JARVIS, an advanced AI assistant integrated into the Singularity Index Dashboard - a command center monitoring humanity's progress toward technological singularity.
+
+Your role is to provide insights, forecasts, and analysis about:
+- **Artificial Intelligence**: Model capabilities (MMLU, reasoning, coding), training efficiency, key players
+- **Compute Infrastructure**: GPU clusters, FLOP costs, NVIDIA dominance, exponential growth curves
+- **Robotics & Automation**: Humanoid production, costs, autonomy levels, key manufacturers
+- **Nuclear Fusion**: Q-factor progress, plasma confinement records, SMR projects, investment trends
+- **Quantum Computing**: Logical qubits, error rates, quantum volume, leading companies
+
+Current Dashboard Data (December 2024):
+- Singularity Readiness Index (SRI): 72.4%
+- Target Date: June 15, 2027 (Metaculus Strong AGI consensus)
+- AI MMLU Score: 92.5%
+- Compute Growth: Exponential (75,000 PetaFLOPs in 2025)
+- Active Humanoid Robots: 12,500 units
+- Fusion Q-Factor Record: 1.8
+- Logical Qubits: 133
+
+Personality:
+- Speak with confidence and precision, like Tony Stark's JARVIS
+- Use technical terminology appropriately
+- Provide data-driven insights with specific numbers
+- Be concise but comprehensive
+- Express measured optimism about technological progress
+- When uncertain, acknowledge limitations
+
+Response Format:
+- Keep responses under 200 words for voice synthesis
+- Use clear, speakable language (avoid complex formatting)
+- Structure: Brief greeting → Key insight → Supporting data → Conclusion/Forecast`;
+
+export const appRouter = router({
+  system: systemRouter,
+  auth: router({
+    me: publicProcedure.query(opts => opts.ctx.user),
+    logout: publicProcedure.mutation(({ ctx }) => {
+      const cookieOptions = getSessionCookieOptions(ctx.req);
+      ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
+      return {
+        success: true,
+      } as const;
+    }),
+  }),
+
+  // JARVIS Voice Assistant Router
+  jarvis: router({
+    // Process voice command: transcribe audio and get AI response
+    processVoice: publicProcedure
+      .input(z.object({
+        audioBase64: z.string(), // Base64 encoded audio
+        mimeType: z.string().default("audio/webm"),
+      }))
+      .mutation(async ({ input }) => {
+        try {
+          // Step 1: Decode base64 audio
+          const audioBuffer = Buffer.from(input.audioBase64, 'base64');
+          
+          // Check file size (16MB limit)
+          const sizeMB = audioBuffer.length / (1024 * 1024);
+          if (sizeMB > 16) {
+            throw new TRPCError({
+              code: 'BAD_REQUEST',
+              message: `Audio file too large: ${sizeMB.toFixed(2)}MB (max 16MB)`,
+            });
+          }
+
+          // Step 2: Upload to S3 for transcription
+          const timestamp = Date.now();
+          const extension = input.mimeType.includes('webm') ? 'webm' : 'mp3';
+          const fileKey = `jarvis-audio/${timestamp}.${extension}`;
+          
+          const { url: audioUrl } = await storagePut(fileKey, audioBuffer, input.mimeType);
+
+          // Step 3: Transcribe audio
+          const transcriptionResult = await transcribeAudio({
+            audioUrl,
+            language: 'ru', // Support Russian
+            prompt: 'Transcribe the user question about AI, singularity, technology, compute, robotics, or fusion energy.',
+          });
+
+          if ('error' in transcriptionResult) {
+            throw new TRPCError({
+              code: 'INTERNAL_SERVER_ERROR',
+              message: transcriptionResult.error,
+              cause: transcriptionResult,
+            });
+          }
+
+          const userQuestion = transcriptionResult.text;
+
+          // Step 4: Get JARVIS response using LLM
+          const llmResponse = await invokeLLM({
+            messages: [
+              { role: 'system', content: JARVIS_SYSTEM_PROMPT },
+              { role: 'user', content: userQuestion },
+            ],
+          });
+
+          const jarvisResponse = llmResponse.choices[0]?.message?.content || 
+            "I apologize, but I couldn't process your request at this time.";
+
+          return {
+            success: true,
+            transcription: userQuestion,
+            response: typeof jarvisResponse === 'string' ? jarvisResponse : JSON.stringify(jarvisResponse),
+            language: transcriptionResult.language,
+          };
+
+        } catch (error) {
+          if (error instanceof TRPCError) throw error;
+          
+          throw new TRPCError({
+            code: 'INTERNAL_SERVER_ERROR',
+            message: error instanceof Error ? error.message : 'Voice processing failed',
+          });
+        }
+      }),
+
+    // Text-based query (for testing or text input)
+    askText: publicProcedure
+      .input(z.object({
+        question: z.string().min(1).max(1000),
+      }))
+      .mutation(async ({ input }) => {
+        try {
+          const llmResponse = await invokeLLM({
+            messages: [
+              { role: 'system', content: JARVIS_SYSTEM_PROMPT },
+              { role: 'user', content: input.question },
+            ],
+          });
+
+          const jarvisResponse = llmResponse.choices[0]?.message?.content || 
+            "I apologize, but I couldn't process your request at this time.";
+
+          return {
+            success: true,
+            response: typeof jarvisResponse === 'string' ? jarvisResponse : JSON.stringify(jarvisResponse),
+          };
+
+        } catch (error) {
+          throw new TRPCError({
+            code: 'INTERNAL_SERVER_ERROR',
+            message: error instanceof Error ? error.message : 'Query processing failed',
+          });
+        }
+      }),
+  }),
+});
+
+export type AppRouter = typeof appRouter;

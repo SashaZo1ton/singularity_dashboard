@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "mysql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1765561703297,
+      "tag": "0000_wealthy_corsair",
+      "breakpoints": true
+    }
+  ]
+}

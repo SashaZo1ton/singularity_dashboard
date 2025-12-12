@@ -10,6 +10,7 @@ import { useAudioEngine } from "@/hooks/useAudioEngine";
 import { Volume2, VolumeX, Cpu, Atom, Brain, Bot, Activity } from "lucide-react";
 import { AudioVisualizer } from "@/components/AudioVisualizer";
 import { DetailModal } from "@/components/DetailModal";
+import { VoiceControl } from "@/components/VoiceControl";
 import { useEffect, useState } from "react";
 
 export default function Home() {
@@ -43,13 +44,16 @@ export default function Home() {
             </div>
           </div>
           
-          {/* Mobile Mute Button */}
-          <button 
-            onClick={(e) => { e.stopPropagation(); toggleMute(); playClickSound(); }}
-            className="lg:hidden p-2 hover:bg-cyan-500/10 rounded-full transition-colors"
-          >
-            {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
-          </button>
+          {/* Mobile Controls */}
+          <div className="flex items-center gap-2 lg:hidden">
+            <VoiceControl />
+            <button 
+              onClick={(e) => { e.stopPropagation(); toggleMute(); playClickSound(); }}
+              className="p-2 hover:bg-cyan-500/10 rounded-full transition-colors"
+            >
+              {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+            </button>
+          </div>
         </div>
         
         <div className="w-full lg:w-1/3 flex flex-col items-center justify-center gap-1 order-3 lg:order-2">
@@ -70,6 +74,7 @@ export default function Home() {
               <div className="text-xl lg:text-2xl font-bold text-white leading-none">{SINGULARITY_DATA.countdown.sri}%</div>
               <div className="text-[8px] text-cyan-500/70 tracking-widest">SRI INDEX</div>
             </div>
+<VoiceControl className="hidden lg:block" />
             <button 
               onClick={(e) => { e.stopPropagation(); toggleMute(); playClickSound(); }}
               className="hidden lg:block p-2 hover:bg-cyan-500/10 rounded-full transition-colors"

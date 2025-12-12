@@ -9,6 +9,7 @@ export function useAudioEngine() {
 
   const [isMuted, setIsMuted] = useState(true);
   const [isInitialized, setIsInitialized] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
 
   const initAudio = () => {
     if (audioContextRef.current) return;
@@ -350,6 +351,76 @@ export function useAudioEngine() {
     audio.play().catch(e => console.log("Audio play failed", e));
   };
 
+  // Speak arbitrary text using Web Speech API
+  const speakText = (text: string) => {
+    if (isMuted) return;
+
+    // Cancel any ongoing speech
+    window.speechSynthesis.cancel();
+
+    // Duck music volume
+    if (musicAudioRef.current && !musicAudioRef.current.paused) {
+      const fadeOut = setInterval(() => {
+        if (musicAudioRef.current && musicAudioRef.current.volume > 0.1) {
+          musicAudioRef.current.volume = Math.max(0.1, musicAudioRef.current.volume - 0.05);
+        } else {
+          clearInterval(fadeOut);
+        }
+      }, 50);
+    }
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = 0.95;
+    utterance.pitch = 0.85;
+    utterance.volume = 1.0;
+    
+    // Try to select a robotic/male voice
+    const voices = window.speechSynthesis.getVoices();
+    const roboticVoice = voices.find(v => 
+      v.name.includes('Google US English') || 
+      v.name.includes('Samantha') || 
+      v.name.includes('Daniel') ||
+      v.name.includes('Alex')
+    );
+    if (roboticVoice) utterance.voice = roboticVoice;
+
+    utterance.onstart = () => setIsSpeaking(true);
+    
+    utterance.onend = () => {
+      setIsSpeaking(false);
+      // Restore music volume
+      if (musicAudioRef.current && !musicAudioRef.current.paused) {
+        const fadeIn = setInterval(() => {
+          if (musicAudioRef.current && musicAudioRef.current.volume < 0.3) {
+            musicAudioRef.current.volume = Math.min(0.3, musicAudioRef.current.volume + 0.05);
+          } else {
+            clearInterval(fadeIn);
+          }
+        }, 100);
+      }
+    };
+
+    utterance.onerror = () => setIsSpeaking(false);
+
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const stopSpeaking = () => {
+    window.speechSynthesis.cancel();
+    setIsSpeaking(false);
+    
+    // Restore music volume
+    if (musicAudioRef.current && !musicAudioRef.current.paused) {
+      const fadeIn = setInterval(() => {
+        if (musicAudioRef.current && musicAudioRef.current.volume < 0.3) {
+          musicAudioRef.current.volume = Math.min(0.3, musicAudioRef.current.volume + 0.05);
+        } else {
+          clearInterval(fadeIn);
+        }
+      }, 100);
+    }
+  };
+
   const toggleMute = () => {
     if (!audioContextRef.current) {
       initAudio();
@@ -400,6 +471,9 @@ export function useAudioEngine() {
     playModalCloseSound,
     speakTime,
     speakMetrics,
+    speakText,
+    stopSpeaking,
+    isSpeaking,
     toggleMute,
     getAudioData,
     isMuted,
