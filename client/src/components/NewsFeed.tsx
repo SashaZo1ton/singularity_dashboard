@@ -89,11 +89,11 @@ export function NewsFeed() {
       
       // Add specific keywords based on filter
       if (filter === 'LLM') {
-        searchQuery += '+AND+(abs:"large language model"+OR+abs:"LLM"+OR+abs:"transformer")';
+        searchQuery = 'cat:cs.CL+AND+(abs:"large language model"+OR+abs:"LLM"+OR+abs:"transformer"+OR+abs:"GPT")';
       } else if (filter === 'ROBOTICS') {
-        searchQuery = 'cat:cs.RO+OR+cat:cs.AI+AND+(abs:"robot"+OR+abs:"manipulation")';
+        searchQuery = 'cat:cs.RO+AND+(abs:"robot"+OR+abs:"manipulation"+OR+abs:"control")';
       } else if (filter === 'CV') {
-        searchQuery = 'cat:cs.CV+OR+cat:cs.AI+AND+(abs:"computer vision"+OR+abs:"object detection")';
+        searchQuery = 'cat:cs.CV+AND+(abs:"computer vision"+OR+abs:"object detection"+OR+abs:"segmentation")';
       }
 
       // Use a CORS proxy or handle failure gracefully
