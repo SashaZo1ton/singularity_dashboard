@@ -98,12 +98,22 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
     };
 
     recognition.onresult = (event: any) => {
+      // Safety check for event and results
+      if (!event || !event.results) {
+        return;
+      }
+
       let finalTranscript = '';
       let interimTranscript = '';
 
       for (let i = event.resultIndex; i < event.results.length; i++) {
-        const transcript = event.results[i][0].transcript;
-        if (event.results[i].isFinal) {
+        const result = event.results[i];
+        // Safety check for result and alternatives
+        if (!result || !result[0]) {
+          continue;
+        }
+        const transcript = result[0].transcript || '';
+        if (result.isFinal) {
           finalTranscript += transcript;
         } else {
           interimTranscript += transcript;
