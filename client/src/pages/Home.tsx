@@ -23,7 +23,7 @@ export default function Home() {
   }, [isInitialized]);
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#050A14] overflow-hidden text-cyan-500 font-sans selection:bg-cyan-500/30" onClick={!isInitialized ? initAudio : undefined}>
+    <div className="h-[100dvh] w-screen flex flex-col bg-[#050A14] overflow-hidden text-cyan-500 font-sans selection:bg-cyan-500/30" onClick={!isInitialized ? initAudio : undefined}>
       
       {/* Global Background Effects */}
       <div className="absolute inset-0 bg-[linear-gradient(rgba(0,240,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(0,240,255,0.02)_1px,transparent_1px)] bg-[size:50px_50px] pointer-events-none"></div>
@@ -85,7 +85,7 @@ export default function Home() {
       <main className="flex-1 min-h-0 p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-4 gap-4 lg:gap-6 relative z-10 overflow-y-auto lg:overflow-hidden">
         
         {/* Left Column: Intelligence & Compute */}
-        <div className="flex flex-col gap-4 lg:gap-6 h-full">
+        <div className="flex flex-col gap-4 lg:gap-6 h-auto lg:h-full order-2 lg:order-1">
           {/* AI Panel */}
           <div 
             onClick={() => { setModalType('ai'); playModalOpenSound(); }}
@@ -123,10 +123,10 @@ export default function Home() {
         </div>
 
         {/* Center Column: The Core (Double Width) */}
-        <div className="lg:col-span-2 flex flex-col gap-4 lg:gap-6 h-full relative order-first lg:order-none">
+        <div className="lg:col-span-2 flex flex-col gap-4 lg:gap-6 h-auto lg:h-full relative order-1 lg:order-2">
           
           {/* 3D Core Visualization */}
-          <div className="flex-[2] relative min-h-[300px] lg:min-h-0 rounded-lg border border-cyan-500/10 bg-transparent overflow-hidden">
+          <div className="flex-[2] relative min-h-[350px] lg:min-h-0 rounded-lg border border-cyan-500/10 bg-transparent overflow-hidden">
             <div className="absolute inset-0 z-0">
               <AICore3D />
             </div>
@@ -165,7 +165,7 @@ export default function Home() {
         </div>
 
         {/* Right Column: Robotics & Fusion */}
-        <div className="flex flex-col gap-4 lg:gap-6 h-full">
+        <div className="flex flex-col gap-4 lg:gap-6 h-auto lg:h-full order-3 lg:order-3">
           {/* Robotics Panel */}
           <div 
             onClick={() => { setModalType('robotics'); playModalOpenSound(); }}

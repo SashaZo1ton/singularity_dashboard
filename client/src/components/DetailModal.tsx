@@ -101,7 +101,7 @@ export function DetailModal({ isOpen, onClose, data, type }: DetailModalProps) {
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             className="fixed inset-0 flex items-center justify-center z-50 pointer-events-none p-4"
           >
-            <div className="w-full max-w-2xl bg-[#050A14] border border-cyan-500/30 rounded-lg shadow-[0_0_50px_rgba(0,240,255,0.1)] pointer-events-auto overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="w-full max-w-2xl bg-[#050A14] border border-cyan-500/30 rounded-lg shadow-[0_0_50px_rgba(0,240,255,0.1)] pointer-events-auto overflow-hidden flex flex-col max-h-[90vh] sm:max-h-[85vh]">
               
               {/* Header */}
               <div className="flex items-center justify-between p-6 border-b border-cyan-500/20 bg-cyan-950/20">
@@ -132,7 +132,7 @@ export function DetailModal({ isOpen, onClose, data, type }: DetailModalProps) {
               </div>
 
               {/* Content */}
-              <div className="p-6 overflow-y-auto custom-scrollbar space-y-8">
+              <div className="p-4 sm:p-6 overflow-y-auto custom-scrollbar space-y-6 sm:space-y-8">
                 
                 {/* Key Metrics Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
