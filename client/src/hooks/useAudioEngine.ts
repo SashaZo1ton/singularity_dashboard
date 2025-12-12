@@ -161,6 +161,78 @@ export function useAudioEngine() {
     osc.stop(ctx.currentTime + 0.1);
   };
 
+  const playModalOpenSound = () => {
+    if (!audioContextRef.current || !masterGainRef.current || isMuted) return;
+    const ctx = audioContextRef.current;
+
+    // "Data Expand" sound - low frequency sweep up + high frequency sparkle
+    
+    // Low sweep
+    const osc1 = ctx.createOscillator();
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(100, ctx.currentTime);
+    osc1.frequency.exponentialRampToValueAtTime(400, ctx.currentTime + 0.3);
+    
+    const gain1 = ctx.createGain();
+    gain1.gain.setValueAtTime(0.2, ctx.currentTime);
+    gain1.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+
+    // High sparkle
+    const osc2 = ctx.createOscillator();
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(2000, ctx.currentTime);
+    osc2.frequency.linearRampToValueAtTime(4000, ctx.currentTime + 0.2);
+    
+    const gain2 = ctx.createGain();
+    gain2.gain.setValueAtTime(0.05, ctx.currentTime);
+    gain2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+
+    // Connect
+    if (analyserRef.current) {
+      osc1.connect(gain1);
+      gain1.connect(analyserRef.current);
+      osc2.connect(gain2);
+      gain2.connect(analyserRef.current);
+    } else {
+      osc1.connect(gain1);
+      gain1.connect(masterGainRef.current);
+      osc2.connect(gain2);
+      gain2.connect(masterGainRef.current);
+    }
+
+    osc1.start();
+    osc1.stop(ctx.currentTime + 0.3);
+    osc2.start();
+    osc2.stop(ctx.currentTime + 0.2);
+  };
+
+  const playModalCloseSound = () => {
+    if (!audioContextRef.current || !masterGainRef.current || isMuted) return;
+    const ctx = audioContextRef.current;
+
+    // "Data Collapse" sound - reverse of open
+    
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(400, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(100, ctx.currentTime + 0.2);
+    
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+
+    if (analyserRef.current) {
+      osc.connect(gain);
+      gain.connect(analyserRef.current);
+    } else {
+      osc.connect(gain);
+      gain.connect(masterGainRef.current);
+    }
+
+    osc.start();
+    osc.stop(ctx.currentTime + 0.2);
+  };
+
   const playSystemVoice = () => {
     if (isMuted) return;
     
@@ -281,6 +353,8 @@ export function useAudioEngine() {
     playClickSound,
     playTickSound,
     playSystemVoice,
+    playModalOpenSound,
+    playModalCloseSound,
     speakTime,
     toggleMute,
     getAudioData,

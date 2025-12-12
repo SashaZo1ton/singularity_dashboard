@@ -8,8 +8,17 @@ function CoreSphere() {
 
   useFrame((state) => {
     if (meshRef.current) {
-      meshRef.current.rotation.x = state.clock.getElapsedTime() * 0.2;
-      meshRef.current.rotation.y = state.clock.getElapsedTime() * 0.3;
+      const time = state.clock.getElapsedTime();
+      // Base rotation
+      meshRef.current.rotation.x = time * 0.2;
+      meshRef.current.rotation.y = time * 0.3;
+      
+      // Mouse interaction (parallax effect)
+      const mouseX = state.mouse.x * 0.5;
+      const mouseY = state.mouse.y * 0.5;
+      
+      meshRef.current.rotation.x += mouseY;
+      meshRef.current.rotation.y += mouseX;
     }
   });
 
@@ -36,7 +45,15 @@ function InnerCore() {
   useFrame((state) => {
     if (meshRef.current) {
       const t = state.clock.getElapsedTime();
-      meshRef.current.scale.setScalar(1 + Math.sin(t * 3) * 0.1);
+      // Pulse effect based on mouse proximity (simulated by mouse position magnitude)
+      const mouseIntensity = Math.sqrt(state.mouse.x ** 2 + state.mouse.y ** 2);
+      const pulseSpeed = 3 + mouseIntensity * 5; // Faster pulse when mouse is far from center
+      
+      meshRef.current.scale.setScalar(1 + Math.sin(t * pulseSpeed) * (0.1 + mouseIntensity * 0.05));
+      
+      // Slight rotation towards mouse
+      meshRef.current.rotation.x = state.mouse.y * 0.5;
+      meshRef.current.rotation.y = state.mouse.x * 0.5;
     }
   });
 
@@ -119,10 +136,11 @@ export function AICore3D() {
         
         <OrbitControls 
           enableZoom={false} 
+          enablePan={false}
           autoRotate 
           autoRotateSpeed={0.5}
-          maxPolarAngle={Math.PI / 2}
-          minPolarAngle={Math.PI / 2}
+          maxPolarAngle={Math.PI / 1.5}
+          minPolarAngle={Math.PI / 3}
         />
       </Canvas>
     </div>

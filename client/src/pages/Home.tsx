@@ -13,7 +13,7 @@ import { DetailModal } from "@/components/DetailModal";
 import { useEffect, useState } from "react";
 
 export default function Home() {
-  const { initAudio, playHoverSound, playClickSound, playSystemVoice, toggleMute, isMuted, isInitialized } = useAudioEngine();
+  const { initAudio, playHoverSound, playClickSound, playSystemVoice, playModalOpenSound, playModalCloseSound, toggleMute, isMuted, isInitialized } = useAudioEngine();
   const [modalType, setModalType] = useState<'ai' | 'compute' | 'robotics' | 'fusion' | null>(null);
 
   useEffect(() => {
@@ -88,7 +88,7 @@ export default function Home() {
         <div className="flex flex-col gap-4 lg:gap-6 h-full">
           {/* AI Panel */}
           <div 
-            onClick={() => setModalType('ai')}
+            onClick={() => { setModalType('ai'); playModalOpenSound(); }}
             className="flex-1 min-h-[250px] hud-panel p-4 flex flex-col hover:border-cyan-400/80 transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_0_30px_rgba(34,211,238,0.1)] group bg-[#050A14]/50 backdrop-blur-sm cursor-pointer relative transform"
           >
             <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity text-cyan-400 text-[10px] font-mono border border-cyan-500/30 px-2 py-1 rounded bg-black/60 z-20">CLICK FOR DETAILS</div>
@@ -103,7 +103,7 @@ export default function Home() {
 
           {/* Compute Panel */}
           <div 
-            onClick={() => setModalType('compute')}
+            onClick={() => { setModalType('compute'); playModalOpenSound(); }}
             className="flex-1 min-h-[250px] hud-panel p-4 flex flex-col hover:border-cyan-400/80 transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_0_30px_rgba(34,211,238,0.1)] group bg-[#050A14]/50 backdrop-blur-sm cursor-pointer relative transform"
           >
             <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity text-cyan-400 text-[10px] font-mono border border-cyan-500/30 px-2 py-1 rounded bg-black/60 z-20">CLICK FOR DETAILS</div>
@@ -168,7 +168,7 @@ export default function Home() {
         <div className="flex flex-col gap-4 lg:gap-6 h-full">
           {/* Robotics Panel */}
           <div 
-            onClick={() => setModalType('robotics')}
+            onClick={() => { setModalType('robotics'); playModalOpenSound(); }}
             className="flex-1 min-h-[250px] hud-panel p-4 flex flex-col hover:border-cyan-400/80 transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_0_30px_rgba(34,211,238,0.1)] group bg-[#050A14]/50 backdrop-blur-sm cursor-pointer relative transform"
           >
             <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity text-cyan-400 text-[10px] font-mono border border-cyan-500/30 px-2 py-1 rounded bg-black/60 z-20">CLICK FOR DETAILS</div>
@@ -213,7 +213,7 @@ export default function Home() {
 
           {/* Fusion Panel */}
           <div 
-            onClick={() => setModalType('fusion')}
+            onClick={() => { setModalType('fusion'); playModalOpenSound(); }}
             className="flex-1 min-h-[250px] hud-panel p-4 flex flex-col hover:border-cyan-400/80 transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_0_30px_rgba(34,211,238,0.1)] group bg-[#050A14]/50 backdrop-blur-sm cursor-pointer relative transform"
           >
             <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity text-cyan-400 text-[10px] font-mono border border-cyan-500/30 px-2 py-1 rounded bg-black/60 z-20">CLICK FOR DETAILS</div>
@@ -239,7 +239,7 @@ export default function Home() {
       {/* Detail Modal */}
       <DetailModal 
         isOpen={!!modalType}
-        onClose={() => setModalType(null)}
+        onClose={() => { setModalType(null); playModalCloseSound(); }}
         data={modalType ? SINGULARITY_DATA.details[modalType] : null}
         type={modalType || 'ai'}
       />
