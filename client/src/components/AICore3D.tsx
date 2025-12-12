@@ -107,7 +107,8 @@ function ParticleRing() {
 export function AICore3D() {
   return (
     <div className="w-full h-full absolute inset-0 z-0">
-      <Canvas camera={{ position: [0, 0, 6], fov: 45 }} gl={{ alpha: true }} style={{ background: '#050A14' }}>
+      <Canvas camera={{ position: [0, 0, 6], fov: 45 }}>
+        <color attach="background" args={['#050A14']} />
         <ambientLight intensity={0.5} />
         <pointLight position={[10, 10, 10]} intensity={1} color="#00F0FF" />
         <pointLight position={[-10, -10, -10]} intensity={0.5} color="#00BFFF" />
