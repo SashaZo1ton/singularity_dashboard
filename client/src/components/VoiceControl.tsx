@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Mic, MicOff, Loader2, Volume2, X } from 'lucide-react';
+import { Mic, MicOff, Loader2, Volume2, X, Radio, CircleOff } from 'lucide-react';
 import { useVoiceRecorder } from '@/hooks/useVoiceRecorder';
+import { useWakeWord } from '@/hooks/useWakeWord';
 import { trpc } from '@/lib/trpc';
 import { useAudioEngine } from '@/hooks/useAudioEngine';
 
@@ -15,7 +16,30 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
   const [lastTranscription, setLastTranscription] = useState<string | null>(null);
   const [lastResponse, setLastResponse] = useState<string | null>(null);
   const [showPanel, setShowPanel] = useState(false);
+  const [wakeWordEnabled, setWakeWordEnabled] = useState(false);
   const { speakText, isSpeaking, stopSpeaking } = useAudioEngine();
+
+  // Wake word detection callback
+  const handleWakeWordDetected = useCallback(async () => {
+    // Play a confirmation sound or visual feedback
+    setShowPanel(true);
+    setLastTranscription(null);
+    setLastResponse(null);
+    
+    // Small delay then start recording
+    setTimeout(async () => {
+      await startRecording();
+    }, 300);
+  }, [startRecording]);
+
+  const { 
+    state: wakeWordState, 
+    isListening: isWakeWordListening, 
+    startListening: startWakeWord, 
+    stopListening: stopWakeWord,
+    error: wakeWordError,
+    lastTranscript: wakeWordTranscript
+  } = useWakeWord(handleWakeWordDetected);
 
   const processVoiceMutation = trpc.jarvis.processVoice.useMutation({
     onSuccess: (data) => {
@@ -29,11 +53,25 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
       if (onResponse) {
         onResponse(data.response);
       }
+
+      // Resume wake word listening after response is spoken
+      if (wakeWordEnabled) {
+        setTimeout(() => {
+          startWakeWord();
+        }, 3000);
+      }
     },
     onError: (error) => {
       console.error('Voice processing error:', error);
       setIsProcessing(false);
       setLastResponse(`Error: ${error.message}`);
+      
+      // Resume wake word listening on error too
+      if (wakeWordEnabled) {
+        setTimeout(() => {
+          startWakeWord();
+        }, 2000);
+      }
     },
   });
 
@@ -44,6 +82,12 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
       if (audioBase64) {
         setIsProcessing(true);
         setShowPanel(true);
+        
+        // Pause wake word while processing
+        if (wakeWordEnabled) {
+          stopWakeWord();
+        }
+        
         processVoiceMutation.mutate({
           audioBase64,
           mimeType: 'audio/webm',
@@ -54,9 +98,15 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
       setLastTranscription(null);
       setLastResponse(null);
       setShowPanel(true);
+      
+      // Pause wake word while recording
+      if (wakeWordEnabled) {
+        stopWakeWord();
+      }
+      
       await startRecording();
     }
-  }, [state, isProcessing, stopRecording, startRecording, processVoiceMutation]);
+  }, [state, isProcessing, stopRecording, startRecording, processVoiceMutation, wakeWordEnabled, stopWakeWord]);
 
   const handleCancel = useCallback(() => {
     if (state === 'recording') {
@@ -67,7 +117,23 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
     }
     setShowPanel(false);
     setIsProcessing(false);
-  }, [state, cancelRecording, isSpeaking, stopSpeaking]);
+    
+    // Resume wake word if enabled
+    if (wakeWordEnabled && !isWakeWordListening) {
+      startWakeWord();
+    }
+  }, [state, cancelRecording, isSpeaking, stopSpeaking, wakeWordEnabled, isWakeWordListening, startWakeWord]);
+
+  // Toggle wake word listening
+  const toggleWakeWord = useCallback(() => {
+    if (wakeWordEnabled) {
+      stopWakeWord();
+      setWakeWordEnabled(false);
+    } else {
+      startWakeWord();
+      setWakeWordEnabled(true);
+    }
+  }, [wakeWordEnabled, startWakeWord, stopWakeWord]);
 
   // Keyboard shortcut: Hold Space to record
   useEffect(() => {
@@ -81,6 +147,12 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
         }
         spacePressed = true;
         setShowPanel(true);
+        
+        // Pause wake word while recording
+        if (wakeWordEnabled) {
+          stopWakeWord();
+        }
+        
         await startRecording();
       }
     };
@@ -106,12 +178,40 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
-  }, [state, isProcessing, startRecording, stopRecording, processVoiceMutation]);
+  }, [state, isProcessing, startRecording, stopRecording, processVoiceMutation, wakeWordEnabled, stopWakeWord]);
 
   const isActive = state === 'recording' || isProcessing || isSpeaking;
 
   return (
-    <div className={`relative ${className}`}>
+    <div className={`relative flex items-center gap-2 ${className}`}>
+      {/* Wake Word Toggle Button */}
+      <button
+        onClick={toggleWakeWord}
+        className={`
+          relative w-10 h-10 rounded-full flex items-center justify-center
+          transition-all duration-300 transform
+          ${wakeWordEnabled 
+            ? isWakeWordListening 
+              ? 'bg-green-500/30 border-green-500/50' 
+              : 'bg-yellow-500/30 border-yellow-500/50'
+            : 'bg-gray-500/20 border-gray-500/30 hover:bg-gray-500/30'
+          }
+          border backdrop-blur-sm
+        `}
+        title={wakeWordEnabled ? 'Disable "Hey JARVIS" (listening)' : 'Enable "Hey JARVIS" wake word'}
+      >
+        {wakeWordEnabled ? (
+          <Radio className={`w-4 h-4 ${isWakeWordListening ? 'text-green-400 animate-pulse' : 'text-yellow-400'}`} />
+        ) : (
+          <CircleOff className="w-4 h-4 text-gray-400" />
+        )}
+        
+        {/* Listening indicator pulse */}
+        {isWakeWordListening && (
+          <div className="absolute inset-0 rounded-full border border-green-400/50 animate-ping" />
+        )}
+      </button>
+
       {/* Main Mic Button */}
       <button
         onClick={handleMicClick}
@@ -158,7 +258,7 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
 
       {/* Expanded Panel */}
       {showPanel && (
-        <div className="absolute bottom-full right-0 mb-2 w-80 max-w-[90vw] bg-[#050A14]/95 border border-cyan-500/30 rounded-lg backdrop-blur-md shadow-xl overflow-hidden">
+        <div className="absolute bottom-full right-0 mb-2 w-80 max-w-[90vw] bg-[#050A14]/95 border border-cyan-500/30 rounded-lg backdrop-blur-md shadow-xl overflow-hidden z-50">
           {/* Header */}
           <div className="flex items-center justify-between px-3 py-2 border-b border-cyan-500/20 bg-cyan-950/30">
             <div className="flex items-center gap-2">
@@ -166,12 +266,14 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
                 state === 'recording' ? 'bg-red-500 animate-pulse' :
                 isProcessing ? 'bg-yellow-500 animate-pulse' :
                 isSpeaking ? 'bg-green-500 animate-pulse' :
+                isWakeWordListening ? 'bg-green-500' :
                 'bg-cyan-500'
               }`} />
               <span className="text-[10px] text-cyan-400 tracking-widest font-bold">
                 {state === 'recording' ? 'LISTENING...' :
                  isProcessing ? 'PROCESSING...' :
                  isSpeaking ? 'JARVIS SPEAKING' :
+                 isWakeWordListening ? 'AWAITING "HEY JARVIS"' :
                  'JARVIS READY'}
               </span>
             </div>
@@ -185,6 +287,25 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
 
           {/* Content */}
           <div className="p-3 space-y-3 max-h-60 overflow-y-auto">
+            {/* Wake Word Status */}
+            {wakeWordEnabled && isWakeWordListening && !state && !isProcessing && !isSpeaking && (
+              <div className="flex items-center justify-center gap-2 py-2">
+                <div className="flex gap-1">
+                  {[...Array(5)].map((_, i) => (
+                    <div
+                      key={i}
+                      className="w-1 bg-green-400 rounded-full animate-pulse"
+                      style={{
+                        height: `${8 + Math.random() * 12}px`,
+                        animationDelay: `${i * 0.1}s`,
+                      }}
+                    />
+                  ))}
+                </div>
+                <span className="text-xs text-green-400">Say "Hey JARVIS"...</span>
+              </div>
+            )}
+
             {/* Recording Visualization */}
             {state === 'recording' && (
               <div className="flex items-center justify-center gap-1 h-8">
@@ -218,16 +339,17 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
             )}
 
             {/* Error */}
-            {error && (
+            {(error || wakeWordError) && (
               <div className="text-sm text-red-400 bg-red-500/10 p-2 rounded border border-red-500/30">
-                {error}
+                {error || wakeWordError}
               </div>
             )}
 
             {/* Hint */}
-            {state === 'idle' && !lastResponse && !isProcessing && (
-              <div className="text-center text-[10px] text-cyan-500/50">
-                Hold <kbd className="px-1.5 py-0.5 bg-cyan-500/20 rounded text-cyan-400">SPACE</kbd> or click mic to ask JARVIS
+            {state === 'idle' && !lastResponse && !isProcessing && !isWakeWordListening && (
+              <div className="text-center text-[10px] text-cyan-500/50 space-y-1">
+                <div>Hold <kbd className="px-1.5 py-0.5 bg-cyan-500/20 rounded text-cyan-400">SPACE</kbd> or click mic</div>
+                <div>Enable <Radio className="w-3 h-3 inline" /> for "Hey JARVIS" activation</div>
               </div>
             )}
           </div>

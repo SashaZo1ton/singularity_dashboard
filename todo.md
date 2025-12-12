@@ -15,6 +15,11 @@
 - [x] Write vitest tests for JARVIS API
 - [x] Голосовая команда для JARVIS: "Сколько времени осталось?" (теперь можно спрашивать любые вопросы)
 
+## Wake-Word Activation
+- [x] Создать хук useWakeWord для распознавания "Hey JARVIS"
+- [x] Интегрировать wake-word в VoiceControl
+- [x] Добавить индикатор прослушивания и настройки
+
 ## Mobile Optimization (Completed)
 - [x] Проверить и улучшить адаптивность таймера на мобильных устройствах
 - [x] Добавить VoiceControl для мобильной версии
