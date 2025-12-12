@@ -107,6 +107,49 @@ export function useAudioEngine() {
     window.speechSynthesis.speak(utterance);
   };
 
+  const speakMetrics = (title: string, metrics: { label: string; value: string }[]) => {
+    if (isMuted) return;
+
+    // Duck music volume
+    if (musicAudioRef.current && !musicAudioRef.current.paused) {
+      const fadeOut = setInterval(() => {
+        if (musicAudioRef.current && musicAudioRef.current.volume > 0.1) {
+          musicAudioRef.current.volume = Math.max(0.1, musicAudioRef.current.volume - 0.05);
+        } else {
+          clearInterval(fadeOut);
+        }
+      }, 50);
+    }
+
+    const metricsText = metrics.map(m => `${m.label} is ${m.value}`).join('. ');
+    const text = `Analyzing ${title}. ${metricsText}`;
+    
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = 0.95;
+    utterance.pitch = 0.9;
+    utterance.volume = 1.0;
+    
+    // Try to select a robotic/male voice
+    const voices = window.speechSynthesis.getVoices();
+    const roboticVoice = voices.find(v => v.name.includes('Google US English') || v.name.includes('Samantha') || v.name.includes('Daniel'));
+    if (roboticVoice) utterance.voice = roboticVoice;
+
+    utterance.onend = () => {
+      // Restore music volume
+      if (musicAudioRef.current && !musicAudioRef.current.paused) {
+        const fadeIn = setInterval(() => {
+          if (musicAudioRef.current && musicAudioRef.current.volume < 0.3) {
+            musicAudioRef.current.volume = Math.min(0.3, musicAudioRef.current.volume + 0.05);
+          } else {
+            clearInterval(fadeIn);
+          }
+        }, 100);
+      }
+    };
+
+    window.speechSynthesis.speak(utterance);
+  };
+
   const playTickSound = () => {
     if (!audioContextRef.current || !masterGainRef.current || isMuted) return;
     const ctx = audioContextRef.current;
@@ -356,6 +399,7 @@ export function useAudioEngine() {
     playModalOpenSound,
     playModalCloseSound,
     speakTime,
+    speakMetrics,
     toggleMute,
     getAudioData,
     isMuted,

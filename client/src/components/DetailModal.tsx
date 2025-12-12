@@ -1,4 +1,4 @@
-import { X, TrendingUp, Calendar, Activity } from "lucide-react";
+import { X, TrendingUp, Calendar, Activity, Mic } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Chart as ChartJS,
@@ -13,6 +13,7 @@ import {
   Filler
 } from 'chart.js';
 import { Line, Bar } from 'react-chartjs-2';
+import { useAudioEngine } from "@/hooks/useAudioEngine";
 
 ChartJS.register(
   CategoryScale,
@@ -66,6 +67,8 @@ interface DetailModalProps {
 }
 
 export function DetailModal({ isOpen, onClose, data, type }: DetailModalProps) {
+  const { speakMetrics } = useAudioEngine();
+  
   if (!data) return null;
 
   const getIcon = () => {
@@ -111,12 +114,21 @@ export function DetailModal({ isOpen, onClose, data, type }: DetailModalProps) {
                     <p className="text-xs text-cyan-400/70 uppercase tracking-widest">{data.description}</p>
                   </div>
                 </div>
-                <button 
-                  onClick={onClose}
-                  className="p-2 hover:bg-cyan-500/10 rounded-full transition-colors text-cyan-500 hover:text-cyan-300"
-                >
-                  <X size={20} />
-                </button>
+                <div className="flex items-center gap-2">
+                  <button 
+                    onClick={() => speakMetrics(data.title, data.metrics)}
+                    className="flex items-center gap-2 px-3 py-1.5 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 rounded-full transition-all text-cyan-400 hover:text-cyan-200 text-xs font-mono uppercase tracking-wider group"
+                  >
+                    <Mic size={14} className="group-hover:animate-pulse" />
+                    <span>Ask JARVIS</span>
+                  </button>
+                  <button 
+                    onClick={onClose}
+                    className="p-2 hover:bg-cyan-500/10 rounded-full transition-colors text-cyan-500 hover:text-cyan-300"
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
               </div>
 
               {/* Content */}
