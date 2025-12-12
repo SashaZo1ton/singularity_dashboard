@@ -116,7 +116,7 @@ export default function Home() {
         <div className="lg:col-span-2 flex flex-col gap-4 lg:gap-6 h-full relative order-first lg:order-none">
           
           {/* 3D Core Visualization */}
-          <div className="flex-[2] relative min-h-[300px] lg:min-h-0 rounded-lg border border-cyan-500/10 bg-black/20 overflow-hidden">
+          <div className="flex-[2] relative min-h-[300px] lg:min-h-0 rounded-lg border border-cyan-500/10 bg-transparent overflow-hidden">
             <div className="absolute inset-0 z-0">
               <AICore3D />
             </div>
