@@ -9,10 +9,12 @@ import { SINGULARITY_DATA } from "@/lib/data";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
 import { Volume2, VolumeX, Cpu, Atom, Brain, Bot, Activity } from "lucide-react";
 import { AudioVisualizer } from "@/components/AudioVisualizer";
-import { useEffect } from "react";
+import { DetailModal } from "@/components/DetailModal";
+import { useEffect, useState } from "react";
 
 export default function Home() {
   const { initAudio, playHoverSound, playClickSound, playSystemVoice, toggleMute, isMuted, isInitialized } = useAudioEngine();
+  const [modalType, setModalType] = useState<'ai' | 'compute' | 'robotics' | 'fusion' | null>(null);
 
   useEffect(() => {
     if (isInitialized && !isMuted) {
@@ -85,7 +87,11 @@ export default function Home() {
         {/* Left Column: Intelligence & Compute */}
         <div className="flex flex-col gap-4 lg:gap-6 h-full">
           {/* AI Panel */}
-          <div className="flex-1 min-h-[250px] hud-panel p-4 flex flex-col hover:border-cyan-400/50 transition-colors group bg-[#050A14]/50 backdrop-blur-sm">
+          <div 
+            onClick={() => setModalType('ai')}
+            className="flex-1 min-h-[250px] hud-panel p-4 flex flex-col hover:border-cyan-400/50 transition-colors group bg-[#050A14]/50 backdrop-blur-sm cursor-pointer relative"
+          >
+            <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity text-cyan-400 text-[10px] font-mono border border-cyan-500/30 px-2 py-1 rounded bg-black/60 z-20">CLICK FOR DETAILS</div>
             <div className="flex items-center gap-2 mb-2 text-cyan-400 border-b border-cyan-500/20 pb-2">
               <Brain size={16} />
               <span className="text-xs tracking-widest font-bold">ARTIFICIAL INTELLIGENCE</span>
@@ -96,7 +102,11 @@ export default function Home() {
           </div>
 
           {/* Compute Panel */}
-          <div className="flex-1 min-h-[250px] hud-panel p-4 flex flex-col hover:border-cyan-400/50 transition-colors group bg-[#050A14]/50 backdrop-blur-sm">
+          <div 
+            onClick={() => setModalType('compute')}
+            className="flex-1 min-h-[250px] hud-panel p-4 flex flex-col hover:border-cyan-400/50 transition-colors group bg-[#050A14]/50 backdrop-blur-sm cursor-pointer relative"
+          >
+            <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity text-cyan-400 text-[10px] font-mono border border-cyan-500/30 px-2 py-1 rounded bg-black/60 z-20">CLICK FOR DETAILS</div>
             <div className="flex items-center gap-2 mb-2 text-cyan-400 border-b border-cyan-500/20 pb-2">
               <Cpu size={16} />
               <span className="text-xs tracking-widest font-bold">COMPUTE & QUANTUM</span>
@@ -157,7 +167,11 @@ export default function Home() {
         {/* Right Column: Robotics & Fusion */}
         <div className="flex flex-col gap-4 lg:gap-6 h-full">
           {/* Robotics Panel */}
-          <div className="flex-1 min-h-[250px] hud-panel p-4 flex flex-col hover:border-cyan-400/50 transition-colors group bg-[#050A14]/50 backdrop-blur-sm">
+          <div 
+            onClick={() => setModalType('robotics')}
+            className="flex-1 min-h-[250px] hud-panel p-4 flex flex-col hover:border-cyan-400/50 transition-colors group bg-[#050A14]/50 backdrop-blur-sm cursor-pointer relative"
+          >
+            <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity text-cyan-400 text-[10px] font-mono border border-cyan-500/30 px-2 py-1 rounded bg-black/60 z-20">CLICK FOR DETAILS</div>
             <div className="flex items-center gap-2 mb-2 text-cyan-400 border-b border-cyan-500/20 pb-2">
               <Bot size={16} />
               <span className="text-xs tracking-widest font-bold">ROBOTICS & AUTOMATION</span>
@@ -198,7 +212,11 @@ export default function Home() {
           </div>
 
           {/* Fusion Panel */}
-          <div className="flex-1 min-h-[250px] hud-panel p-4 flex flex-col hover:border-cyan-400/50 transition-colors group bg-[#050A14]/50 backdrop-blur-sm">
+          <div 
+            onClick={() => setModalType('fusion')}
+            className="flex-1 min-h-[250px] hud-panel p-4 flex flex-col hover:border-cyan-400/50 transition-colors group bg-[#050A14]/50 backdrop-blur-sm cursor-pointer relative"
+          >
+            <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity text-cyan-400 text-[10px] font-mono border border-cyan-500/30 px-2 py-1 rounded bg-black/60 z-20">CLICK FOR DETAILS</div>
             <div className="flex items-center gap-2 mb-2 text-cyan-400 border-b border-cyan-500/20 pb-2">
               <Atom size={16} />
               <span className="text-xs tracking-widest font-bold">NUCLEAR FUSION</span>
@@ -210,6 +228,21 @@ export default function Home() {
         </div>
 
       </main>
+
+      {/* Footer */}
+      <footer className="fixed bottom-0 w-full p-2 text-center z-50 pointer-events-none">
+        <div className="text-[10px] text-cyan-500/30 font-mono tracking-[0.2em]">
+          SYSTEM STATUS: NOMINAL • SECURITY LEVEL: ALPHA • CONNECTION: SECURE
+        </div>
+      </footer>
+
+      {/* Detail Modal */}
+      <DetailModal 
+        isOpen={!!modalType}
+        onClose={() => setModalType(null)}
+        data={modalType ? SINGULARITY_DATA.details[modalType] : null}
+        type={modalType || 'ai'}
+      />
     </div>
   );
 }

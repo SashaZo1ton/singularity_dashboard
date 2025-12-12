@@ -64,5 +64,68 @@ export const SINGULARITY_DATA = {
     errorRate: 0.001, // 0.1%
     volume: 512, // Quantum Volume
     leaders: ["IBM", "Google", "QuEra", "IonQ"],
+  },
+  details: {
+    ai: {
+      title: "Artificial Intelligence Evolution",
+      description: "Exponential growth in model capabilities and efficiency.",
+      history: [
+        { year: "2020", event: "GPT-3 Release", metric: "175B Params" },
+        { year: "2022", event: "ChatGPT Launch", metric: "RLHF Integration" },
+        { year: "2023", event: "GPT-4 / Gemini", metric: "Multimodal SOTA" },
+        { year: "2024", event: "Reasoning Models", metric: "CoT Scaling" },
+        { year: "2025", event: "Agentic Systems", metric: "Autonomous Action" },
+      ],
+      metrics: [
+        { label: "Training Compute", value: "10^26 FLOPs" },
+        { label: "Active Users", value: "2.5B+" },
+        { label: "Global GDP Impact", value: "$4.2T" },
+      ]
+    },
+    compute: {
+      title: "Global Compute Infrastructure",
+      description: "The physical substrate of the intelligence explosion.",
+      history: [
+        { year: "2020", event: "A100 Launch", metric: "312 TFLOPS" },
+        { year: "2022", event: "H100 Release", metric: "4 PFLOPS" },
+        { year: "2024", event: "Blackwell B200", metric: "20 PFLOPS" },
+        { year: "2025", event: "Rubin Architecture", metric: "Next-Gen Scale" },
+      ],
+      metrics: [
+        { label: "Total FLOPs", value: "500 Zetta" },
+        { label: "Energy Usage", value: "850 TWh" },
+        { label: "Chip Density", value: "2nm Node" },
+      ]
+    },
+    robotics: {
+      title: "Autonomous Robotics Deployment",
+      description: "Integration of AI into physical humanoid forms.",
+      history: [
+        { year: "2021", event: "Tesla Bot Announce", metric: "Concept" },
+        { year: "2023", event: "Figure 01 Walk", metric: "Dynamic Gait" },
+        { year: "2024", event: "Factory Pilots", metric: "BMW/Mercedes" },
+        { year: "2025", event: "Consumer Beta", metric: "Home Helpers" },
+      ],
+      metrics: [
+        { label: "Active Units", value: "12,500" },
+        { label: "Cost Reduction", value: "-40% YoY" },
+        { label: "Safety Rating", value: "ISO 13482" },
+      ]
+    },
+    fusion: {
+      title: "Nuclear Fusion Progress",
+      description: "The path to unlimited clean energy for compute.",
+      history: [
+        { year: "2022", event: "NIF Ignition", metric: "Q > 1.0" },
+        { year: "2023", event: "Repeated Ignition", metric: "Q = 1.9" },
+        { year: "2024", event: "ITER Assembly", metric: "Milestone" },
+        { year: "2025", event: "Commercial Pilots", metric: "Helion/CFS" },
+      ],
+      metrics: [
+        { label: "Q-Factor Record", value: "1.8" },
+        { label: "Plasma Duration", value: "1056s" },
+        { label: "Grid Target", value: "2032" },
+      ]
+    }
   }
 };
