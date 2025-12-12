@@ -28,39 +28,54 @@ export default function Home() {
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,#050A14_100%)] pointer-events-none"></div>
 
       {/* Header - Compact & Symmetric */}
-      <header className="flex-none h-16 border-b border-cyan-500/20 bg-[#050A14]/80 backdrop-blur-sm flex items-center justify-between px-6 relative z-20">
-        <div className="flex items-center gap-3 w-1/3">
-          <div className="w-8 h-8 border border-cyan-500 rounded-full flex items-center justify-center animate-[spin_10s_linear_infinite]">
-            <div className="w-5 h-5 border border-cyan-400 rounded-full animate-[spin_3s_linear_infinite_reverse]"></div>
+      <header className="flex-none h-auto lg:h-16 border-b border-cyan-500/20 bg-[#050A14]/80 backdrop-blur-sm flex flex-col lg:flex-row items-center justify-between px-4 lg:px-6 py-2 lg:py-0 relative z-20 gap-2 lg:gap-0">
+        <div className="flex items-center gap-3 w-full lg:w-1/3 justify-between lg:justify-start">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 border border-cyan-500 rounded-full flex items-center justify-center animate-[spin_10s_linear_infinite]">
+              <div className="w-5 h-5 border border-cyan-400 rounded-full animate-[spin_3s_linear_infinite_reverse]"></div>
+            </div>
+            <div>
+              <h1 className="text-lg lg:text-xl font-bold text-white tracking-[0.2em] hud-text-glow font-display">
+                SINGULARITY <span className="text-cyan-400">INDEX</span>
+              </h1>
+            </div>
           </div>
-          <div>
-            <h1 className="text-xl font-bold text-white tracking-[0.2em] hud-text-glow font-display">
-              SINGULARITY <span className="text-cyan-400">INDEX</span>
-            </h1>
-          </div>
+          
+          {/* Mobile Mute Button */}
+          <button 
+            onClick={(e) => { e.stopPropagation(); toggleMute(); playClickSound(); }}
+            className="lg:hidden p-2 hover:bg-cyan-500/10 rounded-full transition-colors"
+          >
+            {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+          </button>
         </div>
         
-        <div className="w-1/3 flex flex-col items-center justify-center gap-1">
+        <div className="w-full lg:w-1/3 flex flex-col items-center justify-center gap-1 order-3 lg:order-2">
           <div className="px-4 py-1 border border-cyan-500/30 rounded-full bg-cyan-950/30 text-[10px] tracking-[0.3em] text-cyan-300">
             {SINGULARITY_DATA.countdown.targetDate.split('T')[0]} // CONVERGENCE
           </div>
-          <div className="w-32 h-4">
+          <div className="w-32 h-4 hidden lg:block">
             <AudioVisualizer />
           </div>
         </div>
 
-        <div className="w-1/3 flex justify-end items-center gap-4">
-          <div className="text-right">
-            <div className="text-2xl font-bold text-white leading-none">{SINGULARITY_DATA.countdown.sri}%</div>
-            <div className="text-[8px] text-cyan-500/70 tracking-widest">SRI INDEX</div>
+        <div className="w-full lg:w-1/3 flex justify-between lg:justify-end items-center gap-4 order-2 lg:order-3 border-t lg:border-t-0 border-cyan-500/10 pt-2 lg:pt-0">
+          <div className="lg:hidden w-32 h-4">
+            <AudioVisualizer />
           </div>
-          <button 
-            onClick={(e) => { e.stopPropagation(); toggleMute(); playClickSound(); }}
-            className="p-2 hover:bg-cyan-500/10 rounded-full transition-colors"
-            onMouseEnter={playHoverSound}
-          >
-            {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
-          </button>
+          <div className="flex items-center gap-4 ml-auto">
+            <div className="text-right">
+              <div className="text-xl lg:text-2xl font-bold text-white leading-none">{SINGULARITY_DATA.countdown.sri}%</div>
+              <div className="text-[8px] text-cyan-500/70 tracking-widest">SRI INDEX</div>
+            </div>
+            <button 
+              onClick={(e) => { e.stopPropagation(); toggleMute(); playClickSound(); }}
+              className="hidden lg:block p-2 hover:bg-cyan-500/10 rounded-full transition-colors"
+              onMouseEnter={playHoverSound}
+            >
+              {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+            </button>
+          </div>
         </div>
       </header>
 
@@ -98,7 +113,7 @@ export default function Home() {
         </div>
 
         {/* Center Column: The Core (Double Width) */}
-        <div className="lg:col-span-2 flex flex-col gap-4 lg:gap-6 h-full relative">
+        <div className="lg:col-span-2 flex flex-col gap-4 lg:gap-6 h-full relative order-first lg:order-none">
           
           {/* 3D Core Visualization */}
           <div className="flex-[2] relative min-h-[300px] lg:min-h-0 rounded-lg border border-cyan-500/10 bg-black/20 overflow-hidden">

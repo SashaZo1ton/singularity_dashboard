@@ -149,15 +149,15 @@ export function NewsFeed() {
 
   return (
     <div className="hud-panel p-4 h-full flex flex-col relative overflow-hidden">
-      <div className="flex justify-between items-center text-xs text-cyan-500/70 uppercase tracking-widest mb-4 border-b border-cyan-500/30 pb-2">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center text-xs text-cyan-500/70 uppercase tracking-widest mb-4 border-b border-cyan-500/30 pb-2 gap-2 lg:gap-0">
         <span>ArXiv.org Intelligence Feed</span>
-        <div className="flex gap-2">
+        <div className="flex gap-2 w-full lg:w-auto overflow-x-auto pb-1 lg:pb-0 no-scrollbar">
           {(['ALL', 'LLM', 'ROBOTICS', 'CV'] as FilterType[]).map((filter) => (
             <button
               key={filter}
               onClick={() => handleFilterChange(filter)}
               onMouseEnter={playHoverSound}
-              className={`px-2 py-0.5 text-[8px] border transition-all ${
+              className={`px-2 py-0.5 text-[8px] border transition-all whitespace-nowrap ${
                 activeFilter === filter 
                   ? 'border-cyan-400 bg-cyan-500/20 text-cyan-100 shadow-[0_0_10px_rgba(6,182,212,0.3)]' 
                   : 'border-cyan-500/30 text-cyan-500/50 hover:border-cyan-400/50 hover:text-cyan-300'

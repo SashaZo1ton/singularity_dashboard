@@ -44,7 +44,7 @@ export function CountdownTimer() {
   }, []);
 
   return (
-    <div className="relative flex flex-col items-center justify-center p-8 hud-panel rounded-full aspect-square w-full max-w-[320px] lg:max-w-[360px] mx-auto overflow-hidden group cursor-pointer transition-all duration-500 hover:scale-105 hover:shadow-[0_0_50px_rgba(6,182,212,0.3)]">
+    <div className="relative flex flex-col items-center justify-center p-8 hud-panel rounded-full aspect-square w-full max-w-[280px] md:max-w-[320px] lg:max-w-[360px] mx-auto overflow-hidden group cursor-pointer transition-all duration-500 hover:scale-105 hover:shadow-[0_0_50px_rgba(6,182,212,0.3)]">
       {/* Dynamic Rotating Rings - Perfectly Centered & Symmetric */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
         {/* Outer Ring - Clockwise */}
