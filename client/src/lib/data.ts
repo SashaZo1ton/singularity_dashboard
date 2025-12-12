@@ -80,7 +80,16 @@ export const SINGULARITY_DATA = {
         { label: "Training Compute", value: "10^26 FLOPs" },
         { label: "Active Users", value: "2.5B+" },
         { label: "Global GDP Impact", value: "$4.2T" },
-      ]
+      ],
+      chartData: {
+        labels: ['2020', '2021', '2022', '2023', '2024', '2025'],
+        datasets: [{
+          label: 'MMLU Benchmark Score',
+          data: [43.4, 57.6, 75.2, 86.4, 92.5, 95.1],
+          borderColor: '#22d3ee',
+          backgroundColor: 'rgba(34, 211, 238, 0.1)',
+        }]
+      }
     },
     compute: {
       title: "Global Compute Infrastructure",
@@ -95,7 +104,16 @@ export const SINGULARITY_DATA = {
         { label: "Total FLOPs", value: "500 Zetta" },
         { label: "Energy Usage", value: "850 TWh" },
         { label: "Chip Density", value: "2nm Node" },
-      ]
+      ],
+      chartData: {
+        labels: ['2020', '2021', '2022', '2023', '2024', '2025'],
+        datasets: [{
+          label: 'Global AI Compute (ZettaFLOPs)',
+          data: [10, 35, 120, 450, 1800, 7500],
+          borderColor: '#22d3ee',
+          backgroundColor: 'rgba(34, 211, 238, 0.5)',
+        }]
+      }
     },
     robotics: {
       title: "Autonomous Robotics Deployment",
@@ -110,7 +128,16 @@ export const SINGULARITY_DATA = {
         { label: "Active Units", value: "12,500" },
         { label: "Cost Reduction", value: "-40% YoY" },
         { label: "Safety Rating", value: "ISO 13482" },
-      ]
+      ],
+      chartData: {
+        labels: ['2021', '2022', '2023', '2024', '2025'],
+        datasets: [{
+          label: 'Humanoid Units Deployed',
+          data: [50, 200, 1500, 4800, 12500],
+          borderColor: '#22d3ee',
+          backgroundColor: 'rgba(34, 211, 238, 0.5)',
+        }]
+      }
     },
     fusion: {
       title: "Nuclear Fusion Progress",
@@ -125,7 +152,16 @@ export const SINGULARITY_DATA = {
         { label: "Q-Factor Record", value: "1.8" },
         { label: "Plasma Duration", value: "1056s" },
         { label: "Grid Target", value: "2032" },
-      ]
+      ],
+      chartData: {
+        labels: ['2014', '2021', '2022', '2023', '2024', '2025'],
+        datasets: [{
+          label: 'Fusion Energy Gain (Q)',
+          data: [0.0001, 0.7, 1.35, 1.9, 1.8, 2.1],
+          borderColor: '#22d3ee',
+          backgroundColor: 'rgba(34, 211, 238, 0.1)',
+        }]
+      }
     }
   }
 };

@@ -1,5 +1,30 @@
 import { X, TrendingUp, Calendar, Activity } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  BarElement,
+  Title,
+  Tooltip,
+  Legend,
+  Filler
+} from 'chart.js';
+import { Line, Bar } from 'react-chartjs-2';
+
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  BarElement,
+  Title,
+  Tooltip,
+  Legend,
+  Filler
+);
 
 interface HistoryItem {
   year: string;
@@ -12,11 +37,25 @@ interface MetricItem {
   value: string;
 }
 
+interface ChartDataPoint {
+  label: string;
+  value: number;
+}
+
 interface DetailData {
   title: string;
   description: string;
   history: HistoryItem[];
   metrics: MetricItem[];
+  chartData?: {
+    labels: string[];
+    datasets: {
+      label: string;
+      data: number[];
+      borderColor?: string;
+      backgroundColor?: string;
+    }[];
+  };
 }
 
 interface DetailModalProps {
@@ -93,6 +132,80 @@ export function DetailModal({ isOpen, onClose, data, type }: DetailModalProps) {
                     </div>
                   ))}
                 </div>
+
+                {/* Chart Section */}
+                {data.chartData && (
+                  <div className="bg-cyan-900/5 border border-cyan-500/10 p-4 rounded-lg">
+                    <h3 className="text-xs font-bold text-cyan-400 uppercase tracking-widest mb-4">Performance Trend</h3>
+                    <div className="h-[200px] w-full">
+                      {type === 'robotics' || type === 'compute' ? (
+                        <Bar 
+                          data={data.chartData} 
+                          options={{
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                              legend: { display: false },
+                              tooltip: {
+                                backgroundColor: 'rgba(5, 10, 20, 0.9)',
+                                titleColor: '#22d3ee',
+                                bodyColor: '#fff',
+                                borderColor: 'rgba(34, 211, 238, 0.3)',
+                                borderWidth: 1,
+                                padding: 10,
+                                displayColors: false,
+                              }
+                            },
+                            scales: {
+                              x: {
+                                grid: { color: 'rgba(34, 211, 238, 0.1)' },
+                                ticks: { color: 'rgba(34, 211, 238, 0.5)', font: { size: 10 } }
+                              },
+                              y: {
+                                grid: { color: 'rgba(34, 211, 238, 0.1)' },
+                                ticks: { color: 'rgba(34, 211, 238, 0.5)', font: { size: 10 } }
+                              }
+                            }
+                          }} 
+                        />
+                      ) : (
+                        <Line 
+                          data={data.chartData} 
+                          options={{
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                              legend: { display: false },
+                              tooltip: {
+                                backgroundColor: 'rgba(5, 10, 20, 0.9)',
+                                titleColor: '#22d3ee',
+                                bodyColor: '#fff',
+                                borderColor: 'rgba(34, 211, 238, 0.3)',
+                                borderWidth: 1,
+                                padding: 10,
+                                displayColors: false,
+                              }
+                            },
+                            scales: {
+                              x: {
+                                grid: { color: 'rgba(34, 211, 238, 0.1)' },
+                                ticks: { color: 'rgba(34, 211, 238, 0.5)', font: { size: 10 } }
+                              },
+                              y: {
+                                grid: { color: 'rgba(34, 211, 238, 0.1)' },
+                                ticks: { color: 'rgba(34, 211, 238, 0.5)', font: { size: 10 } }
+                              }
+                            },
+                            elements: {
+                              line: { tension: 0.4 },
+                              point: { radius: 4, hoverRadius: 6, backgroundColor: '#000', borderWidth: 2 }
+                            }
+                          }} 
+                        />
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 {/* Timeline */}
                 <div>
