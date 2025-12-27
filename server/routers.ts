@@ -5,6 +5,7 @@ import { publicProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import { transcribeAudio } from "./_core/voiceTranscription";
 import { invokeLLM } from "./_core/llm";
+import { invokeGemini } from "./_core/gemini";
 import { storagePut } from "./storage";
 import { TRPCError } from "@trpc/server";
 
@@ -60,6 +61,7 @@ export const appRouter = router({
       .input(z.object({
         audioBase64: z.string(), // Base64 encoded audio
         mimeType: z.string().default("audio/webm"),
+        model: z.enum(["gpt", "gemini"]).default("gemini"), // Model selection
       }))
       .mutation(async ({ input }) => {
         try {
@@ -99,13 +101,20 @@ export const appRouter = router({
 
           const userQuestion = transcriptionResult.text;
 
-          // Step 4: Get JARVIS response using LLM
-          const llmResponse = await invokeLLM({
-            messages: [
-              { role: 'system', content: JARVIS_SYSTEM_PROMPT },
-              { role: 'user', content: userQuestion },
-            ],
-          });
+          // Step 4: Get JARVIS response using selected model
+          const llmResponse = input.model === 'gemini'
+            ? await invokeGemini({
+                messages: [
+                  { role: 'system', content: JARVIS_SYSTEM_PROMPT },
+                  { role: 'user', content: userQuestion },
+                ],
+              })
+            : await invokeLLM({
+                messages: [
+                  { role: 'system', content: JARVIS_SYSTEM_PROMPT },
+                  { role: 'user', content: userQuestion },
+                ],
+              });
 
           const jarvisResponse = llmResponse.choices[0]?.message?.content || 
             "I apologize, but I couldn't process your request at this time.";
@@ -131,15 +140,23 @@ export const appRouter = router({
     askText: publicProcedure
       .input(z.object({
         question: z.string().min(1).max(1000),
+        model: z.enum(["gpt", "gemini"]).default("gemini"),
       }))
       .mutation(async ({ input }) => {
         try {
-          const llmResponse = await invokeLLM({
-            messages: [
-              { role: 'system', content: JARVIS_SYSTEM_PROMPT },
-              { role: 'user', content: input.question },
-            ],
-          });
+          const llmResponse = input.model === 'gemini'
+            ? await invokeGemini({
+                messages: [
+                  { role: 'system', content: JARVIS_SYSTEM_PROMPT },
+                  { role: 'user', content: input.question },
+                ],
+              })
+            : await invokeLLM({
+                messages: [
+                  { role: 'system', content: JARVIS_SYSTEM_PROMPT },
+                  { role: 'user', content: input.question },
+                ],
+              });
 
           const jarvisResponse = llmResponse.choices[0]?.message?.content || 
             "I apologize, but I couldn't process your request at this time.";

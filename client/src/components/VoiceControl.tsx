@@ -17,6 +17,7 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
   const [lastResponse, setLastResponse] = useState<string | null>(null);
   const [showPanel, setShowPanel] = useState(false);
   const [wakeWordEnabled, setWakeWordEnabled] = useState(false);
+  const [selectedModel, setSelectedModel] = useState<'gpt' | 'gemini'>('gemini');
   const { speakText, isSpeaking, stopSpeaking } = useAudioEngine();
 
   // Wake word detection callback
@@ -87,10 +88,10 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
         if (wakeWordEnabled) {
           stopWakeWord();
         }
-        
         processVoiceMutation.mutate({
           audioBase64,
           mimeType: 'audio/webm',
+          model: selectedModel,
         });
       }
     } else if (state === 'idle' && !isProcessing) {
@@ -106,7 +107,7 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
       
       await startRecording();
     }
-  }, [state, isProcessing, stopRecording, startRecording, processVoiceMutation, wakeWordEnabled, stopWakeWord]);
+  }, [state, isProcessing, stopRecording, startRecording, processVoiceMutation, wakeWordEnabled, stopWakeWord, selectedModel]);
 
   const handleCancel = useCallback(() => {
     if (state === 'recording') {
@@ -166,6 +167,7 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
           processVoiceMutation.mutate({
             audioBase64,
             mimeType: 'audio/webm',
+            model: selectedModel,
           });
         }
       }
@@ -178,7 +180,7 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
-  }, [state, isProcessing, startRecording, stopRecording, processVoiceMutation, wakeWordEnabled, stopWakeWord]);
+  }, [state, isProcessing, startRecording, stopRecording, processVoiceMutation, wakeWordEnabled, stopWakeWord, selectedModel]);
 
   const isActive = state === 'recording' || isProcessing || isSpeaking;
 
@@ -276,6 +278,17 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
                  isWakeWordListening ? 'AWAITING "HEY JARVIS"' :
                  'JARVIS READY'}
               </span>
+              {/* Model Selector */}
+              <select
+                value={selectedModel}
+                onChange={(e) => setSelectedModel(e.target.value as 'gpt' | 'gemini')}
+                disabled={state === 'recording' || isProcessing}
+                className="ml-auto text-[9px] px-2 py-0.5 rounded bg-cyan-950/50 border border-cyan-500/30 text-cyan-300 hover:bg-cyan-950/70 disabled:opacity-50 disabled:cursor-not-allowed"
+                title="Select AI Model"
+              >
+                <option value="gemini">Gemini 3</option>
+                <option value="gpt">GPT-5.2</option>
+              </select>
             </div>
             <button 
               onClick={handleCancel}
