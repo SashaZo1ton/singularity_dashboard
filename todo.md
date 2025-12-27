@@ -53,3 +53,16 @@
 - [x] Обновить server/routers.ts: добавить поддержку Gemini 3 Flash
 - [x] Добавить переключатель моделей в VoiceControl (GPT/Gemini)
 - [x] Написать vitest тесты для Gemini интеграции
+
+
+## GitHub Actions Auto-Update
+- [ ] Создать .github/workflows/daily-update.yml
+- [ ] Создать scripts/update-data.ts для сбора данных
+- [ ] Добавить документацию по настройке GitHub Secrets
+
+
+## Update to Latest AI Models
+- [x] Исследовать актуальные релизы моделей (GPT-5.2, Gemini 3, Claude 4)
+- [x] Обновить server/_core/llm.ts и gemini.ts с правильными названиями
+- [x] Обновить VoiceControl с актуальным списком моделей
+- [x] Протестировать работу с новыми моделями

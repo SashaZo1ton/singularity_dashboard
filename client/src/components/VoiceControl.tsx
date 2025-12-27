@@ -286,8 +286,8 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
                 className="ml-auto text-[9px] px-2 py-0.5 rounded bg-cyan-950/50 border border-cyan-500/30 text-cyan-300 hover:bg-cyan-950/70 disabled:opacity-50 disabled:cursor-not-allowed"
                 title="Select AI Model"
               >
-                <option value="gemini">Gemini 3</option>
-                <option value="gpt">GPT-5.2</option>
+                <option value="gemini">Gemini 3 Flash</option>
+                <option value="gpt">GPT-5.2 Instant</option>
               </select>
             </div>
             <button 
