@@ -17,7 +17,7 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
   const [lastResponse, setLastResponse] = useState<string | null>(null);
   const [showPanel, setShowPanel] = useState(false);
   const [wakeWordEnabled, setWakeWordEnabled] = useState(false);
-  const [selectedModel, setSelectedModel] = useState<'gpt' | 'gemini'>('gemini');
+  const [selectedModel, setSelectedModel] = useState<'gpt' | 'gemini' | 'claude'>('gemini');
   const { speakText, isSpeaking, stopSpeaking } = useAudioEngine();
 
   // Wake word detection callback
@@ -281,13 +281,14 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
               {/* Model Selector */}
               <select
                 value={selectedModel}
-                onChange={(e) => setSelectedModel(e.target.value as 'gpt' | 'gemini')}
+                onChange={(e) => setSelectedModel(e.target.value as 'gpt' | 'gemini' | 'claude')}
                 disabled={state === 'recording' || isProcessing}
                 className="ml-auto text-[9px] px-2 py-0.5 rounded bg-cyan-950/50 border border-cyan-500/30 text-cyan-300 hover:bg-cyan-950/70 disabled:opacity-50 disabled:cursor-not-allowed"
                 title="Select AI Model"
               >
                 <option value="gemini">Gemini 3 Flash</option>
                 <option value="gpt">GPT-5.2 Instant</option>
+                <option value="claude">Claude 3.5 Sonnet</option>
               </select>
             </div>
             <button 

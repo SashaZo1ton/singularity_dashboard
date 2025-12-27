@@ -66,3 +66,10 @@
 - [x] Обновить server/_core/llm.ts и gemini.ts с правильными названиями
 - [x] Обновить VoiceControl с актуальным списком моделей
 - [x] Протестировать работу с новыми моделями
+
+
+## Claude 3.5 Sonnet Integration
+- [x] Создать server/_core/claude.ts для работы с Anthropic API
+- [x] Обновить server/routers.ts: добавить поддержку Claude 3.5 Sonnet
+- [x] Добавить Claude в выпадающий список моделей VoiceControl
+- [x] Написать vitest тесты для Claude интеграции
