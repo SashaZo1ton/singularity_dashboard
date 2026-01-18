@@ -73,3 +73,12 @@
 - [x] Обновить server/routers.ts: добавить поддержку Claude 3.5 Sonnet
 - [x] Добавить Claude в выпадающий список моделей VoiceControl
 - [x] Написать vitest тесты для Claude интеграции
+
+
+## Data Update January 18, 2026
+- [x] Собрать актуальные данные по AI моделям (Gemini 3 Pro, GPT-5.2, Claude Opus 4.5)
+- [x] Собрать данные по вычислительным мощностям (100 zettaflops, NVIDIA $65B Q4)
+- [x] Собрать данные по робототехнике (Boston Dynamics Atlas, Tesla Optimus Gen 3, 1X NEO)
+- [x] Собрать данные по квантовым вычислениям и термоядерному синтезу
+- [x] Обновить файл data.ts с актуальными данными
+- [x] Пересчитать SRI индекс (81.2% → 83.5%)
