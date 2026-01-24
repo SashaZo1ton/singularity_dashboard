@@ -10,6 +10,7 @@ import { useAudioEngine } from "@/hooks/useAudioEngine";
 import { Volume2, VolumeX, Cpu, Atom, Brain, Bot, Activity } from "lucide-react";
 import { AudioVisualizer } from "@/components/AudioVisualizer";
 import { DetailModal } from "@/components/DetailModal";
+import { BreakthroughToast } from "@/components/BreakthroughToast";
 import { VoiceControl } from "@/components/VoiceControl";
 import { useEffect, useState } from "react";
 
@@ -258,6 +259,9 @@ export default function Home() {
           SYSTEM STATUS: NOMINAL • SECURITY LEVEL: ALPHA • CONNECTION: SECURE
         </div>
       </footer>
+
+      {/* Breakthrough Toast Notifications */}
+      <BreakthroughToast />
 
       {/* Detail Modal */}
       <DetailModal 

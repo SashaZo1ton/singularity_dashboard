@@ -10,6 +10,17 @@ import { invokeClaude } from "./_core/claude";
 import { storagePut } from "./storage";
 import { TRPCError } from "@trpc/server";
 import { fetchAllNews, getNews, getNewsStats, getNewsSources, cleanupOldNews } from "./newsParser";
+import {
+  scanForBreakthroughs,
+  sendBreakthroughNotifications,
+  getAlertSettings,
+  updateAlertSettings,
+  getRecentAlerts,
+  acknowledgeAlert,
+  getAlertStats,
+  getBreakthroughKeywords,
+  calculateBreakthroughScore,
+} from "./breakthroughDetector";
 
 // JARVIS System Prompt for Singularity Dashboard
 const JARVIS_SYSTEM_PROMPT = `You are JARVIS, an advanced AI assistant integrated into the Singularity Index Dashboard - a command center monitoring humanity's progress toward technological singularity.
@@ -45,6 +56,137 @@ Response Format:
 
 export const appRouter = router({
   system: systemRouter,
+
+  // Breakthrough Alerts Router
+  alerts: router({
+    // Scan for new breakthroughs
+    scan: publicProcedure.mutation(async () => {
+      try {
+        const result = await scanForBreakthroughs();
+        return {
+          success: true,
+          ...result,
+        };
+      } catch (error) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: error instanceof Error ? error.message : 'Failed to scan for breakthroughs',
+        });
+      }
+    }),
+
+    // Send notifications for pending alerts
+    sendNotifications: publicProcedure.mutation(async () => {
+      try {
+        const result = await sendBreakthroughNotifications();
+        return {
+          success: true,
+          ...result,
+        };
+      } catch (error) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: error instanceof Error ? error.message : 'Failed to send notifications',
+        });
+      }
+    }),
+
+    // Get recent alerts
+    list: publicProcedure
+      .input(z.object({
+        limit: z.number().min(1).max(100).default(20),
+        category: z.enum(["ai", "quantum", "robotics", "fusion", "compute", "general", "all"]).optional(),
+        severity: z.enum(["low", "medium", "high", "critical"]).optional(),
+        unacknowledgedOnly: z.boolean().default(false),
+      }))
+      .query(async ({ input }) => {
+        try {
+          return await getRecentAlerts(input);
+        } catch (error) {
+          throw new TRPCError({
+            code: 'INTERNAL_SERVER_ERROR',
+            message: error instanceof Error ? error.message : 'Failed to get alerts',
+          });
+        }
+      }),
+
+    // Acknowledge an alert
+    acknowledge: publicProcedure
+      .input(z.object({
+        alertId: z.number(),
+      }))
+      .mutation(async ({ input }) => {
+        try {
+          const success = await acknowledgeAlert(input.alertId);
+          return { success };
+        } catch (error) {
+          throw new TRPCError({
+            code: 'INTERNAL_SERVER_ERROR',
+            message: error instanceof Error ? error.message : 'Failed to acknowledge alert',
+          });
+        }
+      }),
+
+    // Get alert statistics
+    stats: publicProcedure.query(async () => {
+      try {
+        return await getAlertStats();
+      } catch (error) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: error instanceof Error ? error.message : 'Failed to get stats',
+        });
+      }
+    }),
+
+    // Get alert settings
+    getSettings: publicProcedure.query(async () => {
+      try {
+        return await getAlertSettings();
+      } catch (error) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: error instanceof Error ? error.message : 'Failed to get settings',
+        });
+      }
+    }),
+
+    // Update alert settings
+    updateSettings: publicProcedure
+      .input(z.object({
+        notificationsEnabled: z.boolean().optional(),
+        minSeverityForNotification: z.enum(["low", "medium", "high", "critical"]).optional(),
+        categories: z.array(z.string()).optional(),
+        customKeywords: z.array(z.string()).optional(),
+      }))
+      .mutation(async ({ input }) => {
+        try {
+          const success = await updateAlertSettings(input);
+          return { success };
+        } catch (error) {
+          throw new TRPCError({
+            code: 'INTERNAL_SERVER_ERROR',
+            message: error instanceof Error ? error.message : 'Failed to update settings',
+          });
+        }
+      }),
+
+    // Get available keywords
+    keywords: publicProcedure.query(() => {
+      return getBreakthroughKeywords();
+    }),
+
+    // Test breakthrough detection on text
+    testDetection: publicProcedure
+      .input(z.object({
+        title: z.string(),
+        summary: z.string().optional(),
+        category: z.enum(["ai", "quantum", "robotics", "fusion", "compute", "general"]).default("general"),
+      }))
+      .query(({ input }) => {
+        return calculateBreakthroughScore(input.title, input.summary || null, input.category);
+      }),
+  }),
 
   // News Feed Router
   news: router({

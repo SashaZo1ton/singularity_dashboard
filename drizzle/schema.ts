@@ -1,4 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean } from "drizzle-orm/mysql-core";
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean, json } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -50,6 +50,10 @@ export const newsArticles = mysqlTable("news_articles", {
   imageUrl: varchar("imageUrl", { length: 1024 }),
   /** Whether article is featured/highlighted */
   isFeatured: boolean("isFeatured").default(false).notNull(),
+  /** Whether this article triggered a breakthrough alert */
+  isBreakthrough: boolean("isBreakthrough").default(false).notNull(),
+  /** Breakthrough score (0-100) based on keyword matching */
+  breakthroughScore: int("breakthroughScore").default(0).notNull(),
   /** When we fetched this article */
   fetchedAt: timestamp("fetchedAt").defaultNow().notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
@@ -58,3 +62,53 @@ export const newsArticles = mysqlTable("news_articles", {
 
 export type NewsArticle = typeof newsArticles.$inferSelect;
 export type InsertNewsArticle = typeof newsArticles.$inferInsert;
+
+/**
+ * Breakthrough alerts table for tracking detected breakthrough news
+ */
+export const breakthroughAlerts = mysqlTable("breakthrough_alerts", {
+  id: int("id").autoincrement().primaryKey(),
+  /** Reference to the news article */
+  articleId: int("articleId").notNull(),
+  /** Alert severity: low, medium, high, critical */
+  severity: mysqlEnum("severity", ["low", "medium", "high", "critical"]).default("medium").notNull(),
+  /** Category of the breakthrough */
+  category: mysqlEnum("category", ["ai", "quantum", "robotics", "fusion", "compute", "general"]).default("general").notNull(),
+  /** Matched keywords that triggered the alert */
+  matchedKeywords: json("matchedKeywords").$type<string[]>().notNull(),
+  /** Breakthrough score (0-100) */
+  score: int("score").default(0).notNull(),
+  /** Alert title (generated from article) */
+  title: varchar("title", { length: 512 }).notNull(),
+  /** Alert summary */
+  summary: text("summary"),
+  /** Original article URL */
+  articleUrl: varchar("articleUrl", { length: 1024 }).notNull(),
+  /** Whether notification was sent to owner */
+  notificationSent: boolean("notificationSent").default(false).notNull(),
+  /** Whether alert has been acknowledged/read */
+  isAcknowledged: boolean("isAcknowledged").default(false).notNull(),
+  /** When the alert was triggered */
+  triggeredAt: timestamp("triggeredAt").defaultNow().notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type BreakthroughAlert = typeof breakthroughAlerts.$inferSelect;
+export type InsertBreakthroughAlert = typeof breakthroughAlerts.$inferInsert;
+
+/**
+ * Alert settings table for configuring notification preferences
+ */
+export const alertSettings = mysqlTable("alert_settings", {
+  id: int("id").autoincrement().primaryKey(),
+  /** Setting key */
+  key: varchar("key", { length: 64 }).notNull().unique(),
+  /** Setting value (JSON) */
+  value: json("value").$type<unknown>().notNull(),
+  /** Description of the setting */
+  description: text("description"),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type AlertSetting = typeof alertSettings.$inferSelect;
+export type InsertAlertSetting = typeof alertSettings.$inferInsert;
