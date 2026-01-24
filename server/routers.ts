@@ -9,6 +9,7 @@ import { invokeGemini } from "./_core/gemini";
 import { invokeClaude } from "./_core/claude";
 import { storagePut } from "./storage";
 import { TRPCError } from "@trpc/server";
+import { fetchAllNews, getNews, getNewsStats, getNewsSources, cleanupOldNews } from "./newsParser";
 
 // JARVIS System Prompt for Singularity Dashboard
 const JARVIS_SYSTEM_PROMPT = `You are JARVIS, an advanced AI assistant integrated into the Singularity Index Dashboard - a command center monitoring humanity's progress toward technological singularity.
@@ -44,6 +45,80 @@ Response Format:
 
 export const appRouter = router({
   system: systemRouter,
+
+  // News Feed Router
+  news: router({
+    // Fetch fresh news from all sources
+    refresh: publicProcedure.mutation(async () => {
+      try {
+        const result = await fetchAllNews();
+        return {
+          success: true,
+          ...result,
+        };
+      } catch (error) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: error instanceof Error ? error.message : 'Failed to fetch news',
+        });
+      }
+    }),
+
+    // Get news articles with filtering
+    list: publicProcedure
+      .input(z.object({
+        category: z.enum(["ai", "quantum", "robotics", "fusion", "compute", "general", "all"]).default("all"),
+        source: z.string().optional(),
+        limit: z.number().min(1).max(100).default(50),
+        offset: z.number().min(0).default(0),
+        hoursAgo: z.number().min(1).max(720).default(168), // Max 30 days
+      }))
+      .query(async ({ input }) => {
+        try {
+          const articles = await getNews(input);
+          return articles;
+        } catch (error) {
+          throw new TRPCError({
+            code: 'INTERNAL_SERVER_ERROR',
+            message: error instanceof Error ? error.message : 'Failed to get news',
+          });
+        }
+      }),
+
+    // Get news statistics
+    stats: publicProcedure.query(async () => {
+      try {
+        return await getNewsStats();
+      } catch (error) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: error instanceof Error ? error.message : 'Failed to get stats',
+        });
+      }
+    }),
+
+    // Get available sources
+    sources: publicProcedure.query(() => {
+      return getNewsSources();
+    }),
+
+    // Cleanup old news
+    cleanup: publicProcedure
+      .input(z.object({
+        daysOld: z.number().min(1).max(365).default(30),
+      }))
+      .mutation(async ({ input }) => {
+        try {
+          await cleanupOldNews(input.daysOld);
+          return { success: true };
+        } catch (error) {
+          throw new TRPCError({
+            code: 'INTERNAL_SERVER_ERROR',
+            message: error instanceof Error ? error.message : 'Failed to cleanup',
+          });
+        }
+      }),
+  }),
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
     logout: publicProcedure.mutation(({ ctx }) => {

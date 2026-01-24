@@ -8,6 +8,13 @@
       "when": 1765561703297,
       "tag": "0000_wealthy_corsair",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1769260711048,
+      "tag": "0001_sudden_plazm",
+      "breakpoints": true
     }
   ]
 }

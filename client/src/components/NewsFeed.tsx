@@ -1,145 +1,123 @@
 import { useEffect, useState } from 'react';
 import { useAudioEngine } from "@/hooks/useAudioEngine";
+import { trpc } from "@/lib/trpc";
+import { RefreshCw, ExternalLink, Database, Wifi, WifiOff } from "lucide-react";
 
-interface ArxivPaper {
+type FilterType = 'all' | 'ai' | 'quantum' | 'robotics' | 'fusion' | 'compute';
+
+interface NewsArticle {
+  id: number;
+  sourceId: string;
+  source: string;
+  category: string;
   title: string;
-  summary: string;
-  published: string;
-  link: string;
+  summary: string | null;
+  url: string;
+  author: string | null;
+  publishedAt: Date | null;
+  imageUrl: string | null;
+  isFeatured: boolean;
+  fetchedAt: Date;
 }
 
-type FilterType = 'ALL' | 'LLM' | 'ROBOTICS' | 'CV';
-
-// Fallback data in case arXiv API fails (CORS or rate limit)
-const FALLBACK_DATA: Record<FilterType, ArxivPaper[]> = {
-  ALL: [
-    {
-      title: "Scaling Laws for Neural Language Models",
-      summary: "We investigate scaling laws for language model performance on the cross-entropy loss...",
-      published: "2025-01-15",
-      link: "https://arxiv.org/abs/2001.08361"
-    },
-    {
-      title: "Attention Is All You Need",
-      summary: "The dominant sequence transduction models are based on complex recurrent or convolutional neural networks...",
-      published: "2024-12-10",
-      link: "https://arxiv.org/abs/1706.03762"
-    },
-    {
-      title: "Deep Residual Learning for Image Recognition",
-      summary: "Deeper neural networks are more difficult to train. We present a residual learning framework...",
-      published: "2024-11-05",
-      link: "https://arxiv.org/abs/1512.03385"
-    }
-  ],
-  LLM: [
-    {
-      title: "GPT-4 Technical Report",
-      summary: "We report the development of GPT-4, a large-scale, multimodal model which can accept image and text inputs...",
-      published: "2025-03-15",
-      link: "https://arxiv.org/abs/2303.08774"
-    },
-    {
-      title: "Llama 2: Open Foundation and Fine-Tuned Chat Models",
-      summary: "In this work, we develop and release Llama 2, a collection of pretrained and fine-tuned large language models...",
-      published: "2025-02-20",
-      link: "https://arxiv.org/abs/2307.09288"
-    }
-  ],
-  ROBOTICS: [
-    {
-      title: "PaLM-E: An Embodied Multimodal Language Model",
-      summary: "We propose PaLM-E, a new embodied multimodal language model for robotics...",
-      published: "2025-03-01",
-      link: "https://arxiv.org/abs/2303.03378"
-    },
-    {
-      title: "RT-2: Vision-Language-Action Models",
-      summary: "We study how vision-language models trained on Internet-scale data can be incorporated into end-to-end robotic control...",
-      published: "2025-01-28",
-      link: "https://arxiv.org/abs/2307.15818"
-    }
-  ],
-  CV: [
-    {
-      title: "Segment Anything",
-      summary: "We introduce the Segment Anything (SA) project: a new task, model, and dataset for image segmentation...",
-      published: "2025-04-05",
-      link: "https://arxiv.org/abs/2304.02643"
-    },
-    {
-      title: "YOLOv8: A New State-of-the-Art Real-Time Object Detection System",
-      summary: "We present YOLOv8, the latest version of the acclaimed real-time object detection system...",
-      published: "2025-02-10",
-      link: "https://arxiv.org/abs/2304.00565"
-    }
-  ]
+// Source display names
+const SOURCE_NAMES: Record<string, string> = {
+  nature: "Nature",
+  science: "Science",
+  arxiv: "arXiv",
+  mit_technology_review: "MIT Tech Review",
+  ieee: "IEEE Spectrum",
+  wired: "Wired",
+  ars_technica: "Ars Technica",
+  the_verge: "The Verge",
+  techcrunch: "TechCrunch",
 };
 
+// Fallback data for when API is unavailable
+const FALLBACK_DATA: NewsArticle[] = [
+  {
+    id: 1,
+    sourceId: "fallback-1",
+    source: "arxiv",
+    category: "ai",
+    title: "Scaling Laws for Neural Language Models",
+    summary: "We investigate scaling laws for language model performance on the cross-entropy loss...",
+    url: "https://arxiv.org/abs/2001.08361",
+    author: "OpenAI Research",
+    publishedAt: new Date("2025-01-15"),
+    imageUrl: null,
+    isFeatured: false,
+    fetchedAt: new Date(),
+  },
+  {
+    id: 2,
+    sourceId: "fallback-2",
+    source: "nature",
+    category: "quantum",
+    title: "Quantum Error Correction Breakthrough",
+    summary: "New techniques for quantum error correction demonstrate significant improvements in qubit coherence times...",
+    url: "https://nature.com/articles/quantum-2025",
+    author: "Google Quantum AI",
+    publishedAt: new Date("2025-01-10"),
+    imageUrl: null,
+    isFeatured: false,
+    fetchedAt: new Date(),
+  },
+  {
+    id: 3,
+    sourceId: "fallback-3",
+    source: "ieee",
+    category: "robotics",
+    title: "Humanoid Robots Enter Mass Production",
+    summary: "Boston Dynamics and Tesla announce major milestones in humanoid robot manufacturing...",
+    url: "https://spectrum.ieee.org/humanoid-robots-2025",
+    author: "IEEE Spectrum",
+    publishedAt: new Date("2025-01-08"),
+    imageUrl: null,
+    isFeatured: false,
+    fetchedAt: new Date(),
+  },
+];
+
 export function NewsFeed() {
-  const [papers, setPapers] = useState<ArxivPaper[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [activeFilter, setActiveFilter] = useState<FilterType>('ALL');
+  const [activeFilter, setActiveFilter] = useState<FilterType>('all');
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const { playClickSound, playHoverSound } = useAudioEngine();
 
-  const fetchArxivData = async (filter: FilterType) => {
-    setLoading(true);
-    try {
-      let searchQuery = 'cat:cs.AI';
-      
-      // Add specific keywords based on filter
-      if (filter === 'LLM') {
-        searchQuery = 'cat:cs.CL+AND+(abs:"large language model"+OR+abs:"LLM"+OR+abs:"transformer"+OR+abs:"GPT")';
-      } else if (filter === 'ROBOTICS') {
-        searchQuery = 'cat:cs.RO+AND+(abs:"robot"+OR+abs:"manipulation"+OR+abs:"control")';
-      } else if (filter === 'CV') {
-        searchQuery = 'cat:cs.CV+AND+(abs:"computer vision"+OR+abs:"object detection"+OR+abs:"segmentation")';
-      }
-
-      // Use a CORS proxy or handle failure gracefully
-      // Since we can't guarantee a CORS proxy in this environment, we'll try direct fetch
-      // and fallback to mock data on failure.
-      const response = await fetch(
-        `https://export.arxiv.org/api/query?search_query=${searchQuery}&start=0&max_results=10&sortBy=submittedDate&sortOrder=descending`,
-        { signal: AbortSignal.timeout(5000) } // 5s timeout
-      );
-
-      if (!response.ok) throw new Error('Network response was not ok');
-
-      const text = await response.text();
-      
-      const parser = new DOMParser();
-      const xmlDoc = parser.parseFromString(text, "text/xml");
-      const entries = xmlDoc.getElementsByTagName("entry");
-      
-      const parsedPapers: ArxivPaper[] = [];
-      for (let i = 0; i < entries.length; i++) {
-        const entry = entries[i];
-        const title = entry.getElementsByTagName("title")[0]?.textContent?.replace(/\n/g, " ").trim() || "";
-        const summary = entry.getElementsByTagName("summary")[0]?.textContent?.replace(/\n/g, " ").trim().substring(0, 150) + "..." || "";
-        const published = entry.getElementsByTagName("published")[0]?.textContent?.split("T")[0] || "";
-        const link = entry.getElementsByTagName("id")[0]?.textContent || "";
-        
-        parsedPapers.push({ title, summary, published, link });
-      }
-      
-      if (parsedPapers.length === 0) throw new Error('No papers found');
-      
-      setPapers(parsedPapers);
-      setLoading(false);
-    } catch (error) {
-      console.warn("Failed to fetch arXiv data, using fallback data", error);
-      // Use fallback data on error
-      setPapers(FALLBACK_DATA[filter] || FALLBACK_DATA['ALL']);
-      setLoading(false);
+  // Fetch news from API
+  const { data: articles, isLoading, error, refetch } = trpc.news.list.useQuery(
+    { 
+      category: activeFilter,
+      limit: 20,
+      hoursAgo: 168, // Last 7 days
+    },
+    {
+      refetchInterval: 5 * 60 * 1000, // Refetch every 5 minutes
+      staleTime: 2 * 60 * 1000, // Consider data stale after 2 minutes
     }
-  };
+  );
 
-  useEffect(() => {
-    fetchArxivData(activeFilter);
-    const interval = setInterval(() => fetchArxivData(activeFilter), 5 * 60 * 1000);
-    return () => clearInterval(interval);
-  }, [activeFilter]);
+  // Get news stats
+  const { data: stats } = trpc.news.stats.useQuery(undefined, {
+    refetchInterval: 10 * 60 * 1000,
+  });
+
+  // Refresh mutation
+  const refreshMutation = trpc.news.refresh.useMutation({
+    onSuccess: () => {
+      refetch();
+      setIsRefreshing(false);
+    },
+    onError: () => {
+      setIsRefreshing(false);
+    },
+  });
+
+  const handleRefresh = () => {
+    playClickSound();
+    setIsRefreshing(true);
+    refreshMutation.mutate();
+  };
 
   const handleFilterChange = (filter: FilterType) => {
     if (filter === activeFilter) return;
@@ -147,17 +125,66 @@ export function NewsFeed() {
     setActiveFilter(filter);
   };
 
+  // Use fallback data if API fails
+  const displayArticles = articles && articles.length > 0 ? articles : (error ? FALLBACK_DATA : []);
+  const isOnline = !error && articles !== undefined;
+
+  const formatDate = (date: Date | string | null) => {
+    if (!date) return "Unknown";
+    const d = new Date(date);
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  };
+
+  const formatSource = (source: string) => {
+    return SOURCE_NAMES[source] || source.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+  };
+
   return (
     <div className="hud-panel p-4 h-full flex flex-col relative overflow-hidden">
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center text-xs text-cyan-500/70 uppercase tracking-widest mb-4 border-b border-cyan-500/30 pb-2 gap-2 lg:gap-0">
-        <span>ArXiv.org Intelligence Feed</span>
-        <div className="flex gap-2 w-full lg:w-auto overflow-x-auto pb-1 lg:pb-0 no-scrollbar">
-          {(['ALL', 'LLM', 'ROBOTICS', 'CV'] as FilterType[]).map((filter) => (
+      {/* Header */}
+      <div className="flex flex-col gap-2 mb-4 border-b border-cyan-500/30 pb-2">
+        <div className="flex justify-between items-center text-xs text-cyan-500/70 uppercase tracking-widest">
+          <div className="flex items-center gap-2">
+            <span className="flex items-center gap-1">
+              <Database size={12} />
+              Global Intelligence Feed
+            </span>
+            {isOnline ? (
+              <Wifi size={12} className="text-green-400" />
+            ) : (
+              <WifiOff size={12} className="text-red-400" />
+            )}
+          </div>
+          <button
+            onClick={handleRefresh}
+            onMouseEnter={playHoverSound}
+            disabled={isRefreshing || refreshMutation.isPending}
+            className="p-1 hover:bg-cyan-500/10 rounded transition-colors disabled:opacity-50"
+            title="Refresh news from all sources"
+          >
+            <RefreshCw size={14} className={isRefreshing || refreshMutation.isPending ? "animate-spin" : ""} />
+          </button>
+        </div>
+        
+        {/* Stats bar */}
+        {stats && stats.total > 0 && (
+          <div className="text-[9px] text-cyan-500/50 flex gap-2 flex-wrap">
+            <span>{stats.total} articles</span>
+            <span>•</span>
+            {stats.bySource.slice(0, 4).map((s: { source: string; count: number }) => (
+              <span key={s.source}>{formatSource(s.source)}: {s.count}</span>
+            ))}
+          </div>
+        )}
+
+        {/* Filter buttons */}
+        <div className="flex gap-2 w-full overflow-x-auto pb-1 no-scrollbar">
+          {(['all', 'ai', 'quantum', 'robotics', 'fusion', 'compute'] as FilterType[]).map((filter) => (
             <button
               key={filter}
               onClick={() => handleFilterChange(filter)}
               onMouseEnter={playHoverSound}
-              className={`px-2 py-0.5 text-[8px] border transition-all whitespace-nowrap ${
+              className={`px-2 py-0.5 text-[8px] border transition-all whitespace-nowrap uppercase ${
                 activeFilter === filter 
                   ? 'border-cyan-400 bg-cyan-500/20 text-cyan-100 shadow-[0_0_10px_rgba(6,182,212,0.3)]' 
                   : 'border-cyan-500/30 text-cyan-500/50 hover:border-cyan-400/50 hover:text-cyan-300'
@@ -169,38 +196,84 @@ export function NewsFeed() {
         </div>
       </div>
       
+      {/* Articles list */}
       <div className="flex-1 overflow-y-auto pr-2 space-y-4 font-mono text-xs scrollbar-thin scrollbar-thumb-cyan-500/30 scrollbar-track-transparent">
-        {loading ? (
+        {isLoading ? (
           <div className="space-y-2">
-             <div className="text-cyan-500/50 animate-pulse">&gt; Querying arXiv database for {activeFilter} sector...</div>
-             <div className="w-full h-1 bg-cyan-900/30 overflow-hidden">
-               <div className="h-full bg-cyan-500/50 animate-[loading_1s_ease-in-out_infinite]"></div>
-             </div>
+            <div className="text-cyan-500/50 animate-pulse">&gt; Querying global intelligence network...</div>
+            <div className="w-full h-1 bg-cyan-900/30 overflow-hidden">
+              <div className="h-full bg-cyan-500/50 animate-[loading_1s_ease-in-out_infinite]"></div>
+            </div>
+            <div className="text-cyan-500/30 text-[10px]">
+              Scanning: Nature, Science, arXiv, MIT Tech Review, IEEE Spectrum, Wired...
+            </div>
+          </div>
+        ) : displayArticles.length === 0 ? (
+          <div className="text-cyan-500/50 text-center py-8">
+            <Database size={24} className="mx-auto mb-2 opacity-50" />
+            <p>No articles found for this category.</p>
+            <button
+              onClick={handleRefresh}
+              className="mt-2 text-cyan-400 hover:text-cyan-300 underline"
+            >
+              Refresh news feed
+            </button>
           </div>
         ) : (
-          papers.map((paper, index) => (
+          displayArticles.map((article) => (
             <div 
-              key={index} 
+              key={article.id} 
               className="group border-l-2 border-cyan-500/20 pl-3 py-1 hover:border-cyan-400 hover:bg-cyan-900/10 transition-all cursor-pointer"
               onClick={() => {
                 playClickSound();
-                window.open(paper.link, '_blank');
+                window.open(article.url, '_blank');
               }}
               onMouseEnter={playHoverSound}
             >
-              <div className="flex justify-between text-[10px] text-cyan-500/50 mb-1">
-                <span>{paper.published}</span>
-                <span className="opacity-50 group-hover:opacity-100 transition-opacity">OPEN SOURCE</span>
+              <div className="flex justify-between text-[10px] text-cyan-500/50 mb-1 gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-cyan-400/70">{formatSource(article.source)}</span>
+                  <span>•</span>
+                  <span>{formatDate(article.publishedAt)}</span>
+                </div>
+                <span className={`uppercase px-1 py-0.5 text-[8px] border ${
+                  article.category === 'ai' ? 'border-purple-500/50 text-purple-400' :
+                  article.category === 'quantum' ? 'border-blue-500/50 text-blue-400' :
+                  article.category === 'robotics' ? 'border-orange-500/50 text-orange-400' :
+                  article.category === 'fusion' ? 'border-yellow-500/50 text-yellow-400' :
+                  article.category === 'compute' ? 'border-green-500/50 text-green-400' :
+                  'border-cyan-500/30 text-cyan-500/50'
+                }`}>
+                  {article.category}
+                </span>
               </div>
-              <h4 className="text-cyan-300 font-bold mb-1 group-hover:text-cyan-100 transition-colors line-clamp-2">
-                {paper.title}
+              <h4 className="text-cyan-300 font-bold mb-1 group-hover:text-cyan-100 transition-colors line-clamp-2 flex items-start gap-1">
+                {article.title}
+                <ExternalLink size={10} className="opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 mt-1" />
               </h4>
-              <p className="text-cyan-500/70 text-[10px] leading-relaxed line-clamp-2">
-                {paper.summary}
-              </p>
+              {article.summary && (
+                <p className="text-cyan-500/70 text-[10px] leading-relaxed line-clamp-2">
+                  {article.summary}
+                </p>
+              )}
+              {article.author && (
+                <p className="text-cyan-500/40 text-[9px] mt-1">
+                  By {article.author}
+                </p>
+              )}
             </div>
           ))
         )}
+      </div>
+
+      {/* Status bar */}
+      <div className="mt-2 pt-2 border-t border-cyan-500/20 text-[9px] text-cyan-500/40 flex justify-between">
+        <span>
+          {isOnline ? "LIVE" : "OFFLINE"} • {displayArticles.length} articles
+        </span>
+        <span>
+          Sources: Nature, Science, arXiv, IEEE, MIT, Wired
+        </span>
       </div>
       
       {/* Scanline overlay */}

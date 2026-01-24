@@ -1,4 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -25,4 +25,36 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
-// TODO: Add your tables here
+/**
+ * News articles table for caching parsed news from authoritative sources
+ */
+export const newsArticles = mysqlTable("news_articles", {
+  id: int("id").autoincrement().primaryKey(),
+  /** Unique identifier from source (URL hash or article ID) */
+  sourceId: varchar("sourceId", { length: 128 }).notNull().unique(),
+  /** Source name: nature, science, arxiv, mit_tech_review, ieee, reuters, wired */
+  source: varchar("source", { length: 64 }).notNull(),
+  /** Category: ai, quantum, robotics, fusion, compute, general */
+  category: mysqlEnum("category", ["ai", "quantum", "robotics", "fusion", "compute", "general"]).default("general").notNull(),
+  /** Article title */
+  title: varchar("title", { length: 512 }).notNull(),
+  /** Article summary/description */
+  summary: text("summary"),
+  /** Original article URL */
+  url: varchar("url", { length: 1024 }).notNull(),
+  /** Author name(s) */
+  author: varchar("author", { length: 256 }),
+  /** Publication date from source */
+  publishedAt: timestamp("publishedAt"),
+  /** Image URL if available */
+  imageUrl: varchar("imageUrl", { length: 1024 }),
+  /** Whether article is featured/highlighted */
+  isFeatured: boolean("isFeatured").default(false).notNull(),
+  /** When we fetched this article */
+  fetchedAt: timestamp("fetchedAt").defaultNow().notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type NewsArticle = typeof newsArticles.$inferSelect;
+export type InsertNewsArticle = typeof newsArticles.$inferInsert;
