@@ -1,32 +1,32 @@
 export const SINGULARITY_DATA = {
   countdown: {
     targetDate: "2027-06-15T00:00:00", // Metaculus Strong AGI consensus (Amodei: 2026-2027)
-    sri: 84.2, // Singularity Readiness Index (Updated January 22, 2026)
+    sri: 85.8, // Singularity Readiness Index (Updated February 8, 2026)
     acceleration: [100, 140, 210, 350, 580, 920, 1450, 2300, 3800, 6100, 9500, 15000]
   },
   ai: {
-    mmlu: 95.1, // GPT-5.2 / Claude Opus 4.5
-    gpqa: 92.4, // GPT-5.2 High leads (Jan 22)
-    reasoning: 100.0, // AIME 2025: 100% for Gemini 3 Pro & GPT-5.2
-    coding: 80.9, // SWE-bench Verified (Claude Opus 4.5 leads)
-    creativity: 91.0,
-    context: 98.0, // 1M tokens (Gemini 3 Pro)
-    math: 100.0, // AIME 2025 perfect scores
-    multimodal: 96.4, // Claude Opus 4.5
-    sotaModel: "Claude Opus 4.5 / Gemini 3 Pro / GPT-5.2 High",
-    trainingSpeed: 6, // days per model iteration (accelerating)
+    mmlu: 95.5, // Claude Opus 4.6 / GPT-5.2 (Feb 2026)
+    gpqa: 91.9, // Gemini 3 Pro leads GPQA Diamond
+    reasoning: 100.0, // AIME 2025: 100% maintained
+    coding: 82.1, // SWE-bench Verified (Claude Sonnet 5 WORLD RECORD, Feb 3)
+    creativity: 92.0,
+    context: 98.5, // 2M tokens (Gemini 3 Pro), 1M (Claude Opus 4.6)
+    math: 100.0, // AIME 2025 perfect scores maintained
+    multimodal: 96.8, // Claude Opus 4.6 + Gemini 3 Pro
+    sotaModel: "Claude Opus 4.6 / Claude Sonnet 5 / Gemini 3 Pro / GPT-5.2",
+    trainingSpeed: 5, // days per model iteration (accelerating)
     radarData: [
       { subject: 'Reasoning', A: 150, fullMark: 150 },
       { subject: 'Coding', A: 150, fullMark: 150 },
-      { subject: 'Creativity', A: 138, fullMark: 150 },
-      { subject: 'Context', A: 147, fullMark: 150 },
+      { subject: 'Creativity', A: 140, fullMark: 150 },
+      { subject: 'Context', A: 148, fullMark: 150 },
       { subject: 'Math', A: 150, fullMark: 150 },
-      { subject: 'Language', A: 146, fullMark: 150 },
+      { subject: 'Language', A: 147, fullMark: 150 },
     ]
   },
   compute: {
-    flopCost: 230, // $ per PetaFLOP (dropping rapidly)
-    nvidiaShare: 82, // AI accelerator market (Jan 2026)
+    flopCost: 220, // $ per PetaFLOP (dropping rapidly)
+    nvidiaShare: 85, // AI accelerator market (Jan 2026, Motley Fool)
     topClusters: [
       { name: "xAI Colossus", size: 200000, type: "H100/H200", heat: 98 },
       { name: "Meta Llama", size: 150000, type: "H100/H200", heat: 95 },
@@ -42,54 +42,54 @@ export const SINGULARITY_DATA = {
       { year: '2023', power: 4500 },
       { year: '2024', power: 18000 },
       { year: '2025', power: 75000 },
-      { year: '2026', power: 120000 }, // Projected based on Blackwell ramp
+      { year: '2026', power: 130000 }, // Updated: NVIDIA Q4 $65B, 100 zettaflops global
     ]
   },
   robotics: {
-    humanoidsProduced: 35000, // Atlas production + Optimus + 1X + Chinese manufacturers
-    costPerUnit: 19000, // $ (decreasing with scale)
-    autonomyLevel: 4.6, // 1-5 scale (improving rapidly)
-    keyPlayers: ["Boston Dynamics", "Tesla", "Figure", "1X", "UBTECH", "AGIBOT", "Unitree", "Zoomlion"],
-    production: 35000,
-    cost: 19000,
-    autonomy: 92.0,
+    humanoidsProduced: 40000, // Atlas production + Optimus + 1X + Chinese manufacturers (Feb 2026)
+    costPerUnit: 18000, // $ (decreasing with scale, range $8K-$250K)
+    autonomyLevel: 4.7, // 1-5 scale (improving with NVIDIA Physical AI)
+    keyPlayers: ["Boston Dynamics", "Tesla", "Figure", "1X", "UBTECH", "AGIBOT", "Unitree", "Zoomlion", "Agility"],
+    production: 40000,
+    cost: 18000,
+    autonomy: 94.0,
   },
   nuclear: {
-    fusionQ: 4.1, // NIF target gain (Dec 2025)
-    plasmaTime: 420, // WEST 7 minutes sustained Q=1.8
-    smrProjects: 85, // Active designs (growing)
-    reactorsOnline: 442, // Global fission
-    fusionInvestment: 9.8, // Billion $ (private investment growing)
+    fusionQ: 4.2, // NIF + China EAST progress (Feb 2026)
+    plasmaTime: 1066, // EAST tokamak: 17+ minutes (1,066 seconds) - WORLD RECORD
+    smrProjects: 88, // Active designs (growing)
+    reactorsOnline: 443, // Global fission
+    fusionInvestment: 10.2, // Billion $ (private investment: $15.17B cumulative across 77 companies)
   },
   quantum: {
-    qubits: 165, // Logical qubits (error corrected focus)
+    qubits: 170, // Logical qubits (error corrected, Feb 2026)
     physicalQubits: 1121, // IBM Condor
-    errorRate: 0.0006, // 0.06% (improving with Google Willow)
-    volume: 1150, // Quantum Volume (doubling)
-    leaders: ["Google", "IBM", "D-Wave", "Atom Computing", "QuEra", "IonQ"],
+    errorRate: 0.0001, // 0.01% (99.9% fidelity achieved, Jan 27 surface codes)
+    volume: 1200, // Quantum Volume (doubling)
+    leaders: ["Google", "IBM", "D-Wave", "Microsoft", "QuEra", "IonQ", "Quantinuum"],
   },
   details: {
     ai: {
       title: "Artificial Intelligence Evolution",
-      description: "January 22, 2026: Claude Opus 4.5 leads coding (80.9% SWE-bench, 1,543 ELO). GPT-5.2 High tops AGI benchmarks (52.9% ARC-AGI v2). Gemini 3 Pro dominates reasoning (91.9% GPQA, 1M context). Three-way race intensifies.",
+      description: "February 8, 2026: Claude Opus 4.6 released (Feb 5) — 1M context, +144 Elo over GPT-5.2, leads Humanity's Last Exam & BrowseComp. Claude Sonnet 5 (Feb 3) sets SWE-bench WORLD RECORD at 82.1%. Gemini 3 Pro: 91.9% GPQA, 2M context. Kimi K2.5: 1T params, beats GPT-5.2 in agentic tasks.",
       history: [
         { year: "2020", event: "GPT-3 Release", metric: "175B Params" },
         { year: "2022", event: "ChatGPT Launch", metric: "RLHF Integration" },
         { year: "2023", event: "GPT-4 / Gemini", metric: "Multimodal SOTA" },
         { year: "2024", event: "Reasoning Models", metric: "o1 / Claude 3.5" },
         { year: "2025", event: "GPT-5.2 / Gemini 3 / Claude Opus 4.5", metric: "All exceed 75% SWE-bench" },
-        { year: "2026", event: "Claude Opus 4.5 Leads", metric: "80.9% SWE-bench (Jan 22)" },
+        { year: "2026", event: "Claude Opus 4.6 + Sonnet 5", metric: "82.1% SWE-bench (Feb 3)" },
       ],
       metrics: [
-        { label: "Code Arena Leader", value: "Claude Opus 4.5 (1,543 ELO)" },
-        { label: "AGI Benchmark", value: "GPT-5.2 High (52.9% ARC-AGI)" },
-        { label: "Context Window", value: "1M tokens (Gemini 3 Pro)" },
+        { label: "Coding Leader", value: "Claude Sonnet 5 (82.1% SWE-bench)" },
+        { label: "Reasoning Leader", value: "Claude Opus 4.6 (+144 Elo)" },
+        { label: "Context Window", value: "2M tokens (Gemini 3 Pro)" },
       ],
       chartData: {
         labels: ['2020', '2021', '2022', '2023', '2024', '2025', '2026'],
         datasets: [{
           label: 'GPQA Benchmark Score (%)',
-          data: [28.5, 35.2, 48.6, 65.4, 79.6, 93.2, 92.4],
+          data: [28.5, 35.2, 48.6, 65.4, 79.6, 93.2, 91.9],
           borderColor: '#22d3ee',
           backgroundColor: 'rgba(34, 211, 238, 0.1)',
         }]
@@ -97,24 +97,24 @@ export const SINGULARITY_DATA = {
     },
     compute: {
       title: "Global Compute Infrastructure",
-      description: "January 2026: NVIDIA Blackwell ramp accelerates, $500B Blackwell+Rubin orders booked. Data center GPU market hits $36.88B. 75% of companies investing in agentic AI infrastructure.",
+      description: "February 2026: Global AI compute reaches 100 zettaflops (AMD CES 2026). NVIDIA Q4 FY2026 revenue expected $65B (+65% YoY). NVIDIA GPU market share: 85%. AMD unveils Yotta-Scale roadmap. Intel re-enters GPU race at scale.",
       history: [
         { year: "2020", event: "A100 Launch", metric: "312 TFLOPS" },
         { year: "2022", event: "H100 Release", metric: "4 PFLOPS" },
         { year: "2024", event: "Blackwell B200", metric: "20 PFLOPS" },
         { year: "2025", event: "GB200 NVL72", metric: "1.4 ExaFLOPS/rack" },
-        { year: "2026", event: "Blackwell Ramp", metric: "$500B orders booked" },
+        { year: "2026", event: "100 Zettaflops Global", metric: "NVIDIA Q4: $65B revenue" },
       ],
       metrics: [
-        { label: "Blackwell+Rubin Orders", value: "$500B booked" },
-        { label: "Data Center GPU Market", value: "$36.88B (2026)" },
-        { label: "Agentic AI Adoption", value: "75% of companies" },
+        { label: "Global AI Compute", value: "100 Zettaflops" },
+        { label: "NVIDIA FY2026 Revenue", value: "$170B forecast" },
+        { label: "NVIDIA GPU Market Share", value: "85%" },
       ],
       chartData: {
         labels: ['2020', '2021', '2022', '2023', '2024', '2025', '2026'],
         datasets: [{
           label: 'Global AI Compute (ExaFLOPs)',
-          data: [10, 35, 120, 450, 1800, 4500, 120000],
+          data: [10, 35, 120, 450, 1800, 4500, 130000],
           borderColor: '#22d3ee',
           backgroundColor: 'rgba(34, 211, 238, 0.5)',
         }]
@@ -122,24 +122,24 @@ export const SINGULARITY_DATA = {
     },
     robotics: {
       title: "Autonomous Robotics Deployment",
-      description: "January 22, 2026: Boston Dynamics Atlas in production (all 2026 units committed). Hyundai 30K/year factory announced. Zoomlion: 1 excavator/6 min with humanoids. Humanoid market: $2.92B → $15.26B by 2030.",
+      description: "February 2026: Boston Dynamics Atlas in production at Hyundai Metaplant America. Morgan Stanley: China humanoid sales to surge 133% to 28K units. UBTech: 5K industrial humanoids planned for 2026. Market: $425M (2025) → $4.75B by 2032. Cost range: $8K-$250K.",
       history: [
         { year: "2021", event: "Tesla Bot Announce", metric: "Concept" },
         { year: "2023", event: "Figure 01 Walk", metric: "Dynamic Gait" },
         { year: "2024", event: "Factory Pilots", metric: "BMW/Mercedes" },
         { year: "2025", event: "Mass Production", metric: "AGIBOT 5000+" },
-        { year: "2026", event: "Atlas Production", metric: "Hyundai 30K/year factory" },
+        { year: "2026", event: "Atlas at Hyundai", metric: "40K units globally" },
       ],
       metrics: [
-        { label: "Active Units", value: "35,000+" },
-        { label: "Hyundai Factory", value: "30K robots/year capacity" },
-        { label: "Market Size 2030", value: "$15.26B projected" },
+        { label: "Active Units", value: "40,000+" },
+        { label: "China 2026 Forecast", value: "28K units (+133% YoY)" },
+        { label: "Market Size 2032", value: "$4.75B projected" },
       ],
       chartData: {
         labels: ['2021', '2022', '2023', '2024', '2025', '2026'],
         datasets: [{
           label: 'Humanoid Units Deployed',
-          data: [50, 200, 1500, 8000, 25000, 35000],
+          data: [50, 200, 1500, 8000, 25000, 40000],
           borderColor: '#22d3ee',
           backgroundColor: 'rgba(34, 211, 238, 0.5)',
         }]
@@ -147,24 +147,24 @@ export const SINGULARITY_DATA = {
     },
     fusion: {
       title: "Nuclear Fusion Progress",
-      description: "NIF: 4.1 target gain maintained. Private fusion investment: $9.8B. ITER: spare central solenoid module arrived (Jan 16). Commissioning continues for Q=10 target by 2039.",
+      description: "February 2026: China EAST tokamak sustains plasma 17+ minutes (1,066s) — WORLD RECORD. Cumulative private fusion investment: $15.17B across 77 companies. nT-Tao (Israel) fires first plasma. UK invests £410M. DOE boosts fusion partnerships.",
       history: [
         { year: "2022", event: "NIF Ignition", metric: "Q > 1.0" },
         { year: "2023", event: "Repeated Ignition", metric: "Q = 1.9" },
         { year: "2024", event: "ITER Assembly", metric: "70% Complete" },
         { year: "2025", event: "NIF 4.1X Gain", metric: "Q = 4.1" },
-        { year: "2026", event: "ITER Commissioning", metric: "Spare solenoid arrived" },
+        { year: "2026", event: "EAST 17min Record", metric: "1,066s plasma (Feb)" },
       ],
       metrics: [
-        { label: "Q-Factor Record", value: "4.1 (NIF)" },
-        { label: "Private Investment", value: "$9.8B" },
-        { label: "ITER Target", value: "Q=10 by 2039" },
+        { label: "Q-Factor Record", value: "4.2 (NIF + EAST)" },
+        { label: "Cumulative Investment", value: "$15.17B (77 companies)" },
+        { label: "Plasma Record", value: "1,066s (EAST tokamak)" },
       ],
       chartData: {
         labels: ['2014', '2021', '2022', '2023', '2024', '2025', '2026'],
         datasets: [{
           label: 'Fusion Energy Gain (Q)',
-          data: [0.0001, 0.7, 1.35, 1.9, 2.5, 4.1, 4.1],
+          data: [0.0001, 0.7, 1.35, 1.9, 2.5, 4.1, 4.2],
           borderColor: '#22d3ee',
           backgroundColor: 'rgba(34, 211, 238, 0.1)',
         }]
