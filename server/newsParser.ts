@@ -149,7 +149,8 @@ function parseRSSXML(xml: string, sourceName: string, defaultCategory: "ai" | "q
       // Extract author
       const authorMatch = item.match(/<author[^>]*>(?:<name>)?([\s\S]*?)(?:<\/name>)?<\/author>/i) ||
                           item.match(/<dc:creator[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/dc:creator>/i);
-      const author = authorMatch?.[1]?.trim().replace(/<[^>]+>/g, "") || null;
+      const authorRaw = authorMatch?.[1]?.trim().replace(/<[^>]+>/g, "") || null;
+      const author = authorRaw ? authorRaw.substring(0, 500) : null;
       
       // Extract image
       const imageMatch = item.match(/<media:thumbnail[^>]*url="([^"]+)"/i) ||

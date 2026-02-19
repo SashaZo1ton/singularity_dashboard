@@ -62,7 +62,7 @@ export function CountdownTimer() {
 
       {/* Background Core Image */}
       <img 
-        src="/images/arc-reactor-core.png" 
+        src="https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/qtDcYZRlgOvVhAkN.png" 
         alt="Core" 
         className="absolute inset-0 w-full h-full object-contain opacity-20 animate-pulse pointer-events-none"
       />

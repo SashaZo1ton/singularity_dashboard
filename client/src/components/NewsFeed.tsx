@@ -89,7 +89,7 @@ export function NewsFeed() {
     { 
       category: activeFilter,
       limit: 20,
-      hoursAgo: 168, // Last 7 days
+      hoursAgo: 720, // Last 30 days
     },
     {
       refetchInterval: 5 * 60 * 1000, // Refetch every 5 minutes

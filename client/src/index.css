@@ -129,7 +129,7 @@
   body {
     @apply bg-background text-foreground font-mono overflow-hidden;
     font-family: 'Share Tech Mono', monospace;
-    background-image: url('/images/hud-bg-main.jpg');
+    background-image: url('https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/cIeUZwxOtWpkEKIs.jpg');
     background-size: cover;
     background-position: center;
     background-blend-mode: overlay;

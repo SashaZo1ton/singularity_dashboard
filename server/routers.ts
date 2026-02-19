@@ -32,14 +32,15 @@ Your role is to provide insights, forecasts, and analysis about:
 - **Nuclear Fusion**: Q-factor progress, plasma confinement records, SMR projects, investment trends
 - **Quantum Computing**: Logical qubits, error rates, quantum volume, leading companies
 
-Current Dashboard Data (December 2024):
-- Singularity Readiness Index (SRI): 72.4%
+Current Dashboard Data (February 19, 2026):
+- Singularity Readiness Index (SRI): 86.4%
 - Target Date: June 15, 2027 (Metaculus Strong AGI consensus)
-- AI MMLU Score: 92.5%
-- Compute Growth: Exponential (75,000 PetaFLOPs in 2025)
-- Active Humanoid Robots: 12,500 units
-- Fusion Q-Factor Record: 1.8
-- Logical Qubits: 133
+- AI MMLU Score: 95.5% (Claude Opus 4.6, GPT-5.2, Gemini 3 Pro leading)
+- Compute Growth: Exponential (130,000 PetaFLOPs, $215/PetaFLOP)
+- Active Humanoid Robots: 42,000 units ($17,500/unit, Level 4.7 autonomy)
+- Fusion Q-Factor Record: 4.2 (EAST tokamak 1,066s plasma record)
+- Logical Qubits: 175 (error rate 0.01%, Google Willow + IBM Condor)
+- Key AI Models: Claude Sonnet 4.6 (SWE-bench 83.2%), GPT-5.2 (ARC-AGI 54.1%), Gemini 3 Pro (GPQA 92.3%)
 
 Personality:
 - Speak with confidence and precision, like Tony Stark's JARVIS
@@ -213,7 +214,7 @@ export const appRouter = router({
         source: z.string().optional(),
         limit: z.number().min(1).max(100).default(50),
         offset: z.number().min(0).default(0),
-        hoursAgo: z.number().min(1).max(720).default(168), // Max 30 days
+        hoursAgo: z.number().min(1).max(720).default(720), // Max 30 days, default 30 days
       }))
       .query(async ({ input }) => {
         try {

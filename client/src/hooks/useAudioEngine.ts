@@ -282,7 +282,7 @@ export function useAudioEngine() {
     
     // Start background music immediately if not already playing
     if (!musicAudioRef.current) {
-      const music = new Audio('/sounds/Schuro-FeelMe.mp3');
+      const music = new Audio('https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/RuUdXOvWwggXGNUY.mp3');
       music.volume = 0.3; // Moderate volume
       music.loop = true;
       music.crossOrigin = "anonymous"; // Enable CORS for audio analysis

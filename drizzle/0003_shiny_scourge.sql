@@ -1,0 +1,1 @@
+ALTER TABLE `news_articles` MODIFY COLUMN `author` varchar(512);

@@ -43,7 +43,7 @@ export const newsArticles = mysqlTable("news_articles", {
   /** Original article URL */
   url: varchar("url", { length: 1024 }).notNull(),
   /** Author name(s) */
-  author: varchar("author", { length: 256 }),
+  author: varchar("author", { length: 512 }),
   /** Publication date from source */
   publishedAt: timestamp("publishedAt"),
   /** Image URL if available */
