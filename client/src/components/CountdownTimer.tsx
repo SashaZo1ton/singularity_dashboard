@@ -1,10 +1,11 @@
-import { useEffect, useState, useRef } from "react";
-import { SINGULARITY_DATA } from "@/lib/data";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
+import { getSingularityEstimate } from "@/lib/sriCalculator";
 
 export function CountdownTimer() {
   const { playTickSound, speakTime } = useAudioEngine();
   const lastMinuteRef = useRef<number>(-1);
+  const estimate = useMemo(() => getSingularityEstimate(), []);
   const [timeLeft, setTimeLeft] = useState({
     years: 0,
     days: 0,
@@ -15,7 +16,7 @@ export function CountdownTimer() {
   });
 
   useEffect(() => {
-    const target = new Date(SINGULARITY_DATA.countdown.targetDate).getTime();
+    const target = estimate.date.getTime();
 
     const interval = setInterval(() => {
       const now = new Date().getTime();
@@ -41,7 +42,7 @@ export function CountdownTimer() {
     }, 10);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [estimate.date]);
 
   return (
     <div className="relative flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 hud-panel rounded-full aspect-square w-full max-w-[200px] sm:max-w-[260px] md:max-w-[300px] lg:max-w-[360px] mx-auto overflow-hidden group cursor-pointer transition-all duration-500 hover:scale-105 hover:shadow-[0_0_50px_rgba(6,182,212,0.3)]">
@@ -92,6 +93,11 @@ export function CountdownTimer() {
             <span className="text-xs sm:text-base text-cyan-300 font-mono">{String(timeLeft.milliseconds).padStart(2, '0')}</span>
             <span className="text-[6px] sm:text-[7px] text-cyan-500/70 uppercase tracking-wider">MS</span>
           </div>
+        </div>
+
+        {/* Confidence indicator */}
+        <div className="text-[6px] sm:text-[7px] text-cyan-500/40 tracking-widest uppercase mt-0.5">
+          Confidence: {estimate.confidence} • Exponential Model
         </div>
       </div>
 

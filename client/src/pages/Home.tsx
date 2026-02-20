@@ -12,11 +12,13 @@ import { AudioVisualizer } from "@/components/AudioVisualizer";
 import { DetailModal } from "@/components/DetailModal";
 import { BreakthroughToast } from "@/components/BreakthroughToast";
 import { VoiceControl } from "@/components/VoiceControl";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
+import { getSingularityEstimate } from "@/lib/sriCalculator";
 
 export default function Home() {
   const { initAudio, playHoverSound, playClickSound, playSystemVoice, playModalOpenSound, playModalCloseSound, toggleMute, isMuted, isInitialized } = useAudioEngine();
   const [modalType, setModalType] = useState<'ai' | 'compute' | 'robotics' | 'fusion' | null>(null);
+  const estimate = useMemo(() => getSingularityEstimate(), []);
 
   useEffect(() => {
     if (isInitialized && !isMuted) {
@@ -57,7 +59,7 @@ export default function Home() {
         <div className="flex items-center gap-2 sm:gap-3">
           {/* SRI Index */}
           <div className="text-right">
-            <div className="text-lg sm:text-xl lg:text-2xl font-bold text-white leading-none">{SINGULARITY_DATA.countdown.sri}%</div>
+            <div className="text-lg sm:text-xl lg:text-2xl font-bold text-white leading-none">{estimate.sri}%</div>
             <div className="text-[7px] sm:text-[8px] text-cyan-500/70 tracking-widest">SRI INDEX</div>
           </div>
           
