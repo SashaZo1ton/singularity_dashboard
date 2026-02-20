@@ -82,7 +82,7 @@ export function BreakthroughToast() {
   if (visibleAlerts.length === 0) return null;
 
   return (
-    <div className="fixed top-20 right-4 z-50 flex flex-col gap-3 max-w-sm">
+    <div className="fixed top-14 sm:top-20 right-2 sm:right-4 left-2 sm:left-auto z-50 flex flex-col gap-2 sm:gap-3 sm:max-w-sm">
       {visibleAlerts.map((alert, index) => {
         const config = SEVERITY_CONFIG[alert.severity];
         const Icon = config.icon;
@@ -92,7 +92,7 @@ export function BreakthroughToast() {
             key={alert.id}
             className={`
               ${config.bgColor} ${config.borderColor} ${config.glowColor}
-              border-l-4 backdrop-blur-md rounded-r-lg p-4
+              border-l-4 backdrop-blur-md rounded-r-lg p-3 sm:p-4
               animate-[slideIn_0.3s_ease-out]
               transition-all duration-300
             `}
@@ -101,7 +101,7 @@ export function BreakthroughToast() {
             {/* Header */}
             <div className="flex items-start justify-between gap-2 mb-2">
               <div className="flex items-center gap-2">
-                <Icon size={18} className={`${config.color} animate-pulse`} />
+                <Icon size={16} className={`sm:w-[18px] sm:h-[18px] ${config.color} animate-pulse`} />
                 <span className={`text-xs font-bold ${config.color} uppercase tracking-wider`}>
                   {alert.severity} ALERT
                 </span>
@@ -118,7 +118,7 @@ export function BreakthroughToast() {
             </div>
 
             {/* Title */}
-            <p className="text-sm text-cyan-100 font-medium line-clamp-2 mb-2">
+            <p className="text-xs sm:text-sm text-cyan-100 font-medium line-clamp-2 mb-1.5 sm:mb-2">
               {alert.title}
             </p>
 

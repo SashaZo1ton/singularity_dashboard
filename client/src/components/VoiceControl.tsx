@@ -22,12 +22,10 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
 
   // Wake word detection callback
   const handleWakeWordDetected = useCallback(async () => {
-    // Play a confirmation sound or visual feedback
     setShowPanel(true);
     setLastTranscription(null);
     setLastResponse(null);
     
-    // Small delay then start recording
     setTimeout(async () => {
       await startRecording();
     }, 300);
@@ -48,14 +46,12 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
       setLastResponse(data.response);
       setIsProcessing(false);
       
-      // Speak the response
       speakText(data.response);
       
       if (onResponse) {
         onResponse(data.response);
       }
 
-      // Resume wake word listening after response is spoken
       if (wakeWordEnabled) {
         setTimeout(() => {
           startWakeWord();
@@ -67,7 +63,6 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
       setIsProcessing(false);
       setLastResponse(`Error: ${error.message}`);
       
-      // Resume wake word listening on error too
       if (wakeWordEnabled) {
         setTimeout(() => {
           startWakeWord();
@@ -78,13 +73,11 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
 
   const handleMicClick = useCallback(async () => {
     if (state === 'recording') {
-      // Stop recording and process
       const audioBase64 = await stopRecording();
       if (audioBase64) {
         setIsProcessing(true);
         setShowPanel(true);
         
-        // Pause wake word while processing
         if (wakeWordEnabled) {
           stopWakeWord();
         }
@@ -95,12 +88,10 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
         });
       }
     } else if (state === 'idle' && !isProcessing) {
-      // Start recording
       setLastTranscription(null);
       setLastResponse(null);
       setShowPanel(true);
       
-      // Pause wake word while recording
       if (wakeWordEnabled) {
         stopWakeWord();
       }
@@ -119,7 +110,6 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
     setShowPanel(false);
     setIsProcessing(false);
     
-    // Resume wake word if enabled
     if (wakeWordEnabled && !isWakeWordListening) {
       startWakeWord();
     }
@@ -136,20 +126,18 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
     }
   }, [wakeWordEnabled, startWakeWord, stopWakeWord]);
 
-  // Keyboard shortcut: Hold Space to record
+  // Keyboard shortcut: Hold Space to record (desktop only)
   useEffect(() => {
     let spacePressed = false;
 
     const handleKeyDown = async (e: KeyboardEvent) => {
       if (e.code === 'Space' && !spacePressed && state === 'idle' && !isProcessing) {
-        // Prevent space from scrolling
         if (e.target === document.body) {
           e.preventDefault();
         }
         spacePressed = true;
         setShowPanel(true);
         
-        // Pause wake word while recording
         if (wakeWordEnabled) {
           stopWakeWord();
         }
@@ -185,13 +173,13 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
   const isActive = state === 'recording' || isProcessing || isSpeaking;
 
   return (
-    <div className={`relative flex items-center gap-2 ${className}`}>
+    <div className={`relative flex items-center gap-1 sm:gap-2 ${className}`}>
       {/* Wake Word Toggle Button */}
       <button
         onClick={toggleWakeWord}
         className={`
-          relative w-10 h-10 rounded-full flex items-center justify-center
-          transition-all duration-300 transform
+          relative w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center
+          transition-all duration-300 transform active:scale-95
           ${wakeWordEnabled 
             ? isWakeWordListening 
               ? 'bg-green-500/30 border-green-500/50' 
@@ -203,9 +191,9 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
         title={wakeWordEnabled ? 'Disable "Hey JARVIS" (listening)' : 'Enable "Hey JARVIS" wake word'}
       >
         {wakeWordEnabled ? (
-          <Radio className={`w-4 h-4 ${isWakeWordListening ? 'text-green-400 animate-pulse' : 'text-yellow-400'}`} />
+          <Radio className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isWakeWordListening ? 'text-green-400 animate-pulse' : 'text-yellow-400'}`} />
         ) : (
-          <CircleOff className="w-4 h-4 text-gray-400" />
+          <CircleOff className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400" />
         )}
         
         {/* Listening indicator pulse */}
@@ -219,8 +207,8 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
         onClick={handleMicClick}
         disabled={isProcessing}
         className={`
-          relative w-12 h-12 rounded-full flex items-center justify-center
-          transition-all duration-300 transform
+          relative w-9 h-9 sm:w-12 sm:h-12 rounded-full flex items-center justify-center
+          transition-all duration-300 transform active:scale-95
           ${state === 'recording' 
             ? 'bg-red-500/80 scale-110 animate-pulse' 
             : isProcessing 
@@ -232,11 +220,11 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
         title={state === 'recording' ? 'Click to stop' : 'Click or hold Space to ask JARVIS'}
       >
         {isProcessing ? (
-          <Loader2 className="w-5 h-5 text-cyan-400 animate-spin" />
+          <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 text-cyan-400 animate-spin" />
         ) : state === 'recording' ? (
-          <Mic className="w-5 h-5 text-white" />
+          <Mic className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
         ) : (
-          <Mic className="w-5 h-5 text-cyan-400" />
+          <Mic className="w-4 h-4 sm:w-5 sm:h-5 text-cyan-400" />
         )}
 
         {/* Audio Level Ring */}
@@ -252,26 +240,26 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
 
         {/* Speaking Indicator */}
         {isSpeaking && (
-          <div className="absolute -top-1 -right-1 w-4 h-4 bg-green-500 rounded-full flex items-center justify-center animate-pulse">
-            <Volume2 className="w-2.5 h-2.5 text-white" />
+          <div className="absolute -top-1 -right-1 w-3.5 h-3.5 sm:w-4 sm:h-4 bg-green-500 rounded-full flex items-center justify-center animate-pulse">
+            <Volume2 className="w-2 h-2 sm:w-2.5 sm:h-2.5 text-white" />
           </div>
         )}
       </button>
 
-      {/* Expanded Panel */}
+      {/* Expanded Panel - Full width on mobile */}
       {showPanel && (
-        <div className="absolute bottom-full right-0 mb-2 w-80 max-w-[90vw] bg-[#050A14]/95 border border-cyan-500/30 rounded-lg backdrop-blur-md shadow-xl overflow-hidden z-50">
+        <div className="fixed sm:absolute bottom-0 sm:bottom-full left-0 sm:left-auto right-0 sm:right-0 sm:mb-2 w-full sm:w-80 sm:max-w-[90vw] bg-[#050A14]/98 sm:bg-[#050A14]/95 border-t sm:border border-cyan-500/30 sm:rounded-lg backdrop-blur-md shadow-xl overflow-hidden z-50">
           {/* Header */}
-          <div className="flex items-center justify-between px-3 py-2 border-b border-cyan-500/20 bg-cyan-950/30">
-            <div className="flex items-center gap-2">
-              <div className={`w-2 h-2 rounded-full ${
+          <div className="flex items-center justify-between px-3 sm:px-3 py-2.5 sm:py-2 border-b border-cyan-500/20 bg-cyan-950/30">
+            <div className="flex items-center gap-2 flex-1 min-w-0">
+              <div className={`w-2 h-2 rounded-full flex-shrink-0 ${
                 state === 'recording' ? 'bg-red-500 animate-pulse' :
                 isProcessing ? 'bg-yellow-500 animate-pulse' :
                 isSpeaking ? 'bg-green-500 animate-pulse' :
                 isWakeWordListening ? 'bg-green-500' :
                 'bg-cyan-500'
               }`} />
-              <span className="text-[10px] text-cyan-400 tracking-widest font-bold">
+              <span className="text-[10px] sm:text-[10px] text-cyan-400 tracking-widest font-bold truncate">
                 {state === 'recording' ? 'LISTENING...' :
                  isProcessing ? 'PROCESSING...' :
                  isSpeaking ? 'JARVIS SPEAKING' :
@@ -283,7 +271,7 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
                 value={selectedModel}
                 onChange={(e) => setSelectedModel(e.target.value as 'gpt' | 'gemini' | 'claude')}
                 disabled={state === 'recording' || isProcessing}
-                className="ml-auto text-[9px] px-2 py-0.5 rounded bg-cyan-950/50 border border-cyan-500/30 text-cyan-300 hover:bg-cyan-950/70 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="ml-auto text-[9px] px-2 py-0.5 rounded bg-cyan-950/50 border border-cyan-500/30 text-cyan-300 hover:bg-cyan-950/70 disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
                 title="Select AI Model"
               >
                 <option value="gemini">Gemini 3 Flash</option>
@@ -293,14 +281,14 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
             </div>
             <button 
               onClick={handleCancel}
-              className="p-1 hover:bg-cyan-500/20 rounded transition-colors"
+              className="p-1.5 sm:p-1 hover:bg-cyan-500/20 rounded transition-colors ml-2 active:scale-95"
             >
-              <X className="w-4 h-4 text-cyan-500" />
+              <X className="w-5 h-5 sm:w-4 sm:h-4 text-cyan-500" />
             </button>
           </div>
 
           {/* Content */}
-          <div className="p-3 space-y-3 max-h-60 overflow-y-auto">
+          <div className="p-3 sm:p-3 space-y-3 max-h-[50vh] sm:max-h-60 overflow-y-auto overscroll-contain">
             {/* Wake Word Status */}
             {wakeWordEnabled && isWakeWordListening && !state && !isProcessing && !isSpeaking && (
               <div className="flex items-center justify-center gap-2 py-2">
@@ -322,11 +310,11 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
 
             {/* Recording Visualization */}
             {state === 'recording' && (
-              <div className="flex items-center justify-center gap-1 h-8">
+              <div className="flex items-center justify-center gap-1 h-10 sm:h-8">
                 {[...Array(12)].map((_, i) => (
                   <div
                     key={i}
-                    className="w-1 bg-cyan-400 rounded-full transition-all duration-75"
+                    className="w-1.5 sm:w-1 bg-cyan-400 rounded-full transition-all duration-75"
                     style={{
                       height: `${Math.max(4, Math.random() * audioLevel * 0.8)}px`,
                       opacity: 0.5 + (audioLevel / 200),
@@ -362,11 +350,15 @@ export function VoiceControl({ onResponse, className = '' }: VoiceControlProps) 
             {/* Hint */}
             {state === 'idle' && !lastResponse && !isProcessing && !isWakeWordListening && (
               <div className="text-center text-[10px] text-cyan-500/50 space-y-1">
-                <div>Hold <kbd className="px-1.5 py-0.5 bg-cyan-500/20 rounded text-cyan-400">SPACE</kbd> or click mic</div>
+                <div className="hidden sm:block">Hold <kbd className="px-1.5 py-0.5 bg-cyan-500/20 rounded text-cyan-400">SPACE</kbd> or click mic</div>
+                <div className="sm:hidden">Tap mic to ask JARVIS</div>
                 <div>Enable <Radio className="w-3 h-3 inline" /> for "Hey JARVIS" activation</div>
               </div>
             )}
           </div>
+
+          {/* Mobile safe area padding */}
+          <div className="sm:hidden h-[env(safe-area-inset-bottom,0px)]"></div>
         </div>
       )}
     </div>

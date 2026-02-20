@@ -136,13 +136,13 @@ export function BreakthroughAlerts() {
   const unacknowledgedCount = alerts?.filter(a => !a.isAcknowledged).length || 0;
 
   return (
-    <div className="hud-panel p-4 h-full flex flex-col relative overflow-hidden">
+    <div className="hud-panel p-3 sm:p-4 h-full flex flex-col relative overflow-hidden">
       {/* Header */}
-      <div className="flex justify-between items-center mb-4 border-b border-cyan-500/30 pb-2">
-        <div className="flex items-center gap-2">
-          <AlertTriangle size={16} className="text-cyan-400" />
-          <span className="text-xs text-cyan-500/70 uppercase tracking-widest">
-            Breakthrough Alerts
+      <div className="flex justify-between items-center mb-3 sm:mb-4 border-b border-cyan-500/30 pb-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <AlertTriangle size={14} className="sm:w-4 sm:h-4 text-cyan-400" />
+          <span className="text-[10px] sm:text-xs text-cyan-500/70 uppercase tracking-widest">
+            Alerts
           </span>
           {unacknowledgedCount > 0 && (
             <span className="px-2 py-0.5 text-[10px] bg-red-500/20 border border-red-500/50 text-red-400 rounded-full animate-pulse">
@@ -150,11 +150,11 @@ export function BreakthroughAlerts() {
             </span>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
           <button
             onClick={handleToggleNotifications}
             onMouseEnter={playHoverSound}
-            className={`p-1.5 rounded transition-colors ${
+            className={`p-1.5 rounded transition-colors active:scale-95 ${
               settings?.notificationsEnabled 
                 ? 'bg-green-500/20 text-green-400 hover:bg-green-500/30' 
                 : 'bg-gray-500/20 text-gray-400 hover:bg-gray-500/30'
@@ -226,7 +226,7 @@ export function BreakthroughAlerts() {
       )}
 
       {/* Alerts List */}
-      <div className="flex-1 overflow-y-auto pr-2 space-y-3 scrollbar-thin scrollbar-thumb-cyan-500/30 scrollbar-track-transparent">
+      <div className="flex-1 overflow-y-auto pr-1 sm:pr-2 space-y-2 sm:space-y-3 scrollbar-thin scrollbar-thumb-cyan-500/30 scrollbar-track-transparent overscroll-contain">
         {isLoading ? (
           <div className="text-cyan-500/50 text-xs animate-pulse">
             &gt; Scanning intelligence network for breakthroughs...
@@ -245,7 +245,7 @@ export function BreakthroughAlerts() {
               >
                 {/* Severity indicator */}
                 <div className="flex justify-between items-start mb-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5 sm:gap-2">
                     <Icon size={12} className={config.color} />
                     <span className={`text-[9px] font-bold ${config.color}`}>
                       {config.label}
@@ -273,7 +273,7 @@ export function BreakthroughAlerts() {
 
                 {/* Title */}
                 <h4 
-                  className="text-[11px] text-cyan-200 font-medium mb-1 line-clamp-2 cursor-pointer hover:text-cyan-100 transition-colors"
+                  className="text-[10px] sm:text-[11px] text-cyan-200 font-medium mb-1 line-clamp-2 cursor-pointer hover:text-cyan-100 active:text-cyan-50 transition-colors"
                   onClick={() => {
                     playClickSound();
                     window.open(alert.articleUrl, '_blank');
@@ -317,11 +317,11 @@ export function BreakthroughAlerts() {
       </div>
 
       {/* Footer */}
-      <div className="mt-2 pt-2 border-t border-cyan-500/20 text-[9px] text-cyan-500/40 flex justify-between">
+      <div className="mt-1.5 sm:mt-2 pt-1.5 sm:pt-2 border-t border-cyan-500/20 text-[8px] sm:text-[9px] text-cyan-500/40 flex justify-between">
         <span>
-          Keywords: breakthrough, record, first, revolutionary...
+          Keywords: breakthrough, record...
         </span>
-        <span>
+        <span className="hidden sm:inline">
           Auto-scan: 30s
         </span>
       </div>

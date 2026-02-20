@@ -132,7 +132,7 @@ export function NewsFeed() {
   const formatDate = (date: Date | string | null) => {
     if (!date) return "Unknown";
     const d = new Date(date);
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   };
 
   const formatSource = (source: string) => {
@@ -140,51 +140,48 @@ export function NewsFeed() {
   };
 
   return (
-    <div className="hud-panel p-4 h-full flex flex-col relative overflow-hidden">
+    <div className="p-3 sm:p-4 h-full flex flex-col relative overflow-hidden">
       {/* Header */}
-      <div className="flex flex-col gap-2 mb-4 border-b border-cyan-500/30 pb-2">
-        <div className="flex justify-between items-center text-xs text-cyan-500/70 uppercase tracking-widest">
-          <div className="flex items-center gap-2">
-            <span className="flex items-center gap-1">
-              <Database size={12} />
-              Global Intelligence Feed
-            </span>
+      <div className="flex flex-col gap-1.5 sm:gap-2 mb-3 sm:mb-4 border-b border-cyan-500/30 pb-2">
+        <div className="flex justify-between items-center text-[10px] sm:text-xs text-cyan-500/70 uppercase tracking-widest">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             {isOnline ? (
-              <Wifi size={12} className="text-green-400" />
+              <Wifi size={10} className="sm:w-3 sm:h-3 text-green-400" />
             ) : (
-              <WifiOff size={12} className="text-red-400" />
+              <WifiOff size={10} className="sm:w-3 sm:h-3 text-red-400" />
             )}
+            <span className="hidden sm:inline">Feed</span>
           </div>
           <button
             onClick={handleRefresh}
             onMouseEnter={playHoverSound}
             disabled={isRefreshing || refreshMutation.isPending}
-            className="p-1 hover:bg-cyan-500/10 rounded transition-colors disabled:opacity-50"
+            className="p-1.5 sm:p-1 hover:bg-cyan-500/10 rounded transition-colors disabled:opacity-50 active:bg-cyan-500/20"
             title="Refresh news from all sources"
           >
             <RefreshCw size={14} className={isRefreshing || refreshMutation.isPending ? "animate-spin" : ""} />
           </button>
         </div>
         
-        {/* Stats bar */}
+        {/* Stats bar - compact on mobile */}
         {stats && stats.total > 0 && (
-          <div className="text-[9px] text-cyan-500/50 flex gap-2 flex-wrap">
+          <div className="text-[8px] sm:text-[9px] text-cyan-500/50 flex gap-1.5 sm:gap-2 flex-wrap">
             <span>{stats.total} articles</span>
-            <span>•</span>
-            {stats.bySource.slice(0, 4).map((s: { source: string; count: number }) => (
-              <span key={s.source}>{formatSource(s.source)}: {s.count}</span>
+            <span className="hidden sm:inline">•</span>
+            {stats.bySource.slice(0, 3).map((s: { source: string; count: number }) => (
+              <span key={s.source} className="hidden sm:inline">{formatSource(s.source)}: {s.count}</span>
             ))}
           </div>
         )}
 
-        {/* Filter buttons */}
-        <div className="flex gap-2 w-full overflow-x-auto pb-1 no-scrollbar">
+        {/* Filter buttons - touch-friendly */}
+        <div className="flex gap-1.5 sm:gap-2 w-full overflow-x-auto pb-1 no-scrollbar -mx-1 px-1">
           {(['all', 'ai', 'quantum', 'robotics', 'fusion', 'compute'] as FilterType[]).map((filter) => (
             <button
               key={filter}
               onClick={() => handleFilterChange(filter)}
               onMouseEnter={playHoverSound}
-              className={`px-2 py-0.5 text-[8px] border transition-all whitespace-nowrap uppercase ${
+              className={`px-2.5 sm:px-2 py-1 sm:py-0.5 text-[9px] sm:text-[8px] border transition-all whitespace-nowrap uppercase rounded-sm active:scale-95 ${
                 activeFilter === filter 
                   ? 'border-cyan-400 bg-cyan-500/20 text-cyan-100 shadow-[0_0_10px_rgba(6,182,212,0.3)]' 
                   : 'border-cyan-500/30 text-cyan-500/50 hover:border-cyan-400/50 hover:text-cyan-300'
@@ -197,24 +194,24 @@ export function NewsFeed() {
       </div>
       
       {/* Articles list */}
-      <div className="flex-1 overflow-y-auto pr-2 space-y-4 font-mono text-xs scrollbar-thin scrollbar-thumb-cyan-500/30 scrollbar-track-transparent">
+      <div className="flex-1 overflow-y-auto pr-1 sm:pr-2 space-y-3 sm:space-y-4 font-mono text-xs scrollbar-thin scrollbar-thumb-cyan-500/30 scrollbar-track-transparent overscroll-contain">
         {isLoading ? (
           <div className="space-y-2">
-            <div className="text-cyan-500/50 animate-pulse">&gt; Querying global intelligence network...</div>
+            <div className="text-cyan-500/50 animate-pulse text-[11px] sm:text-xs">&gt; Querying global intelligence network...</div>
             <div className="w-full h-1 bg-cyan-900/30 overflow-hidden">
               <div className="h-full bg-cyan-500/50 animate-[loading_1s_ease-in-out_infinite]"></div>
             </div>
-            <div className="text-cyan-500/30 text-[10px]">
-              Scanning: Nature, Science, arXiv, MIT Tech Review, IEEE Spectrum, Wired...
+            <div className="text-cyan-500/30 text-[9px] sm:text-[10px]">
+              Scanning: Nature, Science, arXiv, MIT Tech Review, IEEE...
             </div>
           </div>
         ) : displayArticles.length === 0 ? (
-          <div className="text-cyan-500/50 text-center py-8">
-            <Database size={24} className="mx-auto mb-2 opacity-50" />
-            <p>No articles found for this category.</p>
+          <div className="text-cyan-500/50 text-center py-6 sm:py-8">
+            <Database size={20} className="sm:w-6 sm:h-6 mx-auto mb-2 opacity-50" />
+            <p className="text-[11px] sm:text-xs">No articles found.</p>
             <button
               onClick={handleRefresh}
-              className="mt-2 text-cyan-400 hover:text-cyan-300 underline"
+              className="mt-2 text-cyan-400 hover:text-cyan-300 underline text-[11px] sm:text-xs py-1"
             >
               Refresh news feed
             </button>
@@ -223,20 +220,20 @@ export function NewsFeed() {
           displayArticles.map((article) => (
             <div 
               key={article.id} 
-              className="group border-l-2 border-cyan-500/20 pl-3 py-1 hover:border-cyan-400 hover:bg-cyan-900/10 transition-all cursor-pointer"
+              className="group border-l-2 border-cyan-500/20 pl-2.5 sm:pl-3 py-1.5 sm:py-1 hover:border-cyan-400 hover:bg-cyan-900/10 active:bg-cyan-900/20 transition-all cursor-pointer"
               onClick={() => {
                 playClickSound();
                 window.open(article.url, '_blank');
               }}
               onMouseEnter={playHoverSound}
             >
-              <div className="flex justify-between text-[10px] text-cyan-500/50 mb-1 gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-cyan-400/70">{formatSource(article.source)}</span>
-                  <span>•</span>
-                  <span>{formatDate(article.publishedAt)}</span>
+              <div className="flex justify-between text-[9px] sm:text-[10px] text-cyan-500/50 mb-1 gap-1.5 sm:gap-2">
+                <div className="flex items-center gap-1 sm:gap-2 min-w-0">
+                  <span className="text-cyan-400/70 truncate">{formatSource(article.source)}</span>
+                  <span className="flex-shrink-0">•</span>
+                  <span className="flex-shrink-0">{formatDate(article.publishedAt)}</span>
                 </div>
-                <span className={`uppercase px-1 py-0.5 text-[8px] border ${
+                <span className={`uppercase px-1 py-0.5 text-[7px] sm:text-[8px] border flex-shrink-0 ${
                   article.category === 'ai' ? 'border-purple-500/50 text-purple-400' :
                   article.category === 'quantum' ? 'border-blue-500/50 text-blue-400' :
                   article.category === 'robotics' ? 'border-orange-500/50 text-orange-400' :
@@ -247,18 +244,13 @@ export function NewsFeed() {
                   {article.category}
                 </span>
               </div>
-              <h4 className="text-cyan-300 font-bold mb-1 group-hover:text-cyan-100 transition-colors line-clamp-2 flex items-start gap-1">
+              <h4 className="text-cyan-300 font-bold mb-0.5 sm:mb-1 group-hover:text-cyan-100 transition-colors line-clamp-2 text-[11px] sm:text-xs leading-snug">
                 {article.title}
-                <ExternalLink size={10} className="opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 mt-1" />
+                <ExternalLink size={9} className="inline-block ml-1 opacity-0 group-hover:opacity-100 transition-opacity" />
               </h4>
               {article.summary && (
-                <p className="text-cyan-500/70 text-[10px] leading-relaxed line-clamp-2">
+                <p className="text-cyan-500/70 text-[9px] sm:text-[10px] leading-relaxed line-clamp-1 sm:line-clamp-2">
                   {article.summary}
-                </p>
-              )}
-              {article.author && (
-                <p className="text-cyan-500/40 text-[9px] mt-1">
-                  By {article.author}
                 </p>
               )}
             </div>
@@ -267,11 +259,11 @@ export function NewsFeed() {
       </div>
 
       {/* Status bar */}
-      <div className="mt-2 pt-2 border-t border-cyan-500/20 text-[9px] text-cyan-500/40 flex justify-between">
+      <div className="mt-1.5 sm:mt-2 pt-1.5 sm:pt-2 border-t border-cyan-500/20 text-[8px] sm:text-[9px] text-cyan-500/40 flex justify-between">
         <span>
           {isOnline ? "LIVE" : "OFFLINE"} • {displayArticles.length} articles
         </span>
-        <span>
+        <span className="hidden sm:inline">
           Sources: Nature, Science, arXiv, IEEE, MIT, Wired
         </span>
       </div>

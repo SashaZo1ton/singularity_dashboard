@@ -12,14 +12,14 @@ export function ComputeChart() {
       style={{ height: '120px' }}
     >
       {/* Overlay Metrics */}
-      <div className="absolute top-0 right-0 z-10 flex gap-3">
+      <div className="absolute top-0 right-0 z-10 flex gap-2 sm:gap-3">
         <div className="text-right">
-          <div className="text-[8px] text-cyan-500/70 uppercase">FLOP Cost</div>
-          <div className="text-xs font-bold text-white">${SINGULARITY_DATA.compute.flopCost}</div>
+          <div className="text-[7px] sm:text-[8px] text-cyan-500/70 uppercase">FLOP Cost</div>
+          <div className="text-[10px] sm:text-xs font-bold text-white">${SINGULARITY_DATA.compute.flopCost}</div>
         </div>
         <div className="text-right">
-          <div className="text-[8px] text-cyan-500/70 uppercase">NVIDIA</div>
-          <div className="text-xs font-bold text-white">{SINGULARITY_DATA.compute.nvidiaShare}%</div>
+          <div className="text-[7px] sm:text-[8px] text-cyan-500/70 uppercase">NVIDIA</div>
+          <div className="text-[10px] sm:text-xs font-bold text-white">{SINGULARITY_DATA.compute.nvidiaShare}%</div>
         </div>
       </div>
 
@@ -38,17 +38,17 @@ export function ComputeChart() {
             <CartesianGrid strokeDasharray="3 3" stroke="#00BFFF" strokeOpacity={0.1} vertical={false} />
             <XAxis 
               dataKey="year" 
-              tick={{ fill: '#00BFFF', fontSize: 9 }} 
+              tick={{ fill: '#00BFFF', fontSize: 8 }} 
               axisLine={{ stroke: '#00BFFF', opacity: 0.3 }}
               tickLine={false}
             />
             <YAxis 
-              tick={{ fill: '#00BFFF', fontSize: 9 }} 
+              tick={{ fill: '#00BFFF', fontSize: 8 }} 
               axisLine={false}
               tickLine={false}
             />
             <Tooltip 
-              contentStyle={{ backgroundColor: '#050A14', borderColor: '#00F0FF', color: '#fff', fontSize: '12px' }}
+              contentStyle={{ backgroundColor: '#050A14', borderColor: '#00F0FF', color: '#fff', fontSize: '11px' }}
               itemStyle={{ color: '#00F0FF' }}
             />
             <Area 
