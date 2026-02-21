@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 
 export function useAudioEngine() {
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -6,20 +6,30 @@ export function useAudioEngine() {
   const analyserRef = useRef<AnalyserNode | null>(null);
   const musicAudioRef = useRef<HTMLAudioElement | null>(null);
   const sourceNodeRef = useRef<MediaElementAudioSourceNode | null>(null);
+  const musicGainRef = useRef<GainNode | null>(null);
 
   const [isMuted, setIsMuted] = useState(true);
   const [isInitialized, setIsInitialized] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
 
-  const initAudio = () => {
+  const MUSIC_URL = 'https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/RuUdXOvWwggXGNUY.mp3';
+  const MUSIC_VOLUME = 0.3;
+  const DUCK_VOLUME = 0.1;
+
+  const initAudio = useCallback(() => {
     if (audioContextRef.current) return;
 
     const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
     const ctx = new AudioContextClass();
     audioContextRef.current = ctx;
 
+    // Resume context if suspended (browser autoplay policy)
+    if (ctx.state === 'suspended') {
+      ctx.resume();
+    }
+
     const masterGain = ctx.createGain();
-    masterGain.gain.value = 0.3; // Master volume
+    masterGain.gain.value = 0.3;
     masterGain.connect(ctx.destination);
     masterGainRef.current = masterGain;
 
@@ -29,20 +39,26 @@ export function useAudioEngine() {
     analyser.connect(masterGain);
     analyserRef.current = analyser;
 
+    // Create separate gain node for music
+    const musicGain = ctx.createGain();
+    musicGain.gain.value = MUSIC_VOLUME;
+    musicGain.connect(analyser);
+    musicGainRef.current = musicGain;
+
     setIsInitialized(true);
     setIsMuted(false);
-  };
+  }, []);
 
-  const getAudioData = () => {
+  const getAudioData = useCallback(() => {
     if (!analyserRef.current) return new Uint8Array(0);
     const bufferLength = analyserRef.current.frequencyBinCount;
     const dataArray = new Uint8Array(bufferLength);
     analyserRef.current.getByteFrequencyData(dataArray);
     return dataArray;
-  };
+  }, []);
 
-  const playHoverSound = () => {
-    if (!audioContextRef.current || !masterGainRef.current || isMuted) return;
+  const playHoverSound = useCallback(() => {
+    if (!audioContextRef.current || !analyserRef.current || isMuted) return;
     const ctx = audioContextRef.current;
 
     const osc = ctx.createOscillator();
@@ -54,32 +70,29 @@ export function useAudioEngine() {
     gain.gain.setValueAtTime(0.05, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
 
-    // Connect to analyser for visualization
-    if (analyserRef.current) {
-      osc.connect(gain);
-      gain.connect(analyserRef.current);
-    } else {
-      osc.connect(gain);
-      gain.connect(masterGainRef.current);
-    }
+    osc.connect(gain);
+    gain.connect(analyserRef.current);
 
     osc.start();
     osc.stop(ctx.currentTime + 0.05);
-  };
+  }, [isMuted]);
 
-  const speakTime = (years: number, days: number, hours: number, minutes: number) => {
+  // Duck music volume (lower during speech)
+  const duckMusic = useCallback(() => {
+    if (!musicGainRef.current || !audioContextRef.current) return;
+    musicGainRef.current.gain.setTargetAtTime(DUCK_VOLUME, audioContextRef.current.currentTime, 0.1);
+  }, []);
+
+  // Restore music volume after speech
+  const restoreMusic = useCallback(() => {
+    if (!musicGainRef.current || !audioContextRef.current) return;
+    musicGainRef.current.gain.setTargetAtTime(MUSIC_VOLUME, audioContextRef.current.currentTime, 0.3);
+  }, []);
+
+  const speakTime = useCallback((years: number, days: number, hours: number, minutes: number) => {
     if (isMuted) return;
 
-    // Duck music volume
-    if (musicAudioRef.current && !musicAudioRef.current.paused) {
-      const fadeOut = setInterval(() => {
-        if (musicAudioRef.current && musicAudioRef.current.volume > 0.1) {
-          musicAudioRef.current.volume = Math.max(0.1, musicAudioRef.current.volume - 0.05);
-        } else {
-          clearInterval(fadeOut);
-        }
-      }, 50);
-    }
+    duckMusic();
 
     const text = `Time remaining to Singularity: ${years} years, ${days} days, ${hours} hours, and ${minutes} minutes.`;
     const utterance = new SpeechSynthesisUtterance(text);
@@ -87,40 +100,20 @@ export function useAudioEngine() {
     utterance.pitch = 0.8;
     utterance.volume = 1.0;
     
-    // Try to select a robotic/male voice
     const voices = window.speechSynthesis.getVoices();
     const roboticVoice = voices.find(v => v.name.includes('Google US English') || v.name.includes('Samantha') || v.name.includes('Daniel'));
     if (roboticVoice) utterance.voice = roboticVoice;
 
-    utterance.onend = () => {
-      // Restore music volume
-      if (musicAudioRef.current && !musicAudioRef.current.paused) {
-        const fadeIn = setInterval(() => {
-          if (musicAudioRef.current && musicAudioRef.current.volume < 0.3) {
-            musicAudioRef.current.volume = Math.min(0.3, musicAudioRef.current.volume + 0.05);
-          } else {
-            clearInterval(fadeIn);
-          }
-        }, 100);
-      }
-    };
+    utterance.onend = () => restoreMusic();
+    utterance.onerror = () => restoreMusic();
 
     window.speechSynthesis.speak(utterance);
-  };
+  }, [isMuted, duckMusic, restoreMusic]);
 
-  const speakMetrics = (title: string, metrics: { label: string; value: string }[]) => {
+  const speakMetrics = useCallback((title: string, metrics: { label: string; value: string }[]) => {
     if (isMuted) return;
 
-    // Duck music volume
-    if (musicAudioRef.current && !musicAudioRef.current.paused) {
-      const fadeOut = setInterval(() => {
-        if (musicAudioRef.current && musicAudioRef.current.volume > 0.1) {
-          musicAudioRef.current.volume = Math.max(0.1, musicAudioRef.current.volume - 0.05);
-        } else {
-          clearInterval(fadeOut);
-        }
-      }, 50);
-    }
+    duckMusic();
 
     const metricsText = metrics.map(m => `${m.label} is ${m.value}`).join('. ');
     const text = `Analyzing ${title}. ${metricsText}`;
@@ -130,59 +123,40 @@ export function useAudioEngine() {
     utterance.pitch = 0.9;
     utterance.volume = 1.0;
     
-    // Try to select a robotic/male voice
     const voices = window.speechSynthesis.getVoices();
     const roboticVoice = voices.find(v => v.name.includes('Google US English') || v.name.includes('Samantha') || v.name.includes('Daniel'));
     if (roboticVoice) utterance.voice = roboticVoice;
 
-    utterance.onend = () => {
-      // Restore music volume
-      if (musicAudioRef.current && !musicAudioRef.current.paused) {
-        const fadeIn = setInterval(() => {
-          if (musicAudioRef.current && musicAudioRef.current.volume < 0.3) {
-            musicAudioRef.current.volume = Math.min(0.3, musicAudioRef.current.volume + 0.05);
-          } else {
-            clearInterval(fadeIn);
-          }
-        }, 100);
-      }
-    };
+    utterance.onend = () => restoreMusic();
+    utterance.onerror = () => restoreMusic();
 
     window.speechSynthesis.speak(utterance);
-  };
+  }, [isMuted, duckMusic, restoreMusic]);
 
-  const playTickSound = () => {
-    if (!audioContextRef.current || !masterGainRef.current || isMuted) return;
+  const playTickSound = useCallback(() => {
+    if (!audioContextRef.current || !analyserRef.current || isMuted) return;
     const ctx = audioContextRef.current;
 
-    // Mechanical tick sound
     const osc = ctx.createOscillator();
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(1200, ctx.currentTime);
     osc.frequency.exponentialRampToValueAtTime(800, ctx.currentTime + 0.02);
 
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.02, ctx.currentTime); // Very quiet
+    gain.gain.setValueAtTime(0.02, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.02);
 
-    // Connect to analyser for visualization
-    if (analyserRef.current) {
-      osc.connect(gain);
-      gain.connect(analyserRef.current);
-    } else {
-      osc.connect(gain);
-      gain.connect(masterGainRef.current);
-    }
+    osc.connect(gain);
+    gain.connect(analyserRef.current);
 
     osc.start();
     osc.stop(ctx.currentTime + 0.02);
-  };
+  }, [isMuted]);
 
-  const playClickSound = () => {
-    if (!audioContextRef.current || !masterGainRef.current || isMuted) return;
+  const playClickSound = useCallback(() => {
+    if (!audioContextRef.current || !analyserRef.current || isMuted) return;
     const ctx = audioContextRef.current;
 
-    // High tech chirp
     const osc = ctx.createOscillator();
     osc.type = 'square';
     osc.frequency.setValueAtTime(2000, ctx.currentTime);
@@ -192,26 +166,17 @@ export function useAudioEngine() {
     gain.gain.setValueAtTime(0.1, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
 
-    // Connect to analyser for visualization
-    if (analyserRef.current) {
-      osc.connect(gain);
-      gain.connect(analyserRef.current);
-    } else {
-      osc.connect(gain);
-      gain.connect(masterGainRef.current);
-    }
+    osc.connect(gain);
+    gain.connect(analyserRef.current);
 
     osc.start();
     osc.stop(ctx.currentTime + 0.1);
-  };
+  }, [isMuted]);
 
-  const playModalOpenSound = () => {
-    if (!audioContextRef.current || !masterGainRef.current || isMuted) return;
+  const playModalOpenSound = useCallback(() => {
+    if (!audioContextRef.current || !analyserRef.current || isMuted) return;
     const ctx = audioContextRef.current;
 
-    // "Data Expand" sound - low frequency sweep up + high frequency sparkle
-    
-    // Low sweep
     const osc1 = ctx.createOscillator();
     osc1.type = 'sine';
     osc1.frequency.setValueAtTime(100, ctx.currentTime);
@@ -221,7 +186,6 @@ export function useAudioEngine() {
     gain1.gain.setValueAtTime(0.2, ctx.currentTime);
     gain1.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
 
-    // High sparkle
     const osc2 = ctx.createOscillator();
     osc2.type = 'triangle';
     osc2.frequency.setValueAtTime(2000, ctx.currentTime);
@@ -231,31 +195,21 @@ export function useAudioEngine() {
     gain2.gain.setValueAtTime(0.05, ctx.currentTime);
     gain2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
 
-    // Connect
-    if (analyserRef.current) {
-      osc1.connect(gain1);
-      gain1.connect(analyserRef.current);
-      osc2.connect(gain2);
-      gain2.connect(analyserRef.current);
-    } else {
-      osc1.connect(gain1);
-      gain1.connect(masterGainRef.current);
-      osc2.connect(gain2);
-      gain2.connect(masterGainRef.current);
-    }
+    osc1.connect(gain1);
+    gain1.connect(analyserRef.current);
+    osc2.connect(gain2);
+    gain2.connect(analyserRef.current);
 
     osc1.start();
     osc1.stop(ctx.currentTime + 0.3);
     osc2.start();
     osc2.stop(ctx.currentTime + 0.2);
-  };
+  }, [isMuted]);
 
-  const playModalCloseSound = () => {
-    if (!audioContextRef.current || !masterGainRef.current || isMuted) return;
+  const playModalCloseSound = useCallback(() => {
+    if (!audioContextRef.current || !analyserRef.current || isMuted) return;
     const ctx = audioContextRef.current;
 
-    // "Data Collapse" sound - reverse of open
-    
     const osc = ctx.createOscillator();
     osc.type = 'sine';
     osc.frequency.setValueAtTime(400, ctx.currentTime);
@@ -265,116 +219,96 @@ export function useAudioEngine() {
     gain.gain.setValueAtTime(0.15, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
 
-    if (analyserRef.current) {
-      osc.connect(gain);
-      gain.connect(analyserRef.current);
-    } else {
-      osc.connect(gain);
-      gain.connect(masterGainRef.current);
-    }
+    osc.connect(gain);
+    gain.connect(analyserRef.current);
 
     osc.start();
     osc.stop(ctx.currentTime + 0.2);
-  };
+  }, [isMuted]);
 
-  const playSystemVoice = () => {
+  // Start background music — the core fix:
+  // 1. Create Audio element first, start playback
+  // 2. Only connect to Web Audio API analyser AFTER playback starts
+  // 3. Use separate musicGain node for volume ducking
+  const startMusic = useCallback(() => {
+    const ctx = audioContextRef.current;
+    if (!ctx || !musicGainRef.current) return;
+
+    // Resume context if suspended
+    if (ctx.state === 'suspended') {
+      ctx.resume();
+    }
+
+    if (!musicAudioRef.current) {
+      const music = new Audio(MUSIC_URL);
+      music.loop = true;
+      music.volume = 1.0; // Full volume on element — we control via Web Audio gain
+      music.crossOrigin = "anonymous";
+      musicAudioRef.current = music;
+
+      // Start playback first, then connect to analyser
+      const playPromise = music.play();
+      if (playPromise) {
+        playPromise.then(() => {
+          // Successfully playing — now connect to Web Audio graph
+          if (ctx && musicGainRef.current && !sourceNodeRef.current) {
+            try {
+              const source = ctx.createMediaElementSource(music);
+              source.connect(musicGainRef.current);
+              sourceNodeRef.current = source;
+            } catch (e) {
+              console.warn("[Audio] Could not connect music to analyser:", e);
+            }
+          }
+        }).catch(e => {
+          console.warn("[Audio] Music autoplay blocked:", e);
+          // Retry on next user interaction
+          musicAudioRef.current = null;
+        });
+      }
+    } else if (musicAudioRef.current.paused) {
+      musicAudioRef.current.play().catch(e => {
+        console.warn("[Audio] Music resume failed:", e);
+      });
+    }
+  }, []);
+
+  const playSystemVoice = useCallback(() => {
     if (isMuted) return;
     
-    // Start background music immediately if not already playing
-    if (!musicAudioRef.current) {
-      const music = new Audio('https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/RuUdXOvWwggXGNUY.mp3');
-      music.volume = 0.3; // Moderate volume
-      music.loop = true;
-      music.crossOrigin = "anonymous"; // Enable CORS for audio analysis
-      musicAudioRef.current = music;
-      
-      // Connect music to analyser if context is ready
-      if (audioContextRef.current && analyserRef.current && !sourceNodeRef.current) {
-        try {
-          const source = audioContextRef.current.createMediaElementSource(music);
-          source.connect(analyserRef.current);
-          sourceNodeRef.current = source;
-        } catch (e) {
-          console.warn("Could not connect media element source:", e);
-        }
-      }
-      
-      // Start playing immediately if not muted
-      if (!isMuted) {
-        music.play().catch(e => console.log("Music play failed", e));
-      }
-    } else if (musicAudioRef.current.paused && !isMuted) {
-      musicAudioRef.current.play().catch(e => console.log("Music play failed", e));
-    }
+    // Start background music
+    startMusic();
 
-    // Duck music volume if playing
-    if (musicAudioRef.current && !musicAudioRef.current.paused) {
-      // Smoothly lower volume to 10% for better voice clarity
-      const fadeOut = setInterval(() => {
-        if (musicAudioRef.current && musicAudioRef.current.volume > 0.1) {
-          musicAudioRef.current.volume = Math.max(0.1, musicAudioRef.current.volume - 0.05);
-        } else {
-          clearInterval(fadeOut);
-        }
-      }, 50);
-    }
+    // Duck music for voice
+    duckMusic();
 
-    // Play JARVIS voice
+    // Play JARVIS system init voice
     const audio = new Audio('/audio/system_init.wav');
     audio.volume = 0.8;
-    audio.crossOrigin = "anonymous";
     
-    // Connect voice to analyser
-    if (audioContextRef.current && analyserRef.current) {
-      try {
-        const source = audioContextRef.current.createMediaElementSource(audio);
-        source.connect(analyserRef.current);
-        // Note: we don't store this source as it's temporary
-      } catch (e) {
-        console.warn("Could not connect voice source:", e);
-      }
-    }
-    
-    audio.onended = () => {
-      // Restore music volume after voice ends
-      if (musicAudioRef.current && !musicAudioRef.current.paused) {
-        const fadeIn = setInterval(() => {
-          if (musicAudioRef.current && musicAudioRef.current.volume < 0.3) {
-            musicAudioRef.current.volume = Math.min(0.3, musicAudioRef.current.volume + 0.05);
-          } else {
-            clearInterval(fadeIn);
-          }
-        }, 100);
-      }
+    audio.onended = () => restoreMusic();
+    audio.onerror = () => {
+      console.warn("[Audio] system_init.wav failed to play");
+      restoreMusic();
     };
 
-    audio.play().catch(e => console.log("Audio play failed", e));
-  };
+    audio.play().catch(e => {
+      console.warn("[Audio] Voice play failed:", e);
+      restoreMusic();
+    });
+  }, [isMuted, startMusic, duckMusic, restoreMusic]);
 
-  // Speak arbitrary text using Web Speech API
-  const speakText = (text: string) => {
+  const speakText = useCallback((text: string) => {
     if (isMuted) return;
 
-    // Cancel any ongoing speech
     window.speechSynthesis.cancel();
-
-    // Duck music volume
-    if (musicAudioRef.current && !musicAudioRef.current.paused) {
-      const fadeOut = setInterval(() => {
-        if (musicAudioRef.current && musicAudioRef.current.volume > 0.1) {
-          musicAudioRef.current.volume = Math.max(0.1, musicAudioRef.current.volume - 0.05);
-        } else {
-          clearInterval(fadeOut);
-        }
-      }, 50);
-    }
+    duckMusic();
 
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.rate = 0.95;
     utterance.pitch = 0.85;
     utterance.volume = 1.0;
     
-    // Try to select a robotic/male voice
     const voices = window.speechSynthesis.getVoices();
     const roboticVoice = voices.find(v => 
       v.name.includes('Google US English') || 
@@ -388,40 +322,24 @@ export function useAudioEngine() {
     
     utterance.onend = () => {
       setIsSpeaking(false);
-      // Restore music volume
-      if (musicAudioRef.current && !musicAudioRef.current.paused) {
-        const fadeIn = setInterval(() => {
-          if (musicAudioRef.current && musicAudioRef.current.volume < 0.3) {
-            musicAudioRef.current.volume = Math.min(0.3, musicAudioRef.current.volume + 0.05);
-          } else {
-            clearInterval(fadeIn);
-          }
-        }, 100);
-      }
+      restoreMusic();
     };
 
-    utterance.onerror = () => setIsSpeaking(false);
+    utterance.onerror = () => {
+      setIsSpeaking(false);
+      restoreMusic();
+    };
 
     window.speechSynthesis.speak(utterance);
-  };
+  }, [isMuted, duckMusic, restoreMusic]);
 
-  const stopSpeaking = () => {
+  const stopSpeaking = useCallback(() => {
     window.speechSynthesis.cancel();
     setIsSpeaking(false);
-    
-    // Restore music volume
-    if (musicAudioRef.current && !musicAudioRef.current.paused) {
-      const fadeIn = setInterval(() => {
-        if (musicAudioRef.current && musicAudioRef.current.volume < 0.3) {
-          musicAudioRef.current.volume = Math.min(0.3, musicAudioRef.current.volume + 0.05);
-        } else {
-          clearInterval(fadeIn);
-        }
-      }, 100);
-    }
-  };
+    restoreMusic();
+  }, [restoreMusic]);
 
-  const toggleMute = () => {
+  const toggleMute = useCallback(() => {
     if (!audioContextRef.current) {
       initAudio();
       return;
@@ -435,28 +353,44 @@ export function useAudioEngine() {
     setIsMuted(newMutedState);
     
     if (masterGainRef.current) {
-      masterGainRef.current.gain.setTargetAtTime(newMutedState ? 0 : 0.3, audioContextRef.current.currentTime, 0.1);
+      masterGainRef.current.gain.setTargetAtTime(
+        newMutedState ? 0 : 0.3, 
+        audioContextRef.current.currentTime, 
+        0.1
+      );
     }
 
-    // Handle music mute state
-    if (musicAudioRef.current) {
-      musicAudioRef.current.muted = newMutedState;
-      if (!newMutedState && musicAudioRef.current.paused) {
-        musicAudioRef.current.play().catch(e => console.log("Resume music failed", e));
+    // Handle music mute/unmute
+    if (newMutedState) {
+      // Muting — pause music
+      if (musicAudioRef.current && !musicAudioRef.current.paused) {
+        musicAudioRef.current.pause();
+      }
+    } else {
+      // Unmuting — resume or start music
+      if (musicAudioRef.current && musicAudioRef.current.paused) {
+        musicAudioRef.current.play().catch(e => console.warn("[Audio] Resume music failed:", e));
+      } else if (!musicAudioRef.current) {
+        // No music element yet — start fresh
+        startMusic();
       }
     }
-  };
+  }, [isMuted, initAudio, startMusic]);
 
   // Cleanup on unmount
   useEffect(() => {
     return () => {
       if (musicAudioRef.current) {
         musicAudioRef.current.pause();
+        musicAudioRef.current.src = '';
         musicAudioRef.current = null;
       }
       if (sourceNodeRef.current) {
-        sourceNodeRef.current.disconnect();
+        try { sourceNodeRef.current.disconnect(); } catch(e) {}
         sourceNodeRef.current = null;
+      }
+      if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+        audioContextRef.current.close();
       }
     };
   }, []);
