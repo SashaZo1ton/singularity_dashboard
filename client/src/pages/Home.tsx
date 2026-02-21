@@ -4,7 +4,7 @@ import { ComputeChart } from "@/components/ComputeChart";
 import { FusionReactor } from "@/components/FusionReactor";
 import { QuantumProcessor } from "@/components/QuantumProcessor";
 import { NewsFeed } from "@/components/NewsFeed";
-import { ArcReactor } from "@/components/ArcReactor";
+import { AICore3D } from "@/components/AICore3D";
 import { SINGULARITY_DATA } from "@/lib/data";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
 import { Volume2, VolumeX, Cpu, Atom, Brain, Bot, Activity, Settings } from "lucide-react";
@@ -134,23 +134,17 @@ export default function Home() {
           </div>
         </div>
 
-        {/* CENTER COLUMN: Arc Reactor Core (Double Width) */}
-        <div className="lg:col-span-2 flex flex-col gap-2 sm:gap-3 lg:gap-4 h-auto lg:h-full relative order-1 lg:order-2">
+        {/* Center Column: The Core (Double Width) */}
+        <div className="lg:col-span-2 flex flex-col gap-3 sm:gap-4 lg:gap-6 h-auto lg:h-full relative order-1 lg:order-2">
           
-          {/* Arc Reactor + Countdown */}
-          <div className="flex-[2] relative min-h-[300px] sm:min-h-[350px] lg:min-h-0 overflow-hidden"
-            style={{
-              border: '1px solid rgba(0, 240, 255, 0.1)',
-              background: 'radial-gradient(ellipse at center, rgba(0, 180, 255, 0.03) 0%, rgba(3, 8, 16, 0.95) 70%)',
-            }}
-          >
-            {/* Arc Reactor Background */}
+          {/* 3D Core Visualization */}
+          <div className="flex-[2] relative min-h-[250px] sm:min-h-[300px] lg:min-h-0 rounded-lg border border-cyan-500/10 bg-transparent overflow-hidden">
             <div className="absolute inset-0 z-0">
-              <ArcReactor />
+              <AICore3D />
             </div>
             
             {/* Floating Countdown Overlay */}
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
               <div className="px-4 sm:px-8 py-4 pointer-events-auto flex flex-col items-center gap-2">
                 <CountdownTimer scenario={activeScenario} />
                 <ScenarioSwitcher 
@@ -161,14 +155,11 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Corner brackets */}
-            <div className="absolute top-0 left-0 w-4 h-4 sm:w-5 sm:h-5 border-t-2 border-l-2 border-cyan-500/50 z-20" style={{ filter: 'drop-shadow(0 0 3px rgba(0,240,255,0.3))' }} />
-            <div className="absolute top-0 right-0 w-4 h-4 sm:w-5 sm:h-5 border-t-2 border-r-2 border-cyan-500/30 z-20" />
-            <div className="absolute bottom-0 left-0 w-4 h-4 sm:w-5 sm:h-5 border-b-2 border-l-2 border-cyan-500/30 z-20" />
-            <div className="absolute bottom-0 right-0 w-4 h-4 sm:w-5 sm:h-5 border-b-2 border-r-2 border-cyan-500/50 z-20" style={{ filter: 'drop-shadow(0 0 3px rgba(0,240,255,0.3))' }} />
-            
-            {/* Scanlines */}
-            <div className="absolute inset-0 hud-scanlines pointer-events-none z-5" />
+            {/* Decorative Corners */}
+            <div className="absolute top-0 left-0 w-3 h-3 sm:w-4 sm:h-4 border-t-2 border-l-2 border-cyan-500"></div>
+            <div className="absolute top-0 right-0 w-3 h-3 sm:w-4 sm:h-4 border-t-2 border-r-2 border-cyan-500"></div>
+            <div className="absolute bottom-0 left-0 w-3 h-3 sm:w-4 sm:h-4 border-b-2 border-l-2 border-cyan-500"></div>
+            <div className="absolute bottom-0 right-0 w-3 h-3 sm:w-4 sm:h-4 border-b-2 border-r-2 border-cyan-500"></div>
           </div>
 
           {/* News Feed Terminal */}
