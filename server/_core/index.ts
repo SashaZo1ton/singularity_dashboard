@@ -7,6 +7,7 @@ import { registerOAuthRoutes } from "./oauth";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
+import { startAutoRefresh } from "../dailyUpdate";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -59,6 +60,10 @@ async function startServer() {
 
   server.listen(port, () => {
     console.log(`Server running on http://localhost:${port}/`);
+    
+    // Start auto-refresh for news every 60 minutes
+    startAutoRefresh(60);
+    console.log('[DailyUpdate] Auto-refresh started: news will be updated every 60 minutes');
   });
 }
 

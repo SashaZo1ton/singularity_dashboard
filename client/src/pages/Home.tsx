@@ -12,6 +12,7 @@ import { AudioVisualizer } from "@/components/AudioVisualizer";
 import { DetailModal } from "@/components/DetailModal";
 import { BreakthroughToast } from "@/components/BreakthroughToast";
 import { VoiceControl } from "@/components/VoiceControl";
+import { UpdateStatus } from "@/components/UpdateStatus";
 import { useEffect, useState, useMemo } from "react";
 import { getSingularityEstimate } from "@/lib/sriCalculator";
 
@@ -65,6 +66,12 @@ export default function Home() {
           
           {/* Divider */}
           <div className="w-px h-6 sm:h-8 bg-cyan-500/30"></div>
+          
+          {/* Update Status */}
+          <UpdateStatus />
+          
+          {/* Divider */}
+          <div className="w-px h-6 sm:h-8 bg-cyan-500/30 hidden sm:block"></div>
           
           {/* JARVIS Voice Control */}
           <VoiceControl />

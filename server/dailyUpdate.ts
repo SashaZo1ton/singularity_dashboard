@@ -1,0 +1,348 @@
+import { getDb } from "./db";
+import { newsArticles, breakthroughAlerts } from "../drizzle/schema";
+import { desc, sql, gte, and, eq } from "drizzle-orm";
+import { fetchAllNews, getNewsStats } from "./newsParser";
+import { scanForBreakthroughs, sendBreakthroughNotifications, getAlertStats } from "./breakthroughDetector";
+import { notifyOwner } from "./_core/notification";
+
+// ============================================================
+// DAILY UPDATE SYSTEM
+// ============================================================
+
+export interface DailyUpdateResult {
+  timestamp: string;
+  news: {
+    added: number;
+    updated: number;
+    errors: number;
+    totalInDb: number;
+  };
+  breakthroughs: {
+    scanned: number;
+    found: number;
+    notificationsSent: number;
+    notificationsFailed: number;
+  };
+  stats: {
+    byCategory: { category: string; count: number }[];
+    bySource: { source: string; count: number }[];
+    recentBreakthroughs: {
+      title: string;
+      severity: string;
+      score: number;
+      category: string;
+    }[];
+  };
+  reportSent: boolean;
+  duration: number; // ms
+}
+
+/**
+ * Run the full daily update pipeline:
+ * 1. Fetch fresh news from all RSS sources
+ * 2. Scan new articles for breakthroughs
+ * 3. Send notifications for high-priority breakthroughs
+ * 4. Generate and send daily report via notifyOwner
+ */
+export async function runDailyUpdate(sendReport: boolean = true): Promise<DailyUpdateResult> {
+  const startTime = Date.now();
+  const timestamp = new Date().toISOString();
+
+  console.log(`[DailyUpdate] Starting daily update at ${timestamp}`);
+
+  // Step 1: Fetch fresh news
+  console.log("[DailyUpdate] Step 1: Fetching news from RSS sources...");
+  let newsResult = { added: 0, updated: 0, errors: 0 };
+  try {
+    newsResult = await fetchAllNews();
+    console.log(`[DailyUpdate] News fetched: ${newsResult.added} new, ${newsResult.updated} updated, ${newsResult.errors} errors`);
+  } catch (error) {
+    console.error("[DailyUpdate] Error fetching news:", error);
+    newsResult.errors = 1;
+  }
+
+  // Step 2: Scan for breakthroughs
+  console.log("[DailyUpdate] Step 2: Scanning for breakthroughs...");
+  let breakthroughResult = { scanned: 0, breakthroughs: 0, alerts: [] as any[] };
+  try {
+    breakthroughResult = await scanForBreakthroughs();
+    console.log(`[DailyUpdate] Scanned ${breakthroughResult.scanned} articles, found ${breakthroughResult.breakthroughs} breakthroughs`);
+  } catch (error) {
+    console.error("[DailyUpdate] Error scanning breakthroughs:", error);
+  }
+
+  // Step 3: Send breakthrough notifications
+  console.log("[DailyUpdate] Step 3: Sending breakthrough notifications...");
+  let notificationResult = { sent: 0, failed: 0 };
+  try {
+    notificationResult = await sendBreakthroughNotifications();
+    console.log(`[DailyUpdate] Notifications: ${notificationResult.sent} sent, ${notificationResult.failed} failed`);
+  } catch (error) {
+    console.error("[DailyUpdate] Error sending notifications:", error);
+  }
+
+  // Step 4: Gather statistics
+  console.log("[DailyUpdate] Step 4: Gathering statistics...");
+  let newsStats = { total: 0, byCategory: [] as any[], bySource: [] as any[] };
+  let recentBreakthroughs: { title: string; severity: string; score: number; category: string }[] = [];
+  
+  try {
+    newsStats = await getNewsStats();
+  } catch (error) {
+    console.error("[DailyUpdate] Error getting news stats:", error);
+  }
+
+  try {
+    const db = await getDb();
+    if (db) {
+      // Get breakthroughs from last 24 hours
+      const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
+      const recent = await db
+        .select({
+          title: breakthroughAlerts.title,
+          severity: breakthroughAlerts.severity,
+          score: breakthroughAlerts.score,
+          category: breakthroughAlerts.category,
+        })
+        .from(breakthroughAlerts)
+        .where(gte(breakthroughAlerts.triggeredAt, cutoff))
+        .orderBy(desc(breakthroughAlerts.score))
+        .limit(10);
+      
+      recentBreakthroughs = recent;
+    }
+  } catch (error) {
+    console.error("[DailyUpdate] Error getting recent breakthroughs:", error);
+  }
+
+  // Step 5: Generate and send daily report
+  let reportSent = false;
+  if (sendReport) {
+    console.log("[DailyUpdate] Step 5: Generating daily report...");
+    try {
+      const report = generateDailyReport({
+        timestamp,
+        newsResult,
+        breakthroughResult: {
+          scanned: breakthroughResult.scanned,
+          found: breakthroughResult.breakthroughs,
+        },
+        notificationResult,
+        newsStats,
+        recentBreakthroughs,
+      });
+      
+      reportSent = await notifyOwner({
+        title: report.title,
+        content: report.content,
+      });
+      
+      console.log(`[DailyUpdate] Report ${reportSent ? "sent successfully" : "failed to send"}`);
+    } catch (error) {
+      console.error("[DailyUpdate] Error sending report:", error);
+    }
+  }
+
+  const duration = Date.now() - startTime;
+  console.log(`[DailyUpdate] Completed in ${duration}ms`);
+
+  return {
+    timestamp,
+    news: {
+      ...newsResult,
+      totalInDb: newsStats.total,
+    },
+    breakthroughs: {
+      scanned: breakthroughResult.scanned,
+      found: breakthroughResult.breakthroughs,
+      notificationsSent: notificationResult.sent,
+      notificationsFailed: notificationResult.failed,
+    },
+    stats: {
+      byCategory: newsStats.byCategory,
+      bySource: newsStats.bySource,
+      recentBreakthroughs,
+    },
+    reportSent,
+    duration,
+  };
+}
+
+// ============================================================
+// REPORT GENERATION
+// ============================================================
+
+interface ReportData {
+  timestamp: string;
+  newsResult: { added: number; updated: number; errors: number };
+  breakthroughResult: { scanned: number; found: number };
+  notificationResult: { sent: number; failed: number };
+  newsStats: { total: number; byCategory: any[]; bySource: any[] };
+  recentBreakthroughs: { title: string; severity: string; score: number; category: string }[];
+}
+
+function generateDailyReport(data: ReportData): { title: string; content: string } {
+  const date = new Date(data.timestamp);
+  const dateStr = date.toLocaleDateString("ru-RU", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+  const timeStr = date.toLocaleTimeString("ru-RU", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  // Severity emoji mapping
+  const severityEmoji: Record<string, string> = {
+    critical: "🚨",
+    high: "⚠️",
+    medium: "📢",
+    low: "ℹ️",
+  };
+
+  // Category emoji mapping
+  const categoryEmoji: Record<string, string> = {
+    ai: "🤖",
+    quantum: "⚛️",
+    robotics: "🦾",
+    fusion: "☢️",
+    compute: "💻",
+    general: "📰",
+  };
+
+  // Build category stats
+  const categoryLines = data.newsStats.byCategory
+    .map((c: any) => `  ${categoryEmoji[c.category] || "📄"} ${c.category}: ${c.count}`)
+    .join("\n");
+
+  // Build source stats
+  const sourceLines = data.newsStats.bySource
+    .sort((a: any, b: any) => b.count - a.count)
+    .slice(0, 5)
+    .map((s: any) => `  • ${s.source}: ${s.count}`)
+    .join("\n");
+
+  // Build breakthroughs section
+  let breakthroughSection = "";
+  if (data.recentBreakthroughs.length > 0) {
+    const breakthroughLines = data.recentBreakthroughs
+      .map(
+        (b) =>
+          `  ${severityEmoji[b.severity] || "📄"} [${b.severity.toUpperCase()}] ${categoryEmoji[b.category] || ""} ${b.title.substring(0, 100)}${b.title.length > 100 ? "..." : ""} (Score: ${b.score})`
+      )
+      .join("\n");
+    breakthroughSection = `\n🔬 **Прорывы за 24 часа (${data.recentBreakthroughs.length}):**\n${breakthroughLines}`;
+  } else {
+    breakthroughSection = "\n🔬 **Прорывы за 24 часа:** Не обнаружено";
+  }
+
+  const title = `📊 SINGULARITY INDEX — Ежедневный отчёт ${dateStr}`;
+
+  const content = `
+**Дата:** ${dateStr}, ${timeStr}
+
+📰 **Обновление новостей:**
+  • Новых статей: ${data.newsResult.added}
+  • Обновлено: ${data.newsResult.updated}
+  • Ошибок: ${data.newsResult.errors}
+  • Всего в базе: ${data.newsStats.total}
+
+📊 **По категориям:**
+${categoryLines || "  Нет данных"}
+
+📡 **Топ источников:**
+${sourceLines || "  Нет данных"}
+
+🔍 **Анализ прорывов:**
+  • Просканировано: ${data.breakthroughResult.scanned}
+  • Обнаружено: ${data.breakthroughResult.found}
+  • Уведомлений отправлено: ${data.notificationResult.sent}
+  • Ошибок отправки: ${data.notificationResult.failed}
+${breakthroughSection}
+
+---
+_Автоматический отчёт Singularity Dashboard_
+  `.trim();
+
+  return { title, content };
+}
+
+// ============================================================
+// SCHEDULED AUTO-REFRESH (runs inside server process)
+// ============================================================
+
+let autoRefreshInterval: ReturnType<typeof setInterval> | null = null;
+
+/**
+ * Start automatic news refresh every N minutes (server-side).
+ * This runs within the Express server process.
+ */
+export function startAutoRefresh(intervalMinutes: number = 60): void {
+  if (autoRefreshInterval) {
+    console.log("[DailyUpdate] Auto-refresh already running, restarting...");
+    stopAutoRefresh();
+  }
+
+  console.log(`[DailyUpdate] Starting auto-refresh every ${intervalMinutes} minutes`);
+
+  // Run immediately on start
+  runQuickRefresh().catch((err) =>
+    console.error("[DailyUpdate] Initial refresh error:", err)
+  );
+
+  // Then run on interval
+  autoRefreshInterval = setInterval(
+    () => {
+      runQuickRefresh().catch((err) =>
+        console.error("[DailyUpdate] Auto-refresh error:", err)
+      );
+    },
+    intervalMinutes * 60 * 1000
+  );
+}
+
+/**
+ * Stop automatic refresh
+ */
+export function stopAutoRefresh(): void {
+  if (autoRefreshInterval) {
+    clearInterval(autoRefreshInterval);
+    autoRefreshInterval = null;
+    console.log("[DailyUpdate] Auto-refresh stopped");
+  }
+}
+
+/**
+ * Quick refresh: fetch news + scan breakthroughs (no report)
+ */
+async function runQuickRefresh(): Promise<void> {
+  console.log("[DailyUpdate] Running quick refresh...");
+  try {
+    const newsResult = await fetchAllNews();
+    console.log(`[DailyUpdate] Quick refresh: ${newsResult.added} new articles`);
+
+    if (newsResult.added > 0) {
+      const breakthroughResult = await scanForBreakthroughs();
+      if (breakthroughResult.breakthroughs > 0) {
+        console.log(`[DailyUpdate] Found ${breakthroughResult.breakthroughs} new breakthroughs`);
+        await sendBreakthroughNotifications();
+      }
+    }
+  } catch (error) {
+    console.error("[DailyUpdate] Quick refresh error:", error);
+  }
+}
+
+/**
+ * Get the status of the auto-refresh system
+ */
+export function getAutoRefreshStatus(): {
+  isRunning: boolean;
+  lastRefresh: string | null;
+} {
+  return {
+    isRunning: autoRefreshInterval !== null,
+    lastRefresh: null, // Could track this with a variable if needed
+  };
+}

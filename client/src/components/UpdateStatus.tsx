@@ -1,0 +1,215 @@
+import { useState } from 'react';
+import { trpc } from "@/lib/trpc";
+import { useAudioEngine } from "@/hooks/useAudioEngine";
+import { RefreshCw, Play, Square, Clock, CheckCircle, AlertTriangle, Loader2 } from "lucide-react";
+
+interface UpdateResult {
+  success: boolean;
+  timestamp: string;
+  news: {
+    added: number;
+    updated: number;
+    errors: number;
+    totalInDb: number;
+  };
+  breakthroughs: {
+    scanned: number;
+    found: number;
+    notificationsSent: number;
+    notificationsFailed: number;
+  };
+  reportSent: boolean;
+  duration: number;
+}
+
+export function UpdateStatus() {
+  const [lastResult, setLastResult] = useState<UpdateResult | null>(null);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const { playClickSound, playHoverSound } = useAudioEngine();
+
+  // Get auto-refresh status
+  const { data: refreshStatus } = trpc.dailyUpdate.status.useQuery(undefined, {
+    refetchInterval: 30000, // Check every 30s
+  });
+
+  // Run full update mutation
+  const runUpdateMutation = trpc.dailyUpdate.runFull.useMutation({
+    onSuccess: (data) => {
+      setLastResult(data as UpdateResult);
+    },
+  });
+
+  // Start auto-refresh mutation
+  const startRefreshMutation = trpc.dailyUpdate.startAutoRefresh.useMutation();
+
+  // Stop auto-refresh mutation
+  const stopRefreshMutation = trpc.dailyUpdate.stopAutoRefresh.useMutation();
+
+  const handleRunUpdate = () => {
+    playClickSound();
+    runUpdateMutation.mutate({ sendReport: true });
+  };
+
+  const handleToggleAutoRefresh = () => {
+    playClickSound();
+    if (refreshStatus?.isRunning) {
+      stopRefreshMutation.mutate();
+    } else {
+      startRefreshMutation.mutate({ intervalMinutes: 60 });
+    }
+  };
+
+  const isRunning = runUpdateMutation.isPending;
+  const autoRefreshActive = refreshStatus?.isRunning ?? false;
+
+  return (
+    <div className="relative">
+      {/* Compact status indicator */}
+      <button
+        onClick={() => { playClickSound(); setIsExpanded(!isExpanded); }}
+        onMouseEnter={playHoverSound}
+        className="flex items-center gap-1.5 px-2 py-1 border border-cyan-500/30 rounded bg-cyan-950/30 hover:bg-cyan-950/50 transition-all text-[9px] sm:text-[10px] tracking-wider"
+        title="Статус обновления данных"
+      >
+        {isRunning ? (
+          <Loader2 size={10} className="animate-spin text-cyan-400" />
+        ) : autoRefreshActive ? (
+          <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+        ) : (
+          <div className="w-2 h-2 rounded-full bg-yellow-500/70" />
+        )}
+        <span className="text-cyan-400 hidden sm:inline">
+          {isRunning ? "UPDATING..." : autoRefreshActive ? "AUTO" : "MANUAL"}
+        </span>
+        <Clock size={10} className="text-cyan-500/50" />
+      </button>
+
+      {/* Expanded panel */}
+      {isExpanded && (
+        <div className="absolute top-full right-0 mt-1 w-72 sm:w-80 bg-[#0a1628] border border-cyan-500/30 rounded-lg shadow-[0_0_30px_rgba(6,182,212,0.15)] z-50 overflow-hidden">
+          {/* Header */}
+          <div className="px-3 py-2 border-b border-cyan-500/20 bg-cyan-950/30">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] sm:text-xs text-cyan-400 tracking-widest font-bold">DATA UPDATE CONTROL</span>
+              <button
+                onClick={() => setIsExpanded(false)}
+                className="text-cyan-500/50 hover:text-cyan-300 text-xs"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+
+          {/* Controls */}
+          <div className="p-3 space-y-3">
+            {/* Auto-refresh toggle */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                {autoRefreshActive ? (
+                  <Play size={12} className="text-green-400" />
+                ) : (
+                  <Square size={12} className="text-yellow-500/70" />
+                )}
+                <div>
+                  <div className="text-[10px] sm:text-xs text-cyan-300">Авто-обновление</div>
+                  <div className="text-[8px] sm:text-[9px] text-cyan-500/50">
+                    {autoRefreshActive ? "Каждые 60 мин" : "Выключено"}
+                  </div>
+                </div>
+              </div>
+              <button
+                onClick={handleToggleAutoRefresh}
+                onMouseEnter={playHoverSound}
+                disabled={startRefreshMutation.isPending || stopRefreshMutation.isPending}
+                className={`px-2 py-1 text-[9px] sm:text-[10px] border rounded transition-all ${
+                  autoRefreshActive
+                    ? "border-red-500/50 text-red-400 hover:bg-red-500/10"
+                    : "border-green-500/50 text-green-400 hover:bg-green-500/10"
+                } disabled:opacity-50`}
+              >
+                {autoRefreshActive ? "СТОП" : "СТАРТ"}
+              </button>
+            </div>
+
+            {/* Manual update button */}
+            <button
+              onClick={handleRunUpdate}
+              onMouseEnter={playHoverSound}
+              disabled={isRunning}
+              className="w-full flex items-center justify-center gap-2 px-3 py-2 border border-cyan-500/40 rounded bg-cyan-950/40 hover:bg-cyan-500/10 transition-all disabled:opacity-50 text-[10px] sm:text-xs text-cyan-300"
+            >
+              {isRunning ? (
+                <>
+                  <Loader2 size={14} className="animate-spin" />
+                  <span>Обновление данных...</span>
+                </>
+              ) : (
+                <>
+                  <RefreshCw size={14} />
+                  <span>Обновить сейчас + отправить отчёт</span>
+                </>
+              )}
+            </button>
+
+            {/* Last result */}
+            {lastResult && (
+              <div className="border border-cyan-500/20 rounded p-2 space-y-1.5">
+                <div className="flex items-center gap-1.5 text-[10px] sm:text-xs">
+                  {lastResult.success ? (
+                    <CheckCircle size={12} className="text-green-400" />
+                  ) : (
+                    <AlertTriangle size={12} className="text-red-400" />
+                  )}
+                  <span className="text-cyan-300">
+                    Последнее обновление
+                  </span>
+                  <span className="text-cyan-500/50 ml-auto">
+                    {new Date(lastResult.timestamp).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-1.5 text-[8px] sm:text-[9px]">
+                  <div className="bg-cyan-900/20 p-1.5 rounded">
+                    <div className="text-cyan-500/60">Новых статей</div>
+                    <div className="text-cyan-300 font-mono">{lastResult.news.added}</div>
+                  </div>
+                  <div className="bg-cyan-900/20 p-1.5 rounded">
+                    <div className="text-cyan-500/60">Всего в базе</div>
+                    <div className="text-cyan-300 font-mono">{lastResult.news.totalInDb}</div>
+                  </div>
+                  <div className="bg-cyan-900/20 p-1.5 rounded">
+                    <div className="text-cyan-500/60">Прорывов</div>
+                    <div className="text-cyan-300 font-mono">{lastResult.breakthroughs.found}</div>
+                  </div>
+                  <div className="bg-cyan-900/20 p-1.5 rounded">
+                    <div className="text-cyan-500/60">Отчёт</div>
+                    <div className={`font-mono ${lastResult.reportSent ? "text-green-400" : "text-red-400"}`}>
+                      {lastResult.reportSent ? "Отправлен" : "Ошибка"}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="text-[7px] sm:text-[8px] text-cyan-500/40 text-right">
+                  Время: {(lastResult.duration / 1000).toFixed(1)}с
+                </div>
+              </div>
+            )}
+
+            {/* Error display */}
+            {runUpdateMutation.isError && (
+              <div className="border border-red-500/30 rounded p-2 text-[9px] sm:text-[10px] text-red-400">
+                <AlertTriangle size={12} className="inline mr-1" />
+                {runUpdateMutation.error?.message || "Ошибка обновления"}
+              </div>
+            )}
+          </div>
+
+          {/* Footer */}
+          <div className="px-3 py-1.5 border-t border-cyan-500/20 text-[7px] sm:text-[8px] text-cyan-500/30">
+            RSS: Nature, Science, arXiv, MIT, IEEE, Wired, Ars, Verge, TechCrunch
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

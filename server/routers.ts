@@ -21,6 +21,7 @@ import {
   getBreakthroughKeywords,
   calculateBreakthroughScore,
 } from "./breakthroughDetector";
+import { runDailyUpdate, startAutoRefresh, stopAutoRefresh, getAutoRefreshStatus } from "./dailyUpdate";
 
 // JARVIS System Prompt for Singularity Dashboard
 const JARVIS_SYSTEM_PROMPT = `You are JARVIS, an advanced AI assistant integrated into the Singularity Index Dashboard - a command center monitoring humanity's progress toward technological singularity.
@@ -262,6 +263,68 @@ export const appRouter = router({
         }
       }),
   }),
+  // Daily Update & Auto-Refresh Router
+  dailyUpdate: router({
+    // Run full daily update with report
+    runFull: publicProcedure
+      .input(z.object({
+        sendReport: z.boolean().default(true),
+      }))
+      .mutation(async ({ input }) => {
+        try {
+          const result = await runDailyUpdate(input.sendReport);
+          return {
+            success: true,
+            ...result,
+          };
+        } catch (error) {
+          throw new TRPCError({
+            code: 'INTERNAL_SERVER_ERROR',
+            message: error instanceof Error ? error.message : 'Daily update failed',
+          });
+        }
+      }),
+
+    // Start auto-refresh
+    startAutoRefresh: publicProcedure
+      .input(z.object({
+        intervalMinutes: z.number().min(5).max(1440).default(60),
+      }))
+      .mutation(({ input }) => {
+        try {
+          startAutoRefresh(input.intervalMinutes);
+          return {
+            success: true,
+            intervalMinutes: input.intervalMinutes,
+            message: `Auto-refresh started: every ${input.intervalMinutes} minutes`,
+          };
+        } catch (error) {
+          throw new TRPCError({
+            code: 'INTERNAL_SERVER_ERROR',
+            message: error instanceof Error ? error.message : 'Failed to start auto-refresh',
+          });
+        }
+      }),
+
+    // Stop auto-refresh
+    stopAutoRefresh: publicProcedure.mutation(() => {
+      try {
+        stopAutoRefresh();
+        return { success: true, message: 'Auto-refresh stopped' };
+      } catch (error) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: error instanceof Error ? error.message : 'Failed to stop auto-refresh',
+        });
+      }
+    }),
+
+    // Get auto-refresh status
+    status: publicProcedure.query(() => {
+      return getAutoRefreshStatus();
+    }),
+  }),
+
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
     logout: publicProcedure.mutation(({ ctx }) => {
