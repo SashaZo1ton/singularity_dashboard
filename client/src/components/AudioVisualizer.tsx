@@ -25,23 +25,38 @@ export function AudioVisualizer() {
       
       ctx.clearRect(0, 0, width, height);
 
-      // Draw frequency bars
+      // Draw frequency bars with glow effect
       const barWidth = (width / dataArray.length) * 2.5;
       let x = 0;
 
       for (let i = 0; i < dataArray.length; i++) {
         const barHeight = (dataArray[i] / 255) * height;
 
-        // Create gradient
+        // Glow layer
+        ctx.shadowBlur = 6;
+        ctx.shadowColor = 'rgba(0, 240, 255, 0.5)';
+
         const gradient = ctx.createLinearGradient(0, height, 0, height - barHeight);
-        gradient.addColorStop(0, 'rgba(6, 182, 212, 0.2)'); // Cyan-500 low opacity
-        gradient.addColorStop(1, 'rgba(34, 211, 238, 0.8)'); // Cyan-400 high opacity
+        gradient.addColorStop(0, 'rgba(0, 240, 255, 0.1)');
+        gradient.addColorStop(0.5, 'rgba(0, 240, 255, 0.4)');
+        gradient.addColorStop(1, 'rgba(0, 240, 255, 0.9)');
 
         ctx.fillStyle = gradient;
         ctx.fillRect(x, height - barHeight, barWidth, barHeight);
 
+        // Reset shadow
+        ctx.shadowBlur = 0;
+
         x += barWidth + 1;
       }
+
+      // Draw center line
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.15)';
+      ctx.lineWidth = 0.5;
+      ctx.beginPath();
+      ctx.moveTo(0, height / 2);
+      ctx.lineTo(width, height / 2);
+      ctx.stroke();
 
       animationRef.current = requestAnimationFrame(render);
     };
@@ -61,7 +76,7 @@ export function AudioVisualizer() {
         ref={canvasRef} 
         width={200} 
         height={40} 
-        className="w-full h-full opacity-80"
+        className="w-full h-full opacity-90"
       />
     </div>
   );

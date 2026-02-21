@@ -28,27 +28,41 @@ export default function Home() {
   }, [isInitialized]);
 
   return (
-    <div className="min-h-[100dvh] lg:h-[100dvh] w-screen flex flex-col bg-[#050A14] text-cyan-500 font-sans selection:bg-cyan-500/30 overflow-x-hidden" onClick={!isInitialized ? initAudio : undefined}>
+    <div className="min-h-[100dvh] lg:h-[100dvh] w-screen flex flex-col bg-[#030810] text-cyan-500 selection:bg-cyan-500/30 overflow-x-hidden" onClick={!isInitialized ? initAudio : undefined}>
       
-      {/* Global Background Effects */}
-      <div className="fixed inset-0 bg-[linear-gradient(rgba(0,240,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(0,240,255,0.02)_1px,transparent_1px)] bg-[size:50px_50px] pointer-events-none"></div>
-      <div className="fixed inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,#050A14_100%)] pointer-events-none"></div>
+      {/* === GLOBAL BACKGROUND LAYERS === */}
+      {/* Grid */}
+      <div className="fixed inset-0 hud-grid pointer-events-none z-0" />
+      {/* Radial vignette */}
+      <div className="fixed inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,rgba(3,8,16,0.4)_50%,rgba(3,8,16,0.95)_100%)] pointer-events-none z-0" />
+      {/* Scanlines */}
+      <div className="fixed inset-0 hud-scanlines z-0" />
+      {/* Ambient glow spots */}
+      <div className="fixed top-1/4 left-1/4 w-96 h-96 bg-cyan-500/3 rounded-full blur-3xl pointer-events-none z-0" />
+      <div className="fixed bottom-1/4 right-1/4 w-64 h-64 bg-blue-500/3 rounded-full blur-3xl pointer-events-none z-0" />
 
-      {/* Header - Compact on mobile */}
-      <header className="flex-none border-b border-cyan-500/20 bg-[#050A14]/90 backdrop-blur-sm flex items-center justify-between px-3 sm:px-4 lg:px-6 py-2 relative z-20">
+      {/* === HEADER === */}
+      <header className="flex-none border-b border-cyan-500/15 bg-[#030810]/90 backdrop-blur-md flex items-center justify-between px-3 sm:px-4 lg:px-6 py-2 relative z-20"
+        style={{ boxShadow: '0 1px 20px rgba(0, 240, 255, 0.03)' }}
+      >
         {/* Logo */}
         <div className="flex items-center gap-2 sm:gap-3">
-          <div className="w-7 h-7 sm:w-8 sm:h-8 border border-cyan-500 rounded-full flex items-center justify-center animate-[spin_10s_linear_infinite]">
-            <div className="w-4 h-4 sm:w-5 sm:h-5 border border-cyan-400 rounded-full animate-[spin_3s_linear_infinite_reverse]"></div>
+          <div className="w-7 h-7 sm:w-8 sm:h-8 border border-cyan-500/40 rounded-full flex items-center justify-center animate-[spin_10s_linear_infinite] relative"
+            style={{ filter: 'drop-shadow(0 0 4px rgba(0, 240, 255, 0.3))' }}
+          >
+            <div className="w-4 h-4 sm:w-5 sm:h-5 border border-cyan-400/50 rounded-full animate-[spin_3s_linear_infinite_reverse]" />
+            <div className="absolute inset-0 rounded-full bg-cyan-500/5 blur-sm" />
           </div>
-          <h1 className="text-sm sm:text-lg lg:text-xl font-bold text-white tracking-[0.15em] sm:tracking-[0.2em] hud-text-glow font-display">
+          <h1 className="text-sm sm:text-lg lg:text-xl font-bold text-white tracking-[0.15em] sm:tracking-[0.2em] hud-text-glow" style={{ fontFamily: 'Orbitron, sans-serif' }}>
             SINGULARITY <span className="text-cyan-400">INDEX</span>
           </h1>
         </div>
         
-        {/* Center - Desktop only */}
+        {/* Center — Desktop only */}
         <div className="hidden lg:flex flex-col items-center justify-center gap-1">
-          <div className="px-4 py-1 border border-cyan-500/30 rounded-full bg-cyan-950/30 text-[10px] tracking-[0.3em] text-cyan-300">
+          <div className="px-4 py-1 border border-cyan-500/20 rounded-full text-[9px] tracking-[0.3em] text-cyan-400/50"
+            style={{ fontFamily: 'Space Grotesk, sans-serif', background: 'rgba(0, 240, 255, 0.03)' }}
+          >
             Zo1ton incorporation 2025
           </div>
           <div className="w-32 h-4">
@@ -60,47 +74,45 @@ export default function Home() {
         <div className="flex items-center gap-2 sm:gap-3">
           {/* SRI Index */}
           <div className="text-right">
-            <div className="text-lg sm:text-xl lg:text-2xl font-bold text-white leading-none">{estimate.sri}%</div>
-            <div className="text-[7px] sm:text-[8px] text-cyan-500/70 tracking-widest">SRI INDEX</div>
+            <div className="text-lg sm:text-xl lg:text-2xl font-bold text-white leading-none hud-text-glow" style={{ fontFamily: 'Orbitron, sans-serif' }}>{estimate.sri}%</div>
+            <div className="text-[6px] sm:text-[7px] text-cyan-500/50 tracking-[0.3em]" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>SRI INDEX</div>
           </div>
           
-          {/* Divider */}
-          <div className="w-px h-6 sm:h-8 bg-cyan-500/30"></div>
+          <div className="w-px h-6 sm:h-8 bg-cyan-500/20" />
           
-          {/* Update Status */}
           <UpdateStatus />
           
-          {/* Divider */}
-          <div className="w-px h-6 sm:h-8 bg-cyan-500/30 hidden sm:block"></div>
+          <div className="w-px h-6 sm:h-8 bg-cyan-500/20 hidden sm:block" />
           
-          {/* JARVIS Voice Control */}
           <VoiceControl />
           
-          {/* Sound Toggle */}
           <button 
             onClick={(e) => { e.stopPropagation(); toggleMute(); playClickSound(); }}
-            className="w-8 h-8 sm:w-9 sm:h-9 lg:w-10 lg:h-10 flex items-center justify-center hover:bg-cyan-500/10 rounded-full transition-colors border border-cyan-500/30"
+            className="w-8 h-8 sm:w-9 sm:h-9 lg:w-10 lg:h-10 flex items-center justify-center hover:bg-cyan-500/10 rounded-full transition-colors border border-cyan-500/20 hover:border-cyan-400/40"
             title={isMuted ? 'Включить звук' : 'Выключить звук'}
           >
-            {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+            {isMuted ? <VolumeX size={15} className="text-cyan-500/60" /> : <Volume2 size={15} className="text-cyan-400/80" />}
           </button>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1 min-h-0 p-3 sm:p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 relative z-10 overflow-y-auto lg:overflow-hidden">
+      {/* === MAIN CONTENT === */}
+      <main className="flex-1 min-h-0 p-2.5 sm:p-4 lg:p-5 grid grid-cols-1 lg:grid-cols-4 gap-2.5 sm:gap-3.5 lg:gap-5 relative z-10 overflow-y-auto lg:overflow-hidden">
         
-        {/* Left Column: Intelligence & Compute */}
-        <div className="flex flex-col gap-3 sm:gap-4 lg:gap-6 h-auto lg:h-full order-2 lg:order-1">
+        {/* LEFT COLUMN: Intelligence & Compute */}
+        <div className="flex flex-col gap-2.5 sm:gap-3.5 lg:gap-5 h-auto lg:h-full order-2 lg:order-1">
           {/* AI Panel */}
           <div 
             onClick={() => { setModalType('ai'); playModalOpenSound(); }}
-            className="flex-1 min-h-[200px] sm:min-h-[220px] lg:min-h-[250px] hud-panel p-3 sm:p-4 flex flex-col hover:border-cyan-400/80 transition-all duration-300 lg:hover:scale-[1.02] hover:shadow-[0_0_30px_rgba(34,211,238,0.1)] group bg-[#050A14]/50 backdrop-blur-sm cursor-pointer relative transform"
+            className="flex-1 min-h-[200px] sm:min-h-[220px] lg:min-h-[250px] hud-panel p-3 sm:p-4 flex flex-col hover:border-cyan-400/40 transition-all duration-500 lg:hover:scale-[1.015] group cursor-pointer relative"
           >
-            <div className="absolute top-2 right-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity text-cyan-400 text-[9px] sm:text-[10px] font-mono border border-cyan-500/30 px-2 py-0.5 sm:py-1 rounded bg-black/60 z-20">CLICK FOR DETAILS</div>
-            <div className="flex items-center gap-2 mb-2 text-cyan-400 border-b border-cyan-500/20 pb-2">
-              <Brain size={14} className="sm:w-4 sm:h-4" />
-              <span className="text-[10px] sm:text-xs tracking-widest font-bold">ARTIFICIAL INTELLIGENCE</span>
+            <div className="hud-panel-corners absolute inset-0 pointer-events-none" />
+            <div className="absolute top-2 right-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all duration-300 text-cyan-400/70 text-[8px] sm:text-[9px] border border-cyan-500/20 px-2 py-0.5 z-20"
+              style={{ fontFamily: 'Space Grotesk, sans-serif', background: 'rgba(3, 8, 16, 0.8)' }}
+            >CLICK FOR DETAILS</div>
+            <div className="flex items-center gap-2 mb-2 text-cyan-400/70 border-b border-cyan-500/15 pb-2">
+              <Brain size={13} className="sm:w-4 sm:h-4" />
+              <span className="text-[9px] sm:text-[10px] tracking-[0.2em] font-bold" style={{ fontFamily: 'Orbitron, sans-serif' }}>ARTIFICIAL INTELLIGENCE</span>
             </div>
             <div className="flex-1 relative">
               <AIRadarChart />
@@ -110,58 +122,72 @@ export default function Home() {
           {/* Compute Panel */}
           <div 
             onClick={() => { setModalType('compute'); playModalOpenSound(); }}
-            className="flex-1 min-h-[220px] sm:min-h-[250px] lg:min-h-[280px] hud-panel p-3 sm:p-4 flex flex-col hover:border-cyan-400/80 transition-all duration-300 lg:hover:scale-[1.02] hover:shadow-[0_0_30px_rgba(34,211,238,0.1)] group bg-[#050A14]/50 backdrop-blur-sm cursor-pointer relative transform"
+            className="flex-1 min-h-[220px] sm:min-h-[250px] lg:min-h-[280px] hud-panel p-3 sm:p-4 flex flex-col hover:border-cyan-400/40 transition-all duration-500 lg:hover:scale-[1.015] group cursor-pointer relative"
           >
-            <div className="absolute top-2 right-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity text-cyan-400 text-[9px] sm:text-[10px] font-mono border border-cyan-500/30 px-2 py-0.5 sm:py-1 rounded bg-black/60 z-20">CLICK FOR DETAILS</div>
-            <div className="flex items-center gap-2 mb-3 text-cyan-400 border-b border-cyan-500/20 pb-2">
-              <Cpu size={14} className="sm:w-4 sm:h-4" />
-              <span className="text-[10px] sm:text-xs tracking-widest font-bold">COMPUTE & QUANTUM</span>
+            <div className="hud-panel-corners absolute inset-0 pointer-events-none" />
+            <div className="absolute top-2 right-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all duration-300 text-cyan-400/70 text-[8px] sm:text-[9px] border border-cyan-500/20 px-2 py-0.5 z-20"
+              style={{ fontFamily: 'Space Grotesk, sans-serif', background: 'rgba(3, 8, 16, 0.8)' }}
+            >CLICK FOR DETAILS</div>
+            <div className="flex items-center gap-2 mb-3 text-cyan-400/70 border-b border-cyan-500/15 pb-2">
+              <Cpu size={13} className="sm:w-4 sm:h-4" />
+              <span className="text-[9px] sm:text-[10px] tracking-[0.2em] font-bold" style={{ fontFamily: 'Orbitron, sans-serif' }}>COMPUTE & QUANTUM</span>
             </div>
             <div className="flex flex-col gap-3">
               <div className="relative">
                 <ComputeChart />
               </div>
-              <div className="relative border-t border-cyan-500/20 pt-3">
+              <div className="relative border-t border-cyan-500/15 pt-3">
                 <QuantumProcessor />
               </div>
             </div>
           </div>
         </div>
 
-        {/* Center Column: The Core (Double Width) */}
-        <div className="lg:col-span-2 flex flex-col gap-3 sm:gap-4 lg:gap-6 h-auto lg:h-full relative order-1 lg:order-2">
+        {/* CENTER COLUMN: The Core (Double Width) */}
+        <div className="lg:col-span-2 flex flex-col gap-2.5 sm:gap-3.5 lg:gap-5 h-auto lg:h-full relative order-1 lg:order-2">
           
           {/* 3D Core Visualization */}
-          <div className="flex-[2] relative min-h-[250px] sm:min-h-[300px] lg:min-h-0 rounded-lg border border-cyan-500/10 bg-transparent overflow-hidden">
+          <div className="flex-[2] relative min-h-[250px] sm:min-h-[300px] lg:min-h-0 overflow-hidden"
+            style={{
+              border: '1px solid rgba(0, 240, 255, 0.1)',
+              background: 'radial-gradient(ellipse at center, rgba(0, 240, 255, 0.02) 0%, transparent 70%)',
+            }}
+          >
             <div className="absolute inset-0 z-0">
               <AICore3D />
             </div>
             
             {/* Floating Countdown Overlay */}
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <div className="px-4 sm:px-8 py-4">
+              <div className="px-4 sm:px-8 py-4 pointer-events-auto">
                 <CountdownTimer />
               </div>
             </div>
 
-            {/* Decorative Corners */}
-            <div className="absolute top-0 left-0 w-3 h-3 sm:w-4 sm:h-4 border-t-2 border-l-2 border-cyan-500"></div>
-            <div className="absolute top-0 right-0 w-3 h-3 sm:w-4 sm:h-4 border-t-2 border-r-2 border-cyan-500"></div>
-            <div className="absolute bottom-0 left-0 w-3 h-3 sm:w-4 sm:h-4 border-b-2 border-l-2 border-cyan-500"></div>
-            <div className="absolute bottom-0 right-0 w-3 h-3 sm:w-4 sm:h-4 border-b-2 border-r-2 border-cyan-500"></div>
+            {/* Corner brackets */}
+            <div className="absolute top-0 left-0 w-4 h-4 sm:w-5 sm:h-5 border-t-2 border-l-2 border-cyan-500/50" style={{ filter: 'drop-shadow(0 0 3px rgba(0,240,255,0.3))' }} />
+            <div className="absolute top-0 right-0 w-4 h-4 sm:w-5 sm:h-5 border-t-2 border-r-2 border-cyan-500/30" />
+            <div className="absolute bottom-0 left-0 w-4 h-4 sm:w-5 sm:h-5 border-b-2 border-l-2 border-cyan-500/30" />
+            <div className="absolute bottom-0 right-0 w-4 h-4 sm:w-5 sm:h-5 border-b-2 border-r-2 border-cyan-500/50" style={{ filter: 'drop-shadow(0 0 3px rgba(0,240,255,0.3))' }} />
+            
+            {/* Scanlines */}
+            <div className="absolute inset-0 hud-scanlines pointer-events-none" />
           </div>
 
           {/* News Feed Terminal */}
-          <div className="flex-1 min-h-[250px] sm:min-h-[280px] lg:min-h-[200px] hud-panel overflow-hidden flex flex-col bg-[#050A14]/80 backdrop-blur-sm">
-            <div className="px-3 sm:px-4 py-2 border-b border-cyan-500/20 flex items-center justify-between bg-cyan-950/20">
-              <div className="flex items-center gap-2 text-cyan-400">
-                <Activity size={14} />
-                <span className="text-[9px] sm:text-[10px] tracking-widest font-bold">GLOBAL INTELLIGENCE FEED</span>
+          <div className="flex-1 min-h-[250px] sm:min-h-[280px] lg:min-h-[200px] hud-panel overflow-hidden flex flex-col relative">
+            <div className="hud-panel-corners absolute inset-0 pointer-events-none" />
+            <div className="px-3 sm:px-4 py-2 border-b border-cyan-500/15 flex items-center justify-between"
+              style={{ background: 'linear-gradient(180deg, rgba(0, 240, 255, 0.03), transparent)' }}
+            >
+              <div className="flex items-center gap-2 text-cyan-400/70">
+                <Activity size={13} />
+                <span className="text-[8px] sm:text-[9px] tracking-[0.2em] font-bold" style={{ fontFamily: 'Orbitron, sans-serif' }}>GLOBAL INTELLIGENCE FEED</span>
               </div>
-              <div className="flex gap-1">
-                <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></div>
-                <div className="w-2 h-2 rounded-full bg-yellow-500 animate-pulse delay-75"></div>
-                <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse delay-150"></div>
+              <div className="flex gap-1.5">
+                <div className="w-1.5 h-1.5 rounded-full bg-red-500/80 animate-pulse" />
+                <div className="w-1.5 h-1.5 rounded-full bg-yellow-500/80 animate-pulse" style={{ animationDelay: '0.1s' }} />
+                <div className="w-1.5 h-1.5 rounded-full bg-green-500/80 animate-pulse" style={{ animationDelay: '0.2s' }} />
               </div>
             </div>
             <div className="flex-1 relative overflow-hidden">
@@ -170,48 +196,51 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Right Column: Robotics & Fusion */}
-        <div className="flex flex-col gap-3 sm:gap-4 lg:gap-6 h-auto lg:h-full order-3 lg:order-3">
+        {/* RIGHT COLUMN: Robotics & Fusion */}
+        <div className="flex flex-col gap-2.5 sm:gap-3.5 lg:gap-5 h-auto lg:h-full order-3 lg:order-3">
           {/* Robotics Panel */}
           <div 
             onClick={() => { setModalType('robotics'); playModalOpenSound(); }}
-            className="flex-1 min-h-[200px] sm:min-h-[220px] lg:min-h-[250px] hud-panel p-3 sm:p-4 flex flex-col hover:border-cyan-400/80 transition-all duration-300 lg:hover:scale-[1.02] hover:shadow-[0_0_30px_rgba(34,211,238,0.1)] group bg-[#050A14]/50 backdrop-blur-sm cursor-pointer relative transform"
+            className="flex-1 min-h-[200px] sm:min-h-[220px] lg:min-h-[250px] hud-panel p-3 sm:p-4 flex flex-col hover:border-cyan-400/40 transition-all duration-500 lg:hover:scale-[1.015] group cursor-pointer relative"
           >
-            <div className="absolute top-2 right-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity text-cyan-400 text-[9px] sm:text-[10px] font-mono border border-cyan-500/30 px-2 py-0.5 sm:py-1 rounded bg-black/60 z-20">CLICK FOR DETAILS</div>
-            <div className="flex items-center gap-2 mb-2 text-cyan-400 border-b border-cyan-500/20 pb-2">
-              <Bot size={14} className="sm:w-4 sm:h-4" />
-              <span className="text-[10px] sm:text-xs tracking-widest font-bold">ROBOTICS & AUTOMATION</span>
+            <div className="hud-panel-corners absolute inset-0 pointer-events-none" />
+            <div className="absolute top-2 right-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all duration-300 text-cyan-400/70 text-[8px] sm:text-[9px] border border-cyan-500/20 px-2 py-0.5 z-20"
+              style={{ fontFamily: 'Space Grotesk, sans-serif', background: 'rgba(3, 8, 16, 0.8)' }}
+            >CLICK FOR DETAILS</div>
+            <div className="flex items-center gap-2 mb-2 text-cyan-400/70 border-b border-cyan-500/15 pb-2">
+              <Bot size={13} className="sm:w-4 sm:h-4" />
+              <span className="text-[9px] sm:text-[10px] tracking-[0.2em] font-bold" style={{ fontFamily: 'Orbitron, sans-serif' }}>ROBOTICS & AUTOMATION</span>
             </div>
             <div className="flex-1 flex flex-col justify-between">
               <div className="flex justify-between items-end">
-                <div className="text-3xl sm:text-4xl font-bold text-white tracking-tighter">{SINGULARITY_DATA.robotics.humanoidsProduced.toLocaleString()}</div>
-                <div className="text-[8px] sm:text-[9px] text-cyan-500/50 mb-1 tracking-widest">UNITS ACTIVE</div>
+                <div className="text-3xl sm:text-4xl font-bold text-white tracking-tighter hud-text-glow-subtle" style={{ fontFamily: 'Orbitron, sans-serif' }}>{SINGULARITY_DATA.robotics.humanoidsProduced.toLocaleString()}</div>
+                <div className="text-[7px] sm:text-[8px] text-cyan-500/40 mb-1 tracking-[0.2em]" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>UNITS ACTIVE</div>
               </div>
               
               <div className="space-y-3 sm:space-y-4 my-auto">
                 <div className="space-y-1">
-                  <div className="flex justify-between text-[8px] sm:text-[9px] text-cyan-400">
-                    <span>GLOBAL DEPLOYMENT</span>
-                    <span>72%</span>
+                  <div className="flex justify-between text-[7px] sm:text-[8px] text-cyan-400/60" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+                    <span className="tracking-wider">GLOBAL DEPLOYMENT</span>
+                    <span style={{ fontFamily: 'Share Tech Mono, monospace' }}>72%</span>
                   </div>
-                  <div className="w-full bg-cyan-900/30 h-1.5 rounded-full overflow-hidden">
-                    <div className="bg-cyan-400 h-full w-[72%] animate-[pulse_3s_infinite]"></div>
+                  <div className="w-full hud-progress h-1.5 rounded-full">
+                    <div className="hud-progress-bar h-full w-[72%] rounded-full" />
                   </div>
                 </div>
                 
                 <div className="grid grid-cols-2 gap-2">
-                  <div className="bg-cyan-900/20 p-2 rounded border border-cyan-500/10">
-                    <div className="text-[7px] sm:text-[8px] text-cyan-500/70">UNIT COST</div>
-                    <div className="text-xs sm:text-sm text-white font-mono">${SINGULARITY_DATA.robotics.costPerUnit.toLocaleString()}</div>
+                  <div className="hud-metric">
+                    <div className="text-[6px] sm:text-[7px] text-cyan-500/45 tracking-widest" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>UNIT COST</div>
+                    <div className="text-xs sm:text-sm text-white font-bold" style={{ fontFamily: 'Share Tech Mono, monospace' }}>${SINGULARITY_DATA.robotics.costPerUnit.toLocaleString()}</div>
                   </div>
-                  <div className="bg-cyan-900/20 p-2 rounded border border-cyan-500/10">
-                    <div className="text-[7px] sm:text-[8px] text-cyan-500/70">AUTONOMY</div>
-                    <div className="text-xs sm:text-sm text-white font-mono">LEVEL {SINGULARITY_DATA.robotics.autonomyLevel}</div>
+                  <div className="hud-metric">
+                    <div className="text-[6px] sm:text-[7px] text-cyan-500/45 tracking-widest" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>AUTONOMY</div>
+                    <div className="text-xs sm:text-sm text-white font-bold" style={{ fontFamily: 'Share Tech Mono, monospace' }}>LEVEL {SINGULARITY_DATA.robotics.autonomyLevel}</div>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-2 text-[8px] sm:text-[9px] text-cyan-500/40 font-mono border-t border-cyan-500/10 pt-2 leading-relaxed">
+              <div className="mt-2 text-[7px] sm:text-[8px] text-cyan-500/30 border-t border-cyan-500/10 pt-2 leading-relaxed" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
                 {">"} SYSTEMS: {SINGULARITY_DATA.robotics.keyPlayers.join(" / ")}
               </div>
             </div>
@@ -220,12 +249,15 @@ export default function Home() {
           {/* Fusion Panel */}
           <div 
             onClick={() => { setModalType('fusion'); playModalOpenSound(); }}
-            className="flex-1 min-h-[200px] sm:min-h-[220px] lg:min-h-[250px] hud-panel p-3 sm:p-4 flex flex-col hover:border-cyan-400/80 transition-all duration-300 lg:hover:scale-[1.02] hover:shadow-[0_0_30px_rgba(34,211,238,0.1)] group bg-[#050A14]/50 backdrop-blur-sm cursor-pointer relative transform"
+            className="flex-1 min-h-[200px] sm:min-h-[220px] lg:min-h-[250px] hud-panel p-3 sm:p-4 flex flex-col hover:border-cyan-400/40 transition-all duration-500 lg:hover:scale-[1.015] group cursor-pointer relative"
           >
-            <div className="absolute top-2 right-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity text-cyan-400 text-[9px] sm:text-[10px] font-mono border border-cyan-500/30 px-2 py-0.5 sm:py-1 rounded bg-black/60 z-20">CLICK FOR DETAILS</div>
-            <div className="flex items-center gap-2 mb-2 text-cyan-400 border-b border-cyan-500/20 pb-2">
-              <Atom size={14} className="sm:w-4 sm:h-4" />
-              <span className="text-[10px] sm:text-xs tracking-widest font-bold">NUCLEAR FUSION</span>
+            <div className="hud-panel-corners absolute inset-0 pointer-events-none" />
+            <div className="absolute top-2 right-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all duration-300 text-cyan-400/70 text-[8px] sm:text-[9px] border border-cyan-500/20 px-2 py-0.5 z-20"
+              style={{ fontFamily: 'Space Grotesk, sans-serif', background: 'rgba(3, 8, 16, 0.8)' }}
+            >CLICK FOR DETAILS</div>
+            <div className="flex items-center gap-2 mb-2 text-cyan-400/70 border-b border-cyan-500/15 pb-2">
+              <Atom size={13} className="sm:w-4 sm:h-4" />
+              <span className="text-[9px] sm:text-[10px] tracking-[0.2em] font-bold" style={{ fontFamily: 'Orbitron, sans-serif' }}>NUCLEAR FUSION</span>
             </div>
             <div className="flex-1 relative">
               <FusionReactor />
@@ -235,9 +267,9 @@ export default function Home() {
 
       </main>
 
-      {/* Footer - Hidden on mobile to save space */}
+      {/* === FOOTER === */}
       <footer className="hidden sm:block fixed bottom-0 w-full p-2 text-center z-50 pointer-events-none">
-        <div className="text-[10px] text-cyan-500/30 font-mono tracking-[0.2em]">
+        <div className="text-[9px] text-cyan-500/20 tracking-[0.25em]" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
           SYSTEM STATUS: NOMINAL • SECURITY LEVEL: ALPHA • CONNECTION: SECURE
         </div>
       </footer>

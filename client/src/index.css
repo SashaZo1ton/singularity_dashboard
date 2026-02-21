@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
@@ -44,47 +44,51 @@
 }
 
 :root {
-  /* Iron Man HUD Palette */
+  /* Iron Man JARVIS HUD Palette — Enhanced */
   --color-cyan-glow: #00F0FF;
+  --color-cyan-bright: #22D3EE;
   --color-blue-deep: #00BFFF;
-  --color-dark-bg: #050A14;
+  --color-dark-bg: #030810;
+  --color-dark-panel: #060D1A;
   --color-alert: #FFBF00;
+  --color-alert-red: #FF3366;
+  --color-success: #00FF88;
   
-  --primary: oklch(0.85 0.15 200); /* Cyan-ish */
+  --primary: oklch(0.85 0.15 200);
   --primary-foreground: oklch(0.15 0.05 260);
   
-  --background: oklch(0.1 0.02 260); /* Deep dark blue/black */
-  --foreground: oklch(0.9 0.05 200); /* Light cyan/white */
+  --background: oklch(0.08 0.02 260);
+  --foreground: oklch(0.9 0.05 200);
   
-  --card: oklch(0.12 0.03 260); /* Slightly lighter dark */
+  --card: oklch(0.1 0.03 260);
   --card-foreground: oklch(0.9 0.05 200);
   
-  --popover: oklch(0.12 0.03 260);
+  --popover: oklch(0.1 0.03 260);
   --popover-foreground: oklch(0.9 0.05 200);
   
-  --secondary: oklch(0.2 0.05 260);
+  --secondary: oklch(0.18 0.05 260);
   --secondary-foreground: oklch(0.9 0.05 200);
   
-  --muted: oklch(0.2 0.02 260);
+  --muted: oklch(0.18 0.02 260);
   --muted-foreground: oklch(0.6 0.05 200);
   
-  --accent: oklch(0.25 0.1 200);
+  --accent: oklch(0.22 0.1 200);
   --accent-foreground: oklch(0.95 0.05 200);
   
   --destructive: oklch(0.6 0.2 30);
   --destructive-foreground: oklch(0.98 0 0);
   
-  --border: oklch(0.3 0.1 200); /* Cyan border */
-  --input: oklch(0.2 0.05 260);
+  --border: oklch(0.25 0.08 200);
+  --input: oklch(0.18 0.05 260);
   --ring: oklch(0.85 0.15 200);
   
-  --radius: 0.2rem; /* Techy sharp corners */
+  --radius: 0.15rem;
   
-  --chart-1: oklch(0.85 0.15 200); /* Cyan */
-  --chart-2: oklch(0.7 0.15 220); /* Blue */
-  --chart-3: oklch(0.6 0.15 240); /* Deep Blue */
-  --chart-4: oklch(0.9 0.15 180); /* Teal */
-  --chart-5: oklch(0.8 0.15 60); /* Orange/Amber */
+  --chart-1: oklch(0.85 0.15 200);
+  --chart-2: oklch(0.7 0.15 220);
+  --chart-3: oklch(0.6 0.15 240);
+  --chart-4: oklch(0.9 0.15 180);
+  --chart-5: oklch(0.8 0.15 60);
 }
 
 .dark {
@@ -127,8 +131,9 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground font-mono;
-    font-family: 'Share Tech Mono', monospace;
+    @apply bg-background text-foreground;
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
+    background-color: #030810;
     background-image: url('https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/cIeUZwxOtWpkEKIs.jpg');
     background-size: cover;
     background-position: center;
@@ -141,43 +146,239 @@
     letter-spacing: 0.1em;
   }
 
+  /* ═══════════════════════════════════════════════
+     HUD PANEL — Enhanced with double-corner brackets
+     ═══════════════════════════════════════════════ */
   .hud-panel {
-    @apply border border-cyan-500/30 bg-black/40 backdrop-blur-sm relative;
-    box-shadow: 0 0 15px rgba(0, 240, 255, 0.1);
+    @apply relative;
+    background: linear-gradient(135deg, rgba(0, 240, 255, 0.03) 0%, rgba(3, 8, 16, 0.85) 30%, rgba(6, 13, 26, 0.9) 100%);
+    border: 1px solid rgba(0, 240, 255, 0.15);
+    backdrop-filter: blur(12px);
+    box-shadow: 
+      0 0 20px rgba(0, 240, 255, 0.05),
+      inset 0 1px 0 rgba(0, 240, 255, 0.08),
+      inset 0 0 30px rgba(0, 240, 255, 0.02);
   }
 
   .hud-panel::before {
     content: '';
     position: absolute;
     top: -1px; left: -1px;
-    width: 10px; height: 10px;
-    border-top: 2px solid cyan;
-    border-left: 2px solid cyan;
+    width: 16px; height: 16px;
+    border-top: 2px solid rgba(0, 240, 255, 0.7);
+    border-left: 2px solid rgba(0, 240, 255, 0.7);
+    z-index: 10;
+    filter: drop-shadow(0 0 4px rgba(0, 240, 255, 0.5));
   }
   
   .hud-panel::after {
     content: '';
     position: absolute;
     bottom: -1px; right: -1px;
-    width: 10px; height: 10px;
-    border-bottom: 2px solid cyan;
-    border-right: 2px solid cyan;
+    width: 16px; height: 16px;
+    border-bottom: 2px solid rgba(0, 240, 255, 0.7);
+    border-right: 2px solid rgba(0, 240, 255, 0.7);
+    z-index: 10;
+    filter: drop-shadow(0 0 4px rgba(0, 240, 255, 0.5));
   }
 
+  /* Additional corner brackets via child pseudo-elements */
+  .hud-panel-corners::before {
+    content: '';
+    position: absolute;
+    top: -1px; right: -1px;
+    width: 16px; height: 16px;
+    border-top: 2px solid rgba(0, 240, 255, 0.4);
+    border-right: 2px solid rgba(0, 240, 255, 0.4);
+    z-index: 10;
+  }
+  
+  .hud-panel-corners::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: -1px;
+    width: 16px; height: 16px;
+    border-bottom: 2px solid rgba(0, 240, 255, 0.4);
+    border-left: 2px solid rgba(0, 240, 255, 0.4);
+    z-index: 10;
+  }
+
+  /* ═══════════════════════════════════════════════
+     TEXT GLOW EFFECTS
+     ═══════════════════════════════════════════════ */
   .hud-text-glow {
-    text-shadow: 0 0 5px rgba(0, 240, 255, 0.7);
+    text-shadow: 
+      0 0 7px rgba(0, 240, 255, 0.8),
+      0 0 20px rgba(0, 240, 255, 0.4),
+      0 0 40px rgba(0, 240, 255, 0.15);
   }
 
-  /* Mobile-specific improvements */
+  .hud-text-glow-subtle {
+    text-shadow: 
+      0 0 5px rgba(0, 240, 255, 0.5),
+      0 0 15px rgba(0, 240, 255, 0.2);
+  }
+
+  .hud-text-glow-amber {
+    text-shadow: 
+      0 0 7px rgba(255, 191, 0, 0.8),
+      0 0 20px rgba(255, 191, 0, 0.4);
+  }
+
+  /* ═══════════════════════════════════════════════
+     SCAN LINE EFFECT
+     ═══════════════════════════════════════════════ */
+  .hud-scanlines {
+    background-image: 
+      repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0, 240, 255, 0.015) 2px,
+        rgba(0, 240, 255, 0.015) 4px
+      );
+    pointer-events: none;
+  }
+
+  /* ═══════════════════════════════════════════════
+     ANIMATED GRID BACKGROUND
+     ═══════════════════════════════════════════════ */
+  .hud-grid {
+    background-image: 
+      linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  .hud-grid-dense {
+    background-image: 
+      linear-gradient(rgba(0, 240, 255, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+
+  /* ═══════════════════════════════════════════════
+     PROGRESS BAR GLOW
+     ═══════════════════════════════════════════════ */
+  .hud-progress {
+    @apply relative overflow-hidden rounded-full;
+    background: rgba(0, 240, 255, 0.08);
+  }
+
+  .hud-progress-bar {
+    @apply h-full rounded-full relative;
+    background: linear-gradient(90deg, rgba(0, 240, 255, 0.6), rgba(0, 191, 255, 0.9));
+    box-shadow: 0 0 10px rgba(0, 240, 255, 0.5), 0 0 3px rgba(0, 240, 255, 0.8);
+  }
+
+  .hud-progress-bar::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 20px;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4));
+    animation: progress-shimmer 2s ease-in-out infinite;
+  }
+
+  @keyframes progress-shimmer {
+    0%, 100% { opacity: 0; }
+    50% { opacity: 1; }
+  }
+
+  /* ═══════════════════════════════════════════════
+     METRIC CARD
+     ═══════════════════════════════════════════════ */
+  .hud-metric {
+    @apply relative p-2.5 sm:p-3;
+    background: linear-gradient(135deg, rgba(0, 240, 255, 0.04), rgba(3, 8, 16, 0.6));
+    border: 1px solid rgba(0, 240, 255, 0.1);
+  }
+
+  .hud-metric::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: linear-gradient(180deg, rgba(0, 240, 255, 0.6), transparent);
+  }
+
+  /* ═══════════════════════════════════════════════
+     PULSE RING ANIMATION
+     ═══════════════════════════════════════════════ */
+  @keyframes pulse-ring {
+    0% { transform: scale(0.95); opacity: 0.7; }
+    50% { transform: scale(1.05); opacity: 0.3; }
+    100% { transform: scale(0.95); opacity: 0.7; }
+  }
+
+  @keyframes hud-flicker {
+    0%, 100% { opacity: 1; }
+    92% { opacity: 1; }
+    93% { opacity: 0.7; }
+    94% { opacity: 1; }
+    96% { opacity: 0.8; }
+    97% { opacity: 1; }
+  }
+
+  @keyframes data-stream {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(-50%); }
+  }
+
+  @keyframes border-trace {
+    0% { background-position: 0% 0%; }
+    100% { background-position: 200% 0%; }
+  }
+
+  .animate-pulse-ring {
+    animation: pulse-ring 3s ease-in-out infinite;
+  }
+
+  .animate-hud-flicker {
+    animation: hud-flicker 8s linear infinite;
+  }
+
+  /* ═══════════════════════════════════════════════
+     CUSTOM SCROLLBAR
+     ═══════════════════════════════════════════════ */
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 4px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: rgba(0, 240, 255, 0.03);
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(0, 240, 255, 0.2);
+    border-radius: 2px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 240, 255, 0.4);
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  /* ═══════════════════════════════════════════════
+     MOBILE OPTIMIZATIONS
+     ═══════════════════════════════════════════════ */
   @media (max-width: 639px) {
     .hud-panel {
-      box-shadow: 0 0 8px rgba(0, 240, 255, 0.08);
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.04);
     }
-    .hud-panel::before {
-      width: 6px; height: 6px;
-    }
+    .hud-panel::before,
     .hud-panel::after {
-      width: 6px; height: 6px;
+      width: 10px; height: 10px;
+    }
+    .hud-panel-corners::before,
+    .hud-panel-corners::after {
+      width: 10px; height: 10px;
     }
   }
 
@@ -196,6 +397,7 @@
       scroll-behavior: smooth;
     }
   }
+
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
   [type="button"]:not(:disabled),
@@ -210,24 +412,11 @@
 }
 
 @layer components {
-  /**
-   * Custom container utility that centers content and adds responsive padding.
-   *
-   * This overrides Tailwind's default container behavior to:
-   * - Auto-center content (mx-auto)
-   * - Add responsive horizontal padding
-   * - Set max-width for large screens
-   *
-   * Usage: <div className="container">...</div>
-   *
-   * For custom widths, use max-w-* utilities directly:
-   * <div className="max-w-6xl mx-auto px-4">...</div>
-   */
   .container {
     width: 100%;
     margin-left: auto;
     margin-right: auto;
-    padding-left: 1rem; /* 16px - mobile padding */
+    padding-left: 1rem;
     padding-right: 1rem;
   }
 
@@ -238,16 +427,16 @@
 
   @media (min-width: 640px) {
     .container {
-      padding-left: 1.5rem; /* 24px - tablet padding */
+      padding-left: 1.5rem;
       padding-right: 1.5rem;
     }
   }
 
   @media (min-width: 1024px) {
     .container {
-      padding-left: 2rem; /* 32px - desktop padding */
+      padding-left: 2rem;
       padding-right: 2rem;
-      max-width: 1280px; /* Standard content width */
+      max-width: 1280px;
     }
   }
 }
