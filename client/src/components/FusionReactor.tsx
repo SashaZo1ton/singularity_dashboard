@@ -9,11 +9,6 @@ export function FusionReactor() {
       className="h-full flex flex-col relative overflow-hidden"
       onMouseEnter={playHoverSound}
     >
-      <div className="flex justify-between items-center mb-3 sm:mb-4 border-b border-cyan-500/20 pb-2">
-        <h3 className="text-cyan-400/80 text-[9px] sm:text-[10px] tracking-[0.15em] uppercase" style={{ fontFamily: 'Orbitron, sans-serif' }}>Nuclear Fusion</h3>
-        <span className="text-[8px] sm:text-[9px] text-cyan-500/40 tracking-wider" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>Q-FACTOR: {SINGULARITY_DATA.nuclear.fusionQ}</span>
-      </div>
-
       <div className="flex-1 flex items-center justify-center relative">
         {/* Reactor Core Animation — Enhanced */}
         <div className="relative w-28 h-28 sm:w-36 sm:h-36">

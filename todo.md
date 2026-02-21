@@ -180,3 +180,11 @@
 - [x] Обновить AudioVisualizer: улучшить визуализацию
 - [x] Обновить Home.tsx: общий layout, композиция, фоновые эффекты
 - [x] Тестирование и чекпоинт (74 тестов пройдено, WebGL fallback добавлен)
+
+## Arc Reactor Core & Layout Update — Feb 21, 2026
+- [x] Создать Arc Reactor CSS-компонент (концентрические кольца, свечение, стиль Iron Man)
+- [x] Заменить AICore3D/FallbackCore на Arc Reactor в центре дашборда
+- [x] Обновить Robotics панель: иконка человека, progress bars для Autonomy/Cost
+- [x] Обновить Fusion панель: визуализация токамаков, метрики Q-factor/Plasma/SMR
+- [x] Обновить общий layout Home.tsx согласно референсу
+- [x] Тестирование и чекпоинт (74 тестов passed)
