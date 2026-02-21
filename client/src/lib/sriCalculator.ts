@@ -408,6 +408,175 @@ export function extrapolateSingularityDate(currentSRI?: number): Date {
   return singularityDate;
 }
 
+// ============================================================
+// SCENARIO SYSTEM
+// ============================================================
+
+/**
+ * Three forecast scenarios with different assumptions:
+ * 
+ * OPTIMISTIC: AI breakthroughs accelerate exponentially.
+ *   - AGI-level AI emerges by ~2028-2029
+ *   - Quantum/Fusion lag doesn't matter — AI alone triggers singularity
+ *   - Threshold: SRI ≥ 85% (AI+Compute at 95%+ is enough)
+ *   - Growth rate: 1.5x base (assumes continued exponential scaling)
+ * 
+ * BASE: Current trend continues with moderate acceleration.
+ *   - Logistic S-curve fitted to historical data
+ *   - All 5 domains contribute proportionally
+ *   - Threshold: SRI ≥ 95%
+ *   - Growth rate: as observed in data
+ * 
+ * CONSERVATIVE: Progress decelerates due to diminishing returns.
+ *   - Harder benchmarks, regulatory slowdowns, energy constraints
+ *   - Quantum and Fusion must also reach high levels
+ *   - Threshold: SRI ≥ 99% (true full-spectrum singularity)
+ *   - Growth rate: 0.65x base (assumes plateau effects)
+ */
+export type ScenarioType = 'optimistic' | 'base' | 'conservative';
+
+export interface ScenarioConfig {
+  type: ScenarioType;
+  label: string;
+  labelRu: string;
+  description: string;
+  descriptionRu: string;
+  targetSRI: number;
+  growthMultiplier: number;
+  color: string;
+  icon: string;
+}
+
+export const SCENARIOS: Record<ScenarioType, ScenarioConfig> = {
+  optimistic: {
+    type: 'optimistic',
+    label: 'Optimistic',
+    labelRu: 'Оптимистичный',
+    description: 'AI breakthroughs accelerate. AGI triggers singularity even if Quantum/Fusion lag.',
+    descriptionRu: 'Прорывы в ИИ ускоряются. AGI запускает сингулярность даже при отставании квантов/термояда.',
+    targetSRI: 85,
+    growthMultiplier: 1.5,
+    color: '#00ff88',
+    icon: '⚡',
+  },
+  base: {
+    type: 'base',
+    label: 'Base',
+    labelRu: 'Базовый',
+    description: 'Current trend continues. Logistic S-curve extrapolation from historical data.',
+    descriptionRu: 'Текущий тренд продолжается. Логистическая экстраполяция по историческим данным.',
+    targetSRI: 95,
+    growthMultiplier: 1.0,
+    color: '#00f0ff',
+    icon: '◆',
+  },
+  conservative: {
+    type: 'conservative',
+    label: 'Conservative',
+    labelRu: 'Консервативный',
+    description: 'Diminishing returns. Regulatory slowdowns. All domains must reach high levels.',
+    descriptionRu: 'Убывающая отдача. Регуляторные замедления. Все домены должны достичь высокого уровня.',
+    targetSRI: 99,
+    growthMultiplier: 0.65,
+    color: '#ff6b35',
+    icon: '▲',
+  },
+};
+
+export const SCENARIO_LIST: ScenarioType[] = ['optimistic', 'base', 'conservative'];
+
+/**
+ * Extrapolate singularity date for a specific scenario.
+ * Uses the same logistic model but with scenario-specific parameters.
+ */
+export function extrapolateSingularityDateForScenario(
+  scenario: ScenarioType,
+  currentSRI?: number
+): Date {
+  const sri = currentSRI ?? calculateSRI();
+  const config = SCENARIOS[scenario];
+  const now = new Date();
+
+  // Build data points
+  const dataPoints = [
+    ...HISTORICAL_SRI,
+    { date: now.toISOString().split('T')[0], sri },
+  ];
+
+  const t0 = new Date(dataPoints[0].date).getTime();
+  const points = dataPoints.map(p => ({
+    t: (new Date(p.date).getTime() - t0) / (1000 * 60 * 60 * 24),
+    sri: p.sri,
+  }));
+
+  const firstPt = points[0];
+  const lastPt = points[points.length - 1];
+  const logit = (s: number) => Math.log(s / (100 - s));
+
+  // Base k from data
+  const kBase = (logit(lastPt.sri) - logit(firstPt.sri)) / (lastPt.t - firstPt.t);
+  // Apply scenario multiplier
+  const k = kBase * config.growthMultiplier;
+  // Recalculate t_mid with adjusted k
+  const t_mid = lastPt.t - logit(lastPt.sri) / k;
+
+  // Solve for target SRI
+  const tSingularity = t_mid + logit(config.targetSRI) / k;
+
+  const singularityMs = t0 + tSingularity * 24 * 60 * 60 * 1000;
+  const singularityDate = new Date(singularityMs);
+
+  // Scenario-specific sanity bounds
+  const bounds: Record<ScenarioType, { min: string; max: string }> = {
+    optimistic:   { min: '2027-01-01', max: '2030-01-01' },
+    base:         { min: '2028-01-01', max: '2035-01-01' },
+    conservative: { min: '2030-01-01', max: '2040-01-01' },
+  };
+
+  const minDate = new Date(bounds[scenario].min);
+  const maxDate = new Date(bounds[scenario].max);
+
+  if (singularityDate.getTime() < minDate.getTime()) return minDate;
+  if (singularityDate.getTime() > maxDate.getTime()) return maxDate;
+
+  return singularityDate;
+}
+
+/**
+ * Get all three scenario estimates at once
+ */
+export interface ScenarioEstimate {
+  scenario: ScenarioConfig;
+  date: Date;
+  yearsRemaining: number;
+  daysRemaining: number;
+}
+
+export function getAllScenarioEstimates(currentSRI?: number): ScenarioEstimate[] {
+  const sri = currentSRI ?? calculateSRI();
+  const now = new Date();
+
+  return SCENARIO_LIST.map(type => {
+    const config = SCENARIOS[type];
+    const date = extrapolateSingularityDateForScenario(type, sri);
+    const diffMs = date.getTime() - now.getTime();
+    const totalDays = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
+    const years = Math.floor(totalDays / 365);
+    const days = totalDays - years * 365;
+
+    return {
+      scenario: config,
+      date,
+      yearsRemaining: years,
+      daysRemaining: days,
+    };
+  });
+}
+
+// ============================================================
+// MAIN ESTIMATE (backward-compatible)
+// ============================================================
+
 /**
  * Get formatted singularity estimate with confidence
  */
@@ -417,12 +586,15 @@ export interface SingularityEstimate {
   breakdown: DomainBreakdown[];
   confidence: "low" | "medium" | "high";
   methodology: string;
+  scenario: ScenarioType;
+  allScenarios: ScenarioEstimate[];
 }
 
-export function getSingularityEstimate(): SingularityEstimate {
+export function getSingularityEstimate(scenario: ScenarioType = 'base'): SingularityEstimate {
   const sri = calculateSRI();
-  const date = extrapolateSingularityDate(sri);
+  const date = extrapolateSingularityDateForScenario(scenario, sri);
   const breakdown = getSRIBreakdown();
+  const allScenarios = getAllScenarioEstimates(sri);
   
   // Confidence based on SRI level and data recency
   let confidence: "low" | "medium" | "high" = "low";
@@ -434,6 +606,8 @@ export function getSingularityEstimate(): SingularityEstimate {
     sri,
     breakdown,
     confidence,
-    methodology: `SRI calculated as weighted average of 5 domains (AI 30%, Compute 30%, Robotics 20%, Quantum 10%, Fusion 10%). Each domain score is the mean progress of its metrics toward singularity thresholds. Date extrapolated via exponential decay model fitted to ${HISTORICAL_SRI.length} historical data points. Practical singularity defined as SRI ≥ 99.5%.`,
+    scenario,
+    allScenarios,
+    methodology: `SRI calculated as weighted average of 5 domains (AI 30%, Compute 30%, Robotics 20%, Quantum 10%, Fusion 10%). Date extrapolated via logistic model (${SCENARIOS[scenario].label} scenario, target SRI ≥ ${SCENARIOS[scenario].targetSRI}%) fitted to ${HISTORICAL_SRI.length} historical data points.`,
   };
 }

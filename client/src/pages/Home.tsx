@@ -14,12 +14,14 @@ import { BreakthroughToast } from "@/components/BreakthroughToast";
 import { VoiceControl } from "@/components/VoiceControl";
 import { UpdateStatus } from "@/components/UpdateStatus";
 import { useEffect, useState, useMemo } from "react";
-import { getSingularityEstimate } from "@/lib/sriCalculator";
+import { getSingularityEstimate, type ScenarioType } from "@/lib/sriCalculator";
+import { ScenarioSwitcher } from "@/components/ScenarioSwitcher";
 
 export default function Home() {
   const { initAudio, playHoverSound, playClickSound, playSystemVoice, playModalOpenSound, playModalCloseSound, toggleMute, isMuted, isInitialized } = useAudioEngine();
   const [modalType, setModalType] = useState<'ai' | 'compute' | 'robotics' | 'fusion' | null>(null);
-  const estimate = useMemo(() => getSingularityEstimate(), []);
+  const [activeScenario, setActiveScenario] = useState<ScenarioType>('base');
+  const estimate = useMemo(() => getSingularityEstimate(activeScenario), [activeScenario]);
 
   useEffect(() => {
     if (isInitialized && !isMuted) {
@@ -149,8 +151,13 @@ export default function Home() {
             
             {/* Floating Countdown Overlay */}
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-              <div className="px-4 sm:px-8 py-4 pointer-events-auto">
-                <CountdownTimer />
+              <div className="px-4 sm:px-8 py-4 pointer-events-auto flex flex-col items-center gap-2">
+                <CountdownTimer scenario={activeScenario} />
+                <ScenarioSwitcher 
+                  activeScenario={activeScenario}
+                  onScenarioChange={setActiveScenario}
+                  allScenarios={estimate.allScenarios}
+                />
               </div>
             </div>
 
