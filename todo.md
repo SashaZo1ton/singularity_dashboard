@@ -262,3 +262,8 @@
 - [x] Добавить canonical link и og:url в index.html
 - [x] Создать robots.txt в client/public/ (Allow /, Disallow /api/)
 - [x] Тестирование и чекпоинт
+
+## Sitemap.xml — Feb 22, 2026
+- [x] Создать sitemap.xml в client/public/ (1 URL + image sitemap extension)
+- [x] Обновить robots.txt — добавить Sitemap: /sitemap.xml
+- [x] Тестирование: XML валиден, билд проходит, файлы в dist

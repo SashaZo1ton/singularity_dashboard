@@ -7,5 +7,5 @@ Disallow: /api/
 Disallow: /api/trpc/
 Disallow: /api/oauth/
 
-# Sitemap (uncomment and update when domain is configured)
-# Sitemap: https://yourdomain.com/sitemap.xml
+# Sitemap
+Sitemap: /sitemap.xml
