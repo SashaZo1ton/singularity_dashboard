@@ -1,0 +1,25 @@
+# Singularity Index
+
+> The Singularity Index is a real-time dashboard that tracks humanity's progress toward technological singularity through a composite metric called the Singularity Readiness Index (SRI). It monitors five technology domains: Artificial Intelligence, Compute Infrastructure, Robotics & Automation, Quantum Computing, and Nuclear Fusion.
+
+The Singularity Readiness Index (SRI) is calculated as a weighted average of progress across five domains, each measured against defined singularity thresholds. As of February 2026, the SRI stands at 53.3%, with an estimated singularity date between 2029 and 2040 depending on the forecast scenario.
+
+The SRI uses the following domain weights: AI (30%), Compute (30%), Robotics (20%), Quantum (10%), Fusion (10%). Each domain contains multiple measurable metrics compared against thresholds that represent singularity-level capability.
+
+Three forecast scenarios are available: Optimistic (SRI threshold 85%, estimated ~2029), Base (SRI threshold 95%, estimated ~2035), and Conservative (SRI threshold 99%, estimated ~2040).
+
+## Methodology
+
+- [SRI Calculation](https://singularityindex.ai/llms-full.txt): Full methodology including domain weights, metric thresholds, and extrapolation model
+
+## Current Data (February 2026)
+
+- [AI Domain](https://singularityindex.ai/llms-full.txt): SOTA models include Claude Opus 4.6, Sonnet 5, Gemini 3 Pro, GPT-5.2. SWE-bench record: 82.1%. MMLU: 95.5%. GPQA Diamond: 91.9%.
+- [Compute Domain](https://singularityindex.ai/llms-full.txt): Global AI compute exceeds 100 zettaflops. FLOP cost: $215/PetaFLOP. Largest cluster: xAI Colossus (200,000 GPUs).
+- [Robotics Domain](https://singularityindex.ai/llms-full.txt): 42,000 humanoid units produced. Unit cost: $17,500. Autonomy level: 4.7/5.
+- [Quantum Domain](https://singularityindex.ai/llms-full.txt): 175 logical qubits. Error rate: 0.01%. Quantum volume: 1,250. Microsoft Majorana qubit breakthrough.
+- [Fusion Domain](https://singularityindex.ai/llms-full.txt): Q-factor: 4.2. Plasma confinement: 1,066 seconds (EAST world record). 90 SMR projects active.
+
+## Optional
+
+- [Full Dashboard Content](https://singularityindex.ai/llms-full.txt): Complete dataset with historical trends, key players, and detailed metrics

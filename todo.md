@@ -267,3 +267,12 @@
 - [x] Создать sitemap.xml в client/public/ (1 URL + image sitemap extension)
 - [x] Обновить robots.txt — добавить Sitemap: /sitemap.xml
 - [x] Тестирование: XML валиден, билд проходит, файлы в dist
+
+## GEO Optimization (Generative Engine Optimization) — Feb 22, 2026
+- [x] Создать /llms.txt — описание проекта для LLM (25 строк, структура по спецификации llmstxt.org)
+- [x] Создать /llms-full.txt — полный контент в Markdown (61 строка, все 5 доменов + методология)
+- [x] Добавить FAQPage JSON-LD schema (6 вопросов/ответов)
+- [x] Добавить Speakable schema (WebPage + SpeakableSpecification)
+- [x] Расширить JSON-LD: about (2 Wikipedia entities), mentions (3 entities)
+- [x] Добавить author, og:locale, robots meta-теги
+- [x] Тестирование: JSON-LD валиден (4 объекта), билд OK, 92 теста passed

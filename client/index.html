@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" prefix="og: https://ogp.me/ns#">
 
   <head>
     <meta charset="UTF-8" />
@@ -9,6 +9,9 @@
     <title>Technological Singularity Command Center</title>
     <meta name="description" content="Real-time Singularity Readiness Index dashboard tracking AI, compute, robotics, quantum and fusion progress toward technological singularity." />
     <meta name="keywords" content="technological singularity, AI progress, singularity index, AGI timeline, artificial intelligence, quantum computing, fusion energy, robotics, compute infrastructure, singularity prediction" />
+    <meta name="author" content="Zo1ton Incorporation" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
     <!-- canonical URL is set dynamically based on deployed domain -->
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
@@ -60,7 +63,36 @@
           "creator": {
             "@type": "Organization",
             "name": "Zo1ton Incorporation"
-          }
+          },
+          "about": [
+            {
+              "@type": "Thing",
+              "name": "Technological Singularity",
+              "sameAs": "https://en.wikipedia.org/wiki/Technological_singularity"
+            },
+            {
+              "@type": "Thing",
+              "name": "Artificial General Intelligence",
+              "sameAs": "https://en.wikipedia.org/wiki/Artificial_general_intelligence"
+            }
+          ],
+          "mentions": [
+            {
+              "@type": "Thing",
+              "name": "Quantum Computing",
+              "sameAs": "https://en.wikipedia.org/wiki/Quantum_computing"
+            },
+            {
+              "@type": "Thing",
+              "name": "Nuclear Fusion",
+              "sameAs": "https://en.wikipedia.org/wiki/Nuclear_fusion"
+            },
+            {
+              "@type": "Thing",
+              "name": "Robotics",
+              "sameAs": "https://en.wikipedia.org/wiki/Robotics"
+            }
+          ]
         },
         {
           "@type": "Dataset",
@@ -108,6 +140,68 @@
           ],
           "temporalCoverage": "2020/2026",
           "license": "https://creativecommons.org/licenses/by/4.0/"
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "What is the Singularity Readiness Index (SRI)?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "The Singularity Readiness Index (SRI) is a composite metric that quantifies how close humanity is to achieving technological singularity. It aggregates measurable progress across five critical technology domains: Artificial Intelligence (30% weight), Compute Infrastructure (30%), Robotics & Automation (20%), Quantum Computing (10%), and Nuclear Fusion (10%). As of February 2026, the SRI stands at 53.3%."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "When will technological singularity happen?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Based on the Singularity Readiness Index extrapolation using a logistic growth model, the estimated date depends on the forecast scenario: Optimistic scenario estimates around 2029 (SRI threshold 85%), Base scenario estimates around 2035 (SRI threshold 95%), and Conservative scenario estimates around 2040 (SRI threshold 99%). These projections are based on historical SRI progression from 8% in 2020 to 53.3% in February 2026."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "How is the SRI calculated?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "The SRI is calculated as a weighted average of domain scores. Each domain contains multiple measurable metrics compared against singularity thresholds. Progress per metric equals the current value divided by the threshold, clamped between 0 and 1. For inverse metrics (where lower is better), the formula is inverted. The domain score is the average of its metric progresses. The final SRI is the weighted sum of all domain scores."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "What are the current AI benchmarks in 2026?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "As of February 2026, state-of-the-art AI models include Claude Opus 4.6, Claude Sonnet 5, Gemini 3 Pro, and GPT-5.2. Key benchmarks: SWE-bench Verified record is 82.1% (Claude Sonnet 5), MMLU is 95.5% (Claude Opus 4.6), GPQA Diamond is 91.9% (Gemini 3 Pro), and context windows reach 2 million tokens (Gemini 3 Pro)."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "What is the current state of quantum computing in 2026?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "As of February 2026, quantum computing has reached 175 logical qubits with 99.9% fidelity (0.01% error rate) and a quantum volume of 1,250. A major breakthrough occurred on February 16, 2026, when Microsoft announced the Majorana qubit. Leading organizations include Google, IBM, D-Wave, Microsoft, QuEra, IonQ, and Quantinuum."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "What is the current state of nuclear fusion in 2026?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "As of February 2026, nuclear fusion has achieved a Q-factor of 4.2 and a world record plasma confinement time of 1,066 seconds (over 17 minutes) at the EAST tokamak in China. There are 90 active SMR (Small Modular Reactor) projects globally, with total fusion investment reaching $10.5 billion."
+              }
+            }
+          ]
+        },
+        {
+          "@type": "WebPage",
+          "speakable": {
+            "@type": "SpeakableSpecification",
+            "cssSelector": ["[data-speakable]", "meta[name='description']"]
+          },
+          "name": "Singularity Index Dashboard",
+          "description": "Real-time Singularity Readiness Index dashboard tracking AI, compute, robotics, quantum and fusion progress toward technological singularity."
         }
       ]
     }
