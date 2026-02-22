@@ -215,3 +215,7 @@
 - [x] Диагностировать причину — CORS блокировка (CDN не возвращает Access-Control-Allow-Origin)
 - [x] Исправить аудио-движок — убрать crossOrigin, plain HTML5 Audio
 - [x] Тестирование и чекпоинт (92 теста, консоль: Music playing successfully)
+
+## Remove Spinning Rings from Timer — Feb 22, 2026
+- [x] Убрать три вращающихся круга вокруг таймера обратного отсчёта
+- [x] Тестирование и чекпоинт
