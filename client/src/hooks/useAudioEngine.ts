@@ -5,8 +5,6 @@ export function useAudioEngine() {
   const masterGainRef = useRef<GainNode | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const musicAudioRef = useRef<HTMLAudioElement | null>(null);
-  const sourceNodeRef = useRef<MediaElementAudioSourceNode | null>(null);
-  const musicGainRef = useRef<GainNode | null>(null);
 
   const [isMuted, setIsMuted] = useState(true);
   const [isInitialized, setIsInitialized] = useState(false);
@@ -14,8 +12,9 @@ export function useAudioEngine() {
 
   const MUSIC_URL = 'https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/RuUdXOvWwggXGNUY.mp3';
   const MUSIC_VOLUME = 0.3;
-  const DUCK_VOLUME = 0.1;
+  const DUCK_VOLUME = 0.08;
 
+  // Initialize Web Audio API context for synth sounds only
   const initAudio = useCallback(() => {
     if (audioContextRef.current) return;
 
@@ -23,7 +22,6 @@ export function useAudioEngine() {
     const ctx = new AudioContextClass();
     audioContextRef.current = ctx;
 
-    // Resume context if suspended (browser autoplay policy)
     if (ctx.state === 'suspended') {
       ctx.resume();
     }
@@ -33,17 +31,10 @@ export function useAudioEngine() {
     masterGain.connect(ctx.destination);
     masterGainRef.current = masterGain;
 
-    // Create Analyser
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 256;
     analyser.connect(masterGain);
     analyserRef.current = analyser;
-
-    // Create separate gain node for music
-    const musicGain = ctx.createGain();
-    musicGain.gain.value = MUSIC_VOLUME;
-    musicGain.connect(analyser);
-    musicGainRef.current = musicGain;
 
     setIsInitialized(true);
     setIsMuted(false);
@@ -77,16 +68,37 @@ export function useAudioEngine() {
     osc.stop(ctx.currentTime + 0.05);
   }, [isMuted]);
 
-  // Duck music volume (lower during speech)
+  // Duck music volume — uses plain HTML5 Audio volume (no Web Audio API needed)
   const duckMusic = useCallback(() => {
-    if (!musicGainRef.current || !audioContextRef.current) return;
-    musicGainRef.current.gain.setTargetAtTime(DUCK_VOLUME, audioContextRef.current.currentTime, 0.1);
+    if (!musicAudioRef.current) return;
+    // Smooth volume transition
+    const audio = musicAudioRef.current;
+    const startVol = audio.volume;
+    const targetVol = DUCK_VOLUME;
+    const steps = 10;
+    const stepTime = 100 / steps;
+    let step = 0;
+    const interval = setInterval(() => {
+      step++;
+      audio.volume = startVol + (targetVol - startVol) * (step / steps);
+      if (step >= steps) clearInterval(interval);
+    }, stepTime);
   }, []);
 
-  // Restore music volume after speech
+  // Restore music volume
   const restoreMusic = useCallback(() => {
-    if (!musicGainRef.current || !audioContextRef.current) return;
-    musicGainRef.current.gain.setTargetAtTime(MUSIC_VOLUME, audioContextRef.current.currentTime, 0.3);
+    if (!musicAudioRef.current) return;
+    const audio = musicAudioRef.current;
+    const startVol = audio.volume;
+    const targetVol = MUSIC_VOLUME;
+    const steps = 15;
+    const stepTime = 300 / steps;
+    let step = 0;
+    const interval = setInterval(() => {
+      step++;
+      audio.volume = startVol + (targetVol - startVol) * (step / steps);
+      if (step >= steps) clearInterval(interval);
+    }, stepTime);
   }, []);
 
   const speakTime = useCallback((years: number, days: number, hours: number, minutes: number) => {
@@ -226,49 +238,42 @@ export function useAudioEngine() {
     osc.stop(ctx.currentTime + 0.2);
   }, [isMuted]);
 
-  // Start background music — the core fix:
-  // 1. Create Audio element first, start playback
-  // 2. Only connect to Web Audio API analyser AFTER playback starts
-  // 3. Use separate musicGain node for volume ducking
+  // Start background music using plain HTML5 Audio — NO crossOrigin, NO Web Audio API connection
+  // This avoids CORS issues completely since the CDN doesn't return CORS headers
   const startMusic = useCallback(() => {
-    const ctx = audioContextRef.current;
-    if (!ctx || !musicGainRef.current) return;
-
-    // Resume context if suspended
-    if (ctx.state === 'suspended') {
-      ctx.resume();
-    }
-
     if (!musicAudioRef.current) {
-      const music = new Audio(MUSIC_URL);
+      const music = new Audio();
+      // DO NOT set crossOrigin — the CDN doesn't support CORS headers
+      // Without crossOrigin, browser loads audio normally without CORS preflight
       music.loop = true;
-      music.volume = 1.0; // Full volume on element — we control via Web Audio gain
-      music.crossOrigin = "anonymous";
+      music.volume = MUSIC_VOLUME;
+      music.preload = 'auto';
       musicAudioRef.current = music;
 
-      // Start playback first, then connect to analyser
+      // Set src after configuring — triggers load
+      music.src = MUSIC_URL;
+
+      music.addEventListener('canplaythrough', () => {
+        console.log('[Audio] Music ready to play');
+      }, { once: true });
+
+      music.addEventListener('error', (e) => {
+        console.warn('[Audio] Music load error:', music.error?.message || 'unknown');
+        musicAudioRef.current = null;
+      });
+
       const playPromise = music.play();
       if (playPromise) {
         playPromise.then(() => {
-          // Successfully playing — now connect to Web Audio graph
-          if (ctx && musicGainRef.current && !sourceNodeRef.current) {
-            try {
-              const source = ctx.createMediaElementSource(music);
-              source.connect(musicGainRef.current);
-              sourceNodeRef.current = source;
-            } catch (e) {
-              console.warn("[Audio] Could not connect music to analyser:", e);
-            }
-          }
+          console.log('[Audio] Music playing successfully');
         }).catch(e => {
-          console.warn("[Audio] Music autoplay blocked:", e);
-          // Retry on next user interaction
-          musicAudioRef.current = null;
+          console.warn('[Audio] Music autoplay blocked, will retry on interaction:', e.message);
+          // Don't null out the ref — we'll retry on next interaction
         });
       }
     } else if (musicAudioRef.current.paused) {
       musicAudioRef.current.play().catch(e => {
-        console.warn("[Audio] Music resume failed:", e);
+        console.warn('[Audio] Music resume failed:', e.message);
       });
     }
   }, []);
@@ -288,12 +293,12 @@ export function useAudioEngine() {
     
     audio.onended = () => restoreMusic();
     audio.onerror = () => {
-      console.warn("[Audio] system_init.wav failed to play");
+      console.warn('[Audio] system_init.wav not found, restoring music');
       restoreMusic();
     };
 
     audio.play().catch(e => {
-      console.warn("[Audio] Voice play failed:", e);
+      console.warn('[Audio] Voice play failed:', e.message);
       restoreMusic();
     });
   }, [isMuted, startMusic, duckMusic, restoreMusic]);
@@ -341,7 +346,10 @@ export function useAudioEngine() {
 
   const toggleMute = useCallback(() => {
     if (!audioContextRef.current) {
+      // First click — initialize everything
       initAudio();
+      // Start music after init
+      setTimeout(() => startMusic(), 100);
       return;
     }
     
@@ -352,6 +360,7 @@ export function useAudioEngine() {
     const newMutedState = !isMuted;
     setIsMuted(newMutedState);
     
+    // Mute/unmute synth sounds via Web Audio API
     if (masterGainRef.current) {
       masterGainRef.current.gain.setTargetAtTime(
         newMutedState ? 0 : 0.3, 
@@ -360,18 +369,15 @@ export function useAudioEngine() {
       );
     }
 
-    // Handle music mute/unmute
+    // Mute/unmute music via HTML5 Audio volume
     if (newMutedState) {
-      // Muting — pause music
       if (musicAudioRef.current && !musicAudioRef.current.paused) {
         musicAudioRef.current.pause();
       }
     } else {
-      // Unmuting — resume or start music
       if (musicAudioRef.current && musicAudioRef.current.paused) {
-        musicAudioRef.current.play().catch(e => console.warn("[Audio] Resume music failed:", e));
+        musicAudioRef.current.play().catch(e => console.warn('[Audio] Resume failed:', e.message));
       } else if (!musicAudioRef.current) {
-        // No music element yet — start fresh
         startMusic();
       }
     }
@@ -384,10 +390,6 @@ export function useAudioEngine() {
         musicAudioRef.current.pause();
         musicAudioRef.current.src = '';
         musicAudioRef.current = null;
-      }
-      if (sourceNodeRef.current) {
-        try { sourceNodeRef.current.disconnect(); } catch(e) {}
-        sourceNodeRef.current = null;
       }
       if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
         audioContextRef.current.close();
