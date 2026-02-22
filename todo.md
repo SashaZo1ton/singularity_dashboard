@@ -253,3 +253,7 @@
 - [x] Добавить og:type, og:title, og:description, og:image, og:image:width/height/alt
 - [x] Добавить Twitter Card теги (summary_large_image)
 - [x] Тестирование и чекпоинт
+
+## JSON-LD Schema.org — Feb 22, 2026
+- [x] Добавить WebApplication + Dataset JSON-LD разметку в index.html
+- [x] Тестирование и чекпоинт
