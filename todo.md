@@ -257,3 +257,8 @@
 ## JSON-LD Schema.org — Feb 22, 2026
 - [x] Добавить WebApplication + Dataset JSON-LD разметку в index.html
 - [x] Тестирование и чекпоинт
+
+## Canonical URL и robots.txt — Feb 22, 2026
+- [x] Добавить canonical link и og:url в index.html
+- [x] Создать robots.txt в client/public/ (Allow /, Disallow /api/)
+- [x] Тестирование и чекпоинт

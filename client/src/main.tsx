@@ -8,6 +8,19 @@ import App from "./App";
 import { getLoginUrl } from "./const";
 import "./index.css";
 
+// Dynamic canonical URL and og:url based on deployed domain
+(function setCanonicalAndOgUrl() {
+  const url = window.location.origin + '/';
+  const canonical = document.createElement('link');
+  canonical.rel = 'canonical';
+  canonical.href = url;
+  document.head.appendChild(canonical);
+  const ogUrl = document.createElement('meta');
+  ogUrl.setAttribute('property', 'og:url');
+  ogUrl.setAttribute('content', url);
+  document.head.appendChild(ogUrl);
+})();
+
 const queryClient = new QueryClient();
 
 const redirectToLoginIfUnauthorized = (error: unknown) => {
