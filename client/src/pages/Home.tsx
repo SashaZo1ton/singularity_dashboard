@@ -14,7 +14,7 @@ import { BreakthroughToast } from "@/components/BreakthroughToast";
 import { VoiceControl } from "@/components/VoiceControl";
 import { UpdateStatus } from "@/components/UpdateStatus";
 import { useEffect, useState, useMemo } from "react";
-import { getSingularityEstimate, type ScenarioType } from "@/lib/sriCalculator";
+import { getSingularityEstimate, SCENARIOS, type ScenarioType } from "@/lib/sriCalculator";
 import { ScenarioSwitcher } from "@/components/ScenarioSwitcher";
 
 export default function Home() {
@@ -56,10 +56,33 @@ export default function Home() {
           </h1>
         </div>
         
-        {/* Center — SRI Index prominent */}
+        {/* Center — SRI Index + scenario progress */}
         <div className="flex flex-col items-center justify-center gap-0.5">
-          <div className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white leading-none hud-text-glow" style={{ fontFamily: 'Orbitron, sans-serif' }}>{estimate.sri}%</div>
-          <div className="text-[6px] sm:text-[7px] text-cyan-500/50 tracking-[0.3em]" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>SRI INDEX</div>
+          <div className="flex items-center gap-2">
+            {/* Scenario color dot */}
+            <div
+              className="w-2 h-2 rounded-full animate-pulse"
+              style={{
+                backgroundColor: SCENARIOS[activeScenario].color,
+                boxShadow: `0 0 6px ${SCENARIOS[activeScenario].color}80, 0 0 12px ${SCENARIOS[activeScenario].color}40`,
+              }}
+            />
+            <div className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white leading-none hud-text-glow" style={{ fontFamily: 'Orbitron, sans-serif' }}>
+              {Math.round((estimate.sri / SCENARIOS[activeScenario].targetSRI) * 1000) / 10}%
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span
+              className="text-[6px] sm:text-[7px] font-bold tracking-[0.15em]"
+              style={{ color: SCENARIOS[activeScenario].color, fontFamily: 'Space Grotesk, sans-serif' }}
+            >
+              {SCENARIOS[activeScenario].label.toUpperCase()}
+            </span>
+            <span className="text-[6px] sm:text-[7px] text-cyan-500/30">│</span>
+            <span className="text-[6px] sm:text-[7px] text-cyan-500/50 tracking-[0.15em]" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+              SRI {estimate.sri}% / {SCENARIOS[activeScenario].targetSRI}%
+            </span>
+          </div>
         </div>
 
         {/* Right controls */}
