@@ -6,13 +6,15 @@ export function useAudioEngine() {
   const analyserRef = useRef<AnalyserNode | null>(null);
   const musicAudioRef = useRef<HTMLAudioElement | null>(null);
 
-  const [isMuted, setIsMuted] = useState(true);
-  const [isInitialized, setIsInitialized] = useState(false);
-  const [isSpeaking, setIsSpeaking] = useState(false);
-
   const MUSIC_URL = 'https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/RuUdXOvWwggXGNUY.mp3';
   const MUSIC_VOLUME = 0.3;
   const DUCK_VOLUME = 0.08;
+
+  const [isMuted, setIsMuted] = useState(true);
+  const [isInitialized, setIsInitialized] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [musicVolume, setMusicVolumeState] = useState(MUSIC_VOLUME);
+  const musicVolumeRef = useRef(MUSIC_VOLUME);
 
   // Initialize Web Audio API context for synth sounds only
   const initAudio = useCallback(() => {
@@ -85,12 +87,22 @@ export function useAudioEngine() {
     }, stepTime);
   }, []);
 
+  // Set music volume from slider
+  const setMusicVolume = useCallback((vol: number) => {
+    const clamped = Math.max(0, Math.min(1, vol));
+    musicVolumeRef.current = clamped;
+    setMusicVolumeState(clamped);
+    if (musicAudioRef.current && !isMuted) {
+      musicAudioRef.current.volume = clamped;
+    }
+  }, [isMuted]);
+
   // Restore music volume
   const restoreMusic = useCallback(() => {
     if (!musicAudioRef.current) return;
     const audio = musicAudioRef.current;
     const startVol = audio.volume;
-    const targetVol = MUSIC_VOLUME;
+    const targetVol = musicVolumeRef.current;
     const steps = 15;
     const stepTime = 300 / steps;
     let step = 0;
@@ -246,7 +258,7 @@ export function useAudioEngine() {
       // DO NOT set crossOrigin — the CDN doesn't support CORS headers
       // Without crossOrigin, browser loads audio normally without CORS preflight
       music.loop = true;
-      music.volume = MUSIC_VOLUME;
+      music.volume = musicVolumeRef.current;
       music.preload = 'auto';
       musicAudioRef.current = music;
 
@@ -399,6 +411,8 @@ export function useAudioEngine() {
 
   return {
     initAudio,
+    musicVolume,
+    setMusicVolume,
     playHoverSound,
     playClickSound,
     playTickSound,

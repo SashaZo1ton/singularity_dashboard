@@ -18,7 +18,7 @@ import { getSingularityEstimate, type ScenarioType } from "@/lib/sriCalculator";
 import { ScenarioSwitcher } from "@/components/ScenarioSwitcher";
 
 export default function Home() {
-  const { initAudio, playHoverSound, playClickSound, playSystemVoice, playModalOpenSound, playModalCloseSound, toggleMute, isMuted, isInitialized } = useAudioEngine();
+  const { initAudio, musicVolume, setMusicVolume, playHoverSound, playClickSound, playSystemVoice, playModalOpenSound, playModalCloseSound, toggleMute, isMuted, isInitialized } = useAudioEngine();
   const [modalType, setModalType] = useState<'ai' | 'compute' | 'robotics' | 'fusion' | null>(null);
   const [activeScenario, setActiveScenario] = useState<ScenarioType>('base');
   const estimate = useMemo(() => getSingularityEstimate(activeScenario), [activeScenario]);
@@ -81,13 +81,30 @@ export default function Home() {
           </button>
           
 
-          <button 
-            onClick={(e) => { e.stopPropagation(); toggleMute(); playClickSound(); }}
-            className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center hover:bg-cyan-500/10 rounded-full transition-colors border border-cyan-500/20 hover:border-cyan-400/40"
-            title={isMuted ? 'Включить звук' : 'Выключить звук'}
-          >
-            {isMuted ? <VolumeX size={14} className="text-cyan-500/60" /> : <Volume2 size={14} className="text-cyan-400/80" />}
-          </button>
+          {/* Volume slider + mute button group */}
+          <div className="flex items-center gap-1">
+            {!isMuted && (
+              <div className="hidden sm:flex items-center w-16 lg:w-20 relative group/vol">
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={Math.round(musicVolume * 100)}
+                  onChange={(e) => { e.stopPropagation(); setMusicVolume(Number(e.target.value) / 100); }}
+                  className="volume-slider w-full h-1 appearance-none cursor-pointer"
+                  title={`Volume: ${Math.round(musicVolume * 100)}%`}
+                  onClick={(e) => e.stopPropagation()}
+                />
+              </div>
+            )}
+            <button 
+              onClick={(e) => { e.stopPropagation(); toggleMute(); playClickSound(); }}
+              className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center hover:bg-cyan-500/10 rounded-full transition-colors border border-cyan-500/20 hover:border-cyan-400/40"
+              title={isMuted ? 'Включить звук' : 'Выключить звук'}
+            >
+              {isMuted ? <VolumeX size={14} className="text-cyan-500/60" /> : <Volume2 size={14} className="text-cyan-400/80" />}
+            </button>
+          </div>
         </div>
       </header>
 

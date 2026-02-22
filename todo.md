@@ -224,3 +224,9 @@
 - [x] Вернуть вращающиеся круги в CountdownTimer
 - [x] Убрать большие орбитальные кольца из AICore3D (3 EnergyRing + OrbitControls)
 - [x] Тестирование и чекпоинт
+
+## Volume Slider in Header — Feb 22, 2026
+- [x] Добавить setMusicVolume и musicVolume в useAudioEngine
+- [x] Создать слайдер громкости в header (Home.tsx) с HUD-стилем
+- [x] Добавить CSS стили volume-slider (webkit + moz) в index.css
+- [x] Тестирование (92 теста пройдено) и чекпоинт
