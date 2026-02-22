@@ -51,7 +51,13 @@ export function CountdownTimer({ scenario = 'base' }: CountdownTimerProps) {
 
   return (
     <div className="relative flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 hud-panel rounded-full aspect-square w-full max-w-[200px] sm:max-w-[260px] md:max-w-[300px] lg:max-w-[360px] mx-auto overflow-hidden group cursor-pointer transition-all duration-500 hover:scale-105 hover:shadow-[0_0_50px_rgba(6,182,212,0.3)]">
-
+      {/* Dynamic Rotating Rings - Clean & Symmetric */}
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+        <div className="absolute w-[95%] h-[95%] rounded-full border border-cyan-500/30 border-t-transparent border-b-transparent animate-[spin_20s_linear_infinite] group-hover:animate-[spin_5s_linear_infinite] transition-all duration-700"></div>
+        <div className="absolute w-[85%] h-[85%] rounded-full border-2 border-cyan-400/20 border-l-transparent border-r-transparent animate-[spin_15s_linear_infinite_reverse] group-hover:animate-[spin_3s_linear_infinite_reverse] group-hover:border-cyan-400/40 transition-all duration-700"></div>
+        <div className="absolute w-[75%] h-[75%] rounded-full border border-cyan-300/10 border-dashed animate-[spin_30s_linear_infinite] group-hover:scale-110 transition-transform duration-500"></div>
+        <div className="absolute w-[65%] h-[65%] rounded-full border-4 border-cyan-500/5 animate-pulse group-hover:border-cyan-500/20 group-hover:scale-90 transition-all duration-500"></div>
+      </div>
       
       <div className="z-10 text-center space-y-1 sm:space-y-2 relative flex flex-col items-center justify-center h-full pb-2 sm:pb-4">
         <h2 className="text-cyan-400 text-[8px] sm:text-[9px] tracking-[0.3em] uppercase animate-pulse font-bold mb-0.5 sm:mb-1">Time to Singularity</h2>

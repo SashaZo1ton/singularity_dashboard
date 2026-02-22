@@ -219,3 +219,8 @@
 ## Remove Spinning Rings from Timer — Feb 22, 2026
 - [x] Убрать три вращающихся круга вокруг таймера обратного отсчёта
 - [x] Тестирование и чекпоинт
+
+## Fix: Remove AICore3D orbital rings, restore timer rings — Feb 22, 2026
+- [x] Вернуть вращающиеся круги в CountdownTimer
+- [x] Убрать большие орбитальные кольца из AICore3D (3 EnergyRing + OrbitControls)
+- [x] Тестирование и чекпоинт

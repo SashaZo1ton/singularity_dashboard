@@ -181,21 +181,12 @@ function ThreeScene() {
       <CoreSphere />
       <InnerCore />
       
-      <EnergyRing radius={2.7} speed={0.3} tilt={Math.PI / 3} />
-      <EnergyRing radius={2.9} speed={-0.2} tilt={Math.PI / 2.2} />
-      <EnergyRing radius={3.1} speed={0.15} tilt={Math.PI / 4} />
+
       
       <ParticleField />
       <Stars radius={120} depth={60} count={4000} factor={3} saturation={0} fade speed={0.8} />
       
-      <OrbitControls 
-        enableZoom={false} 
-        enablePan={false}
-        autoRotate 
-        autoRotateSpeed={0.4}
-        maxPolarAngle={Math.PI / 1.5}
-        minPolarAngle={Math.PI / 3}
-      />
+
     </Canvas>
   );
 }
