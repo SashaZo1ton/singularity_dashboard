@@ -246,3 +246,10 @@
 - [x] Добавить meta description (141 символ)
 - [x] Добавить meta keywords (10 ключевых слов)
 - [x] Тестирование и чекпоинт
+
+## Open Graph Tags — Feb 22, 2026
+- [x] Создать OG-изображение 2752x1536 в HUD-стиле
+- [x] Загрузить изображение на CDN (manuscdn.com)
+- [x] Добавить og:type, og:title, og:description, og:image, og:image:width/height/alt
+- [x] Добавить Twitter Card теги (summary_large_image)
+- [x] Тестирование и чекпоинт
