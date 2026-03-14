@@ -163,11 +163,11 @@ export default function Home() {
               <Cpu size={13} className="sm:w-4 sm:h-4" />
               <span className="text-[9px] sm:text-[10px] tracking-[0.2em] font-bold" style={{ fontFamily: 'Orbitron, sans-serif' }}>COMPUTE & QUANTUM</span>
             </div>
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2 flex-1 overflow-hidden">
               <div className="relative">
                 <ComputeChart />
               </div>
-              <div className="relative border-t border-cyan-500/15 pt-3">
+              <div className="relative border-t border-cyan-500/10 pt-2">
                 <QuantumProcessor />
               </div>
             </div>

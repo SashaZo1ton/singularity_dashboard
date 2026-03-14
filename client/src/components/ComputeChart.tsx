@@ -141,30 +141,30 @@ export function ComputeChart() {
       className="w-full flex flex-col relative"
       onMouseEnter={playHoverSound}
     >
-      {/* Header metrics */}
-      <div className="flex justify-between items-start mb-1">
+      {/* Header metrics — compact row */}
+      <div className="flex justify-between items-center mb-1">
         <div className="flex items-baseline gap-1.5">
-          <span className="text-lg sm:text-xl font-bold text-white hud-text-glow-subtle" style={{ fontFamily: 'Orbitron, sans-serif' }}>
+          <span className="text-base sm:text-lg font-bold text-white hud-text-glow-subtle" style={{ fontFamily: 'Orbitron, sans-serif' }}>
             120+
           </span>
-          <span className="text-[6px] text-cyan-500/50 tracking-[0.15em]" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+          <span className="text-[5px] text-cyan-500/50 tracking-[0.15em]" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
             ZETTAFLOPS
           </span>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-3">
           <div className="text-right">
-            <div className="text-[9px] sm:text-[10px] font-bold text-cyan-300" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+            <div className="text-[9px] font-bold text-cyan-300" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
               ${SINGULARITY_DATA.compute.flopCost}
             </div>
-            <div className="text-[5px] text-cyan-500/40 tracking-[0.15em]" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+            <div className="text-[4px] text-cyan-500/40 tracking-[0.15em]" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
               $/PFLOP
             </div>
           </div>
           <div className="text-right">
-            <div className="text-[9px] sm:text-[10px] font-bold text-cyan-300" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+            <div className="text-[9px] font-bold text-cyan-300" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
               {SINGULARITY_DATA.compute.nvidiaShare}%
             </div>
-            <div className="text-[5px] text-cyan-500/40 tracking-[0.15em]" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+            <div className="text-[4px] text-cyan-500/40 tracking-[0.15em]" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
               NVIDIA
             </div>
           </div>
@@ -172,16 +172,16 @@ export function ComputeChart() {
       </div>
 
       {/* Canvas chart */}
-      <div className="relative" style={{ height: '75px' }}>
+      <div className="relative" style={{ height: '65px' }}>
         <canvas ref={canvasRef} className="absolute inset-0" />
       </div>
 
-      {/* Cluster Heatmap */}
-      <div className="mt-1.5 pt-1.5 border-t border-cyan-500/10">
-        <div className="text-[5px] text-cyan-500/35 tracking-[0.25em] mb-1" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+      {/* Cluster Heatmap — compact */}
+      <div className="mt-1 pt-1 border-t border-cyan-500/10">
+        <div className="text-[4px] text-cyan-500/35 tracking-[0.25em] mb-0.5" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
           TOP AI CLUSTERS
         </div>
-        <div className="flex gap-0.5 h-[14px]">
+        <div className="flex gap-0.5 h-[12px]">
           {CLUSTERS.map((cluster, idx) => {
             const widthPct = (cluster.size / maxSize) * 100;
             const heatColor = cluster.heat > 95 
@@ -208,10 +208,6 @@ export function ComputeChart() {
               </div>
             );
           })}
-        </div>
-        <div className="flex justify-between mt-0.5">
-          <span className="text-[4px] text-cyan-500/30" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>200K GPUs</span>
-          <span className="text-[4px] text-cyan-500/30" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>90K GPUs</span>
         </div>
       </div>
     </div>

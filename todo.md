@@ -294,3 +294,8 @@
 - [x] Переделать AI: нейросеть canvas, лидерборд моделей, 3 бенчмарка
 - [x] Переделать Compute & Quantum: canvas-график, хитмап кластеров, решётка кубитов
 - [x] Тестирование (92 теста passed) и чекпоинт
+
+## Fix Compute & Quantum Layout + Quantum Redesign — Mar 14, 2026
+- [x] Исправить layout: overflow-hidden, компактный gap
+- [x] Переделать Quantum: CSS qubit lattice, метрики, FT прогресс-бар
+- [x] Тестирование (92 теста passed) и чекпоинт
