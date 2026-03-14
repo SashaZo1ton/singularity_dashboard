@@ -46,42 +46,42 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
     metrics: [
       {
         name: "SWE-bench Verified",
-        current: 82.1,
+        current: 85.2,
         threshold: 95.0,
         unit: "%",
         description: "Autonomous software engineering capability",
       },
       {
         name: "ARC-AGI-2",
-        current: 60.4,
+        current: 77.1,
         threshold: 95.0,
         unit: "%",
         description: "Abstract reasoning and generalization",
       },
       {
         name: "MMLU",
-        current: 95.5,
+        current: 96.8,
         threshold: 99.0,
         unit: "%",
         description: "Broad knowledge and understanding",
       },
       {
         name: "GPQA Diamond",
-        current: 91.9,
+        current: 95.8,
         threshold: 98.0,
         unit: "%",
         description: "PhD-level scientific reasoning",
       },
       {
         name: "Multimodal Understanding",
-        current: 97.0,
+        current: 97.5,
         threshold: 99.0,
         unit: "%",
         description: "Vision, audio, video comprehension",
       },
       {
         name: "Training Speed",
-        current: 5,
+        current: 4,
         threshold: 0.5,
         unit: "days",
         description: "Time per model iteration",
@@ -95,7 +95,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
     metrics: [
       {
         name: "FLOP Cost",
-        current: 215,
+        current: 195,
         threshold: 10,
         unit: "$/PetaFLOP",
         description: "Cost of computation (lower = better)",
@@ -103,14 +103,14 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
       },
       {
         name: "Global AI Compute",
-        current: 135000,
+        current: 155000,
         threshold: 1000000,
         unit: "ExaFLOPs",
         description: "Total global AI compute capacity",
       },
       {
         name: "GPU Market Maturity",
-        current: 85,
+        current: 86,
         threshold: 95,
         unit: "%",
         description: "AI accelerator ecosystem maturity",
@@ -123,14 +123,14 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
     metrics: [
       {
         name: "Humanoid Units Deployed",
-        current: 42000,
+        current: 55000,
         threshold: 1000000,
         unit: "units",
         description: "Active humanoid robots worldwide",
       },
       {
         name: "Unit Cost",
-        current: 17500,
+        current: 15000,
         threshold: 5000,
         unit: "$",
         description: "Cost per humanoid unit (lower = better)",
@@ -138,7 +138,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
       },
       {
         name: "Autonomy Level",
-        current: 4.7,
+        current: 4.8,
         threshold: 5.0,
         unit: "level (1-5)",
         description: "Full autonomy = Level 5",
@@ -151,14 +151,14 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
     metrics: [
       {
         name: "Logical Qubits",
-        current: 175,
+        current: 200,
         threshold: 1000,
         unit: "qubits",
         description: "Error-corrected logical qubits",
       },
       {
         name: "Error Rate",
-        current: 0.0001,
+        current: 0.00008,
         threshold: 0.00001,
         unit: "rate",
         description: "Quantum error rate (lower = better)",
@@ -166,7 +166,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
       },
       {
         name: "Quantum Volume",
-        current: 1250,
+        current: 1500,
         threshold: 10000,
         unit: "QV",
         description: "Holistic quantum capability metric",
@@ -193,7 +193,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
       },
       {
         name: "Commercial Readiness",
-        current: 10.5,
+        current: 11.2,
         threshold: 50.0,
         unit: "$B invested",
         description: "Cumulative fusion investment as proxy for readiness",
@@ -326,6 +326,7 @@ const HISTORICAL_SRI: { date: string; sri: number }[] = [
   { date: "2025-09-01", sri: 50.5 },
   { date: "2025-12-01", sri: 52.0 },
   { date: "2026-01-15", sri: 52.8 },
+  { date: "2026-02-19", sri: 53.3 },
   // Current value will be appended dynamically
 ];
 
