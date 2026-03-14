@@ -156,14 +156,22 @@ export default function Home() {
           <div 
             onClick={() => { setModalType('compute'); playModalOpenSound(); }}
             onMouseEnter={playHoverSound}
-            className="flex-1 min-h-[250px] sm:min-h-[270px] lg:min-h-0 hud-panel p-3 sm:p-4 flex flex-col hover:border-cyan-400/40 transition-all duration-500 lg:hover:scale-[1.01] group cursor-pointer relative"
+            className="flex-1 min-h-[250px] sm:min-h-[270px] lg:min-h-0 hud-panel p-3 sm:p-4 flex flex-col hover:border-cyan-400/40 transition-all duration-500 lg:hover:scale-[1.01] group cursor-pointer relative overflow-hidden"
           >
             <div className="hud-panel-corners absolute inset-0 pointer-events-none" />
-            <div className="flex items-center gap-2 mb-3 text-cyan-400/70 border-b border-cyan-500/15 pb-2">
+            {/* Subtle circuit board background pattern */}
+            <div className="absolute inset-0 opacity-[0.02] pointer-events-none"
+              style={{ backgroundImage: 'radial-gradient(circle, rgba(147,100,255,1) 1px, transparent 1px)', backgroundSize: '16px 16px' }}
+            />
+            <div className="flex items-center gap-2 mb-2 text-cyan-400/70 border-b border-cyan-500/15 pb-2 relative z-10">
               <Cpu size={13} className="sm:w-4 sm:h-4" />
               <span className="text-[9px] sm:text-[10px] tracking-[0.2em] font-bold" style={{ fontFamily: 'Orbitron, sans-serif' }}>COMPUTE & QUANTUM</span>
+              <div className="ml-auto flex items-center gap-1">
+                <div className="w-1.5 h-1.5 rounded-full bg-cyan-400/80 animate-pulse" />
+                <span className="text-[7px] text-cyan-400/60" style={{ fontFamily: 'Share Tech Mono, monospace' }}>ONLINE</span>
+              </div>
             </div>
-            <div className="flex flex-col gap-2 flex-1 overflow-hidden">
+            <div className="flex flex-col gap-2 flex-1 relative z-10">
               <div className="relative">
                 <ComputeChart />
               </div>
