@@ -4,22 +4,19 @@ import { useEffect, useState } from "react";
 
 const quantum = SINGULARITY_DATA.quantum;
 
-// Generate qubit chip visualization — 8x5 grid = 40 cells
-const ROWS = 5;
-const COLS = 8;
-const TOTAL_CELLS = ROWS * COLS;
-const ACTIVE_QUBITS = 32; // visual representation of active logical qubits
+// Quantum chip — 10x6 grid with diamond connectivity pattern
+const ROWS = 6;
+const COLS = 10;
 
-const QUBIT_CELLS = Array.from({ length: TOTAL_CELLS }, (_, i) => {
+const QUBIT_CELLS = Array.from({ length: ROWS * COLS }, (_, i) => {
   const row = Math.floor(i / COLS);
   const col = i % COLS;
-  // Create a diamond/cross pattern for active qubits (like a real quantum chip layout)
   const centerRow = (ROWS - 1) / 2;
   const centerCol = (COLS - 1) / 2;
-  const dist = Math.abs(row - centerRow) + Math.abs(col - centerCol);
-  const isActive = dist <= 3.5;
-  const intensity = isActive ? Math.max(0, 1 - dist / 4) : 0;
-  return { row, col, isActive, intensity };
+  const dist = Math.sqrt(Math.pow((row - centerRow) / centerRow, 2) + Math.pow((col - centerCol) / centerCol, 2));
+  const isActive = dist <= 0.85;
+  const intensity = isActive ? Math.max(0, 1 - dist) : 0;
+  return { isActive, intensity };
 });
 
 export function QuantumProcessor() {
@@ -27,158 +24,88 @@ export function QuantumProcessor() {
   const [pulse, setPulse] = useState(0);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setPulse(p => (p + 1) % 200);
-    }, 50);
+    const interval = setInterval(() => setPulse(p => (p + 1) % 200), 50);
     return () => clearInterval(interval);
   }, []);
 
   const errorRate = quantum.errorRate;
-  const targetRate = 0.000001; // 10^-6 fault tolerant
+  const targetRate = 0.000001;
   const progressToFT = Math.min(100, Math.round((Math.log10(1 / errorRate) / Math.log10(1 / targetRate)) * 100));
 
-  // Leaders display
-  const topLeaders = quantum.leaders.slice(0, 5);
-
   return (
-    <div className="w-full" onMouseEnter={playHoverSound}>
-      {/* Header */}
-      <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center gap-1.5">
-          <span className="text-[8px] sm:text-[9px] tracking-[0.2em] text-cyan-400/60 font-bold" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
-            QUANTUM COMPUTING
-          </span>
-        </div>
-        <span 
-          className="text-[6px] px-1.5 py-0.5 rounded-sm tracking-wider"
-          style={{ 
-            fontFamily: 'Share Tech Mono, monospace',
-            background: `rgba(147, 51, 234, ${0.15 + Math.sin(pulse * 0.04) * 0.05})`,
-            color: 'rgba(192, 132, 252, 0.9)',
-            border: '0.5px solid rgba(147, 51, 234, 0.3)',
-          }}
-        >
-          SUPERPOSITION
-        </span>
-      </div>
-
-      {/* Main content: Chip visualization + Metrics side by side */}
-      <div className="flex gap-3">
-        {/* Left: Quantum Chip Visualization */}
-        <div className="flex-shrink-0 relative">
-          {/* Chip border */}
+    <div className="w-full flex flex-col items-center" onMouseEnter={playHoverSound}>
+      {/* Centered QPU chip visualization */}
+      <div className="flex items-center gap-3 w-full">
+        {/* QPU Chip — same size as GPU */}
+        <div className="relative flex-shrink-0">
           <div 
-            className="p-1 rounded-sm relative"
+            className="p-1.5 rounded-sm relative"
             style={{ 
               border: '1px solid rgba(147, 51, 234, 0.2)',
-              background: 'rgba(147, 51, 234, 0.03)',
+              background: 'linear-gradient(135deg, rgba(30, 10, 60, 0.3), rgba(60, 20, 100, 0.1))',
             }}
           >
-            {/* Chip glow */}
+            {/* Ambient glow */}
             <div 
               className="absolute inset-0 rounded-sm pointer-events-none"
               style={{
-                background: 'radial-gradient(circle at center, rgba(147, 51, 234, 0.08) 0%, transparent 70%)',
-                opacity: 0.6 + Math.sin(pulse * 0.03) * 0.4,
+                background: 'radial-gradient(circle at center, rgba(147, 100, 255, 0.12) 0%, transparent 70%)',
+                opacity: 0.5 + Math.sin(pulse * 0.025) * 0.5,
               }}
             />
             
             {/* Qubit grid */}
-            <div className="grid gap-[1.5px] relative z-10" style={{ gridTemplateColumns: `repeat(${COLS}, 7px)` }}>
+            <div className="grid gap-[1px] relative z-10" style={{ gridTemplateColumns: `repeat(${COLS}, 6px)` }}>
               {QUBIT_CELLS.map((cell, i) => {
-                const cellPulse = Math.sin(pulse * 0.04 + i * 0.3) * 0.3 + 0.7;
-                const baseAlpha = cell.intensity * cellPulse;
-                
+                const p = Math.sin(pulse * 0.04 + i * 0.25) * 0.35 + 0.65;
+                const alpha = cell.intensity * p;
                 return (
                   <div
                     key={i}
-                    className="w-[7px] h-[7px] rounded-[1px]"
+                    className="w-[6px] h-[6px] rounded-[0.5px]"
                     style={{
                       background: cell.isActive
-                        ? `rgba(147, 130, 255, ${0.2 + baseAlpha * 0.6})`
-                        : 'rgba(30, 20, 60, 0.4)',
-                      boxShadow: cell.isActive && cell.intensity > 0.5
-                        ? `0 0 ${3 + cellPulse * 2}px rgba(147, 100, 255, ${baseAlpha * 0.5})`
+                        ? `rgba(147, 130, 255, ${0.1 + alpha * 0.6})`
+                        : 'rgba(20, 10, 40, 0.3)',
+                      boxShadow: cell.isActive && cell.intensity > 0.6
+                        ? `0 0 ${2 + p * 2}px rgba(147, 100, 255, ${alpha * 0.4})`
                         : 'none',
                     }}
                   />
                 );
               })}
             </div>
-            
-            {/* Chip label */}
             <div className="text-center mt-0.5">
-              <span className="text-[4px] text-purple-400/40 tracking-[0.2em]" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
-                QPU TOPOLOGY
+              <span className="text-[4px] text-purple-400/30 tracking-[0.15em]" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+                QPU · {quantum.qubits} LOGICAL
               </span>
             </div>
           </div>
         </div>
 
-        {/* Right: Key Metrics */}
-        <div className="flex-1 flex flex-col justify-between min-w-0">
-          {/* Logical Qubits — main number */}
+        {/* Key metrics — compact, right side */}
+        <div className="flex-1 flex flex-col justify-center gap-1.5 min-w-0">
           <div>
             <div className="flex items-baseline gap-1">
-              <span className="text-lg sm:text-xl font-bold text-white hud-text-glow-subtle" style={{ fontFamily: 'Orbitron, sans-serif' }}>
+              <span className="text-xl sm:text-2xl font-bold text-white hud-text-glow-subtle" style={{ fontFamily: 'Orbitron, sans-serif' }}>
                 {quantum.qubits}
               </span>
               <span className="text-[6px] text-cyan-500/40 tracking-wider" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
                 LOGICAL
               </span>
             </div>
-            <div className="text-[7px] text-cyan-500/30" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+            <div className="text-[7px] text-cyan-500/30 mt-0.5" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
               {quantum.physicalQubits.toLocaleString()} physical · QV {quantum.volume.toLocaleString()}
             </div>
           </div>
 
-          {/* Error rate with visual indicator */}
-          <div className="mt-1.5">
-            <div className="flex items-center gap-1 mb-0.5">
-              <span className="text-[6px] text-cyan-500/40 tracking-wider" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
-                ERROR RATE
-              </span>
-              <span className="text-[8px] font-bold text-purple-300/80" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
-                {quantum.errorRate}
-              </span>
-            </div>
-            {/* Error rate scale: 10^-1 to 10^-6 */}
-            <div className="flex gap-[2px] items-end h-[10px]">
-              {[1, 2, 3, 4, 5, 6].map((exp) => {
-                const currentExp = Math.log10(1 / quantum.errorRate);
-                const filled = currentExp >= exp;
-                const partial = !filled && currentExp > exp - 1;
-                return (
-                  <div key={exp} className="flex-1 flex flex-col items-center gap-[1px]">
-                    <div 
-                      className="w-full rounded-sm"
-                      style={{ 
-                        height: `${3 + exp}px`,
-                        background: filled 
-                          ? 'linear-gradient(180deg, rgba(147, 130, 255, 0.7), rgba(0, 240, 255, 0.5))'
-                          : partial
-                            ? 'rgba(147, 130, 255, 0.25)'
-                            : 'rgba(30, 20, 60, 0.4)',
-                        boxShadow: filled ? '0 0 4px rgba(147, 130, 255, 0.3)' : 'none',
-                      }}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-            <div className="flex justify-between text-[4px] text-cyan-500/25 mt-[1px]" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
-              <span>10⁻¹</span>
-              <span>10⁻⁶ FT</span>
-            </div>
-          </div>
-
-          {/* Fault Tolerance Progress Bar */}
-          <div className="mt-1.5">
+          {/* Fault Tolerance progress */}
+          <div>
             <div className="flex justify-between items-center mb-0.5">
-              <span className="text-[5px] text-cyan-500/40 tracking-wider" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+              <span className="text-[5px] text-cyan-500/35 tracking-wider" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
                 FAULT TOLERANCE
               </span>
-              <span className="text-[7px] text-purple-300 font-bold" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+              <span className="text-[7px] text-purple-300/80 font-bold" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
                 {progressToFT}%
               </span>
             </div>
@@ -193,19 +120,6 @@ export function QuantumProcessor() {
               />
             </div>
           </div>
-        </div>
-      </div>
-
-      {/* Bottom: Leaders ticker */}
-      <div className="mt-1.5 pt-1 border-t border-cyan-500/8 flex items-center gap-1.5">
-        <span className="text-[6px] text-cyan-500/25 flex-shrink-0" style={{ fontFamily: 'Share Tech Mono, monospace' }}>{">"} LEADERS:</span>
-        <div className="flex gap-2 text-[6px] text-purple-400/40 overflow-hidden" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
-          {topLeaders.map((leader, i) => (
-            <span key={i} className="flex items-center gap-0.5 whitespace-nowrap">
-              <span className="w-1 h-1 rounded-full" style={{ background: 'rgba(147, 130, 255, 0.4)' }} />
-              {leader}
-            </span>
-          ))}
         </div>
       </div>
     </div>

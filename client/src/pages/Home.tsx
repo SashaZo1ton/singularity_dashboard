@@ -159,9 +159,9 @@ export default function Home() {
             className="flex-1 min-h-[250px] sm:min-h-[270px] lg:min-h-0 hud-panel p-3 sm:p-4 flex flex-col hover:border-cyan-400/40 transition-all duration-500 lg:hover:scale-[1.01] group cursor-pointer relative overflow-hidden"
           >
             <div className="hud-panel-corners absolute inset-0 pointer-events-none" />
-            {/* Subtle circuit board background pattern */}
-            <div className="absolute inset-0 opacity-[0.02] pointer-events-none"
-              style={{ backgroundImage: 'radial-gradient(circle, rgba(147,100,255,1) 1px, transparent 1px)', backgroundSize: '16px 16px' }}
+            {/* Subtle dot grid background */}
+            <div className="absolute inset-0 opacity-[0.015] pointer-events-none"
+              style={{ backgroundImage: 'radial-gradient(circle, rgba(0,240,255,1) 0.5px, transparent 0.5px)', backgroundSize: '12px 12px' }}
             />
             <div className="flex items-center gap-2 mb-2 text-cyan-400/70 border-b border-cyan-500/15 pb-2 relative z-10">
               <Cpu size={13} className="sm:w-4 sm:h-4" />
@@ -171,7 +171,7 @@ export default function Home() {
                 <span className="text-[7px] text-cyan-400/60" style={{ fontFamily: 'Share Tech Mono, monospace' }}>ONLINE</span>
               </div>
             </div>
-            <div className="flex flex-col gap-2 flex-1 relative z-10">
+            <div className="flex flex-col gap-2 flex-1 relative z-10 justify-evenly">
               <div className="relative">
                 <ComputeChart />
               </div>
