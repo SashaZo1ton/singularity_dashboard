@@ -226,120 +226,253 @@ export default function Home() {
 
         {/* RIGHT COLUMN: Robotics & Fusion */}
         <div className="flex flex-col gap-2 sm:gap-3 lg:gap-4 h-auto lg:h-full order-3 lg:order-3">
-          {/* Robotics Panel — with humanoid icon */}
+          {/* Robotics Panel — HUD Blueprint Style */}
           <div 
             onClick={() => { setModalType('robotics'); playModalOpenSound(); }}
             onMouseEnter={playHoverSound}
-            className="flex-1 min-h-[220px] sm:min-h-[240px] lg:min-h-0 hud-panel p-3 sm:p-4 flex flex-col hover:border-cyan-400/40 transition-all duration-500 lg:hover:scale-[1.01] group cursor-pointer relative"
+            className="flex-1 min-h-[220px] sm:min-h-[240px] lg:min-h-0 hud-panel p-3 sm:p-4 flex flex-col hover:border-cyan-400/40 transition-all duration-500 lg:hover:scale-[1.01] group cursor-pointer relative overflow-hidden"
           >
             <div className="hud-panel-corners absolute inset-0 pointer-events-none" />
-            <div className="flex items-center gap-2 mb-2 text-cyan-400/70 border-b border-cyan-500/15 pb-2">
+            {/* Subtle blueprint grid background */}
+            <div className="absolute inset-0 opacity-[0.03] pointer-events-none"
+              style={{ backgroundImage: 'linear-gradient(rgba(0,240,255,1) 1px, transparent 1px), linear-gradient(90deg, rgba(0,240,255,1) 1px, transparent 1px)', backgroundSize: '20px 20px' }}
+            />
+            
+            <div className="flex items-center gap-2 mb-2 text-cyan-400/70 border-b border-cyan-500/15 pb-2 relative z-10">
               <Bot size={13} className="sm:w-4 sm:h-4" />
               <span className="text-[9px] sm:text-[10px] tracking-[0.2em] font-bold" style={{ fontFamily: 'Orbitron, sans-serif' }}>ROBOTICS & AUTOMATION</span>
+              <div className="ml-auto flex items-center gap-1">
+                <div className="w-1.5 h-1.5 rounded-full bg-green-400/80 animate-pulse" />
+                <span className="text-[7px] text-green-400/60" style={{ fontFamily: 'Share Tech Mono, monospace' }}>ACTIVE</span>
+              </div>
             </div>
-            <div className="flex-1 flex flex-col justify-between">
-              {/* Main stat */}
-              <div className="flex justify-between items-start">
-                <div>
-                  <div className="text-3xl sm:text-4xl font-bold text-white tracking-tighter hud-text-glow-subtle" style={{ fontFamily: 'Orbitron, sans-serif' }}>{SINGULARITY_DATA.robotics.humanoidsProduced.toLocaleString()}</div>
-                  <div className="text-[7px] sm:text-[8px] text-cyan-500/40 tracking-[0.2em] mt-0.5" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>HUMANOIDS</div>
+
+            <div className="flex-1 flex flex-col justify-between relative z-10">
+              {/* Top row: Main stat + HUD Robot Blueprint */}
+              <div className="flex justify-between items-start gap-2">
+                <div className="flex-1">
+                  <div className="text-2xl sm:text-3xl font-bold text-white tracking-tighter hud-text-glow-subtle" style={{ fontFamily: 'Orbitron, sans-serif' }}>{SINGULARITY_DATA.robotics.humanoidsProduced.toLocaleString()}</div>
+                  <div className="text-[7px] sm:text-[8px] text-cyan-500/40 tracking-[0.2em] mt-0.5" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>ACTIVE HUMANOIDS</div>
+                  
+                  {/* Mini production growth sparkline */}
+                  <div className="mt-2 flex items-end gap-[2px] h-6">
+                    {[50, 200, 1500, 8000, 25000, 55000].map((v, i) => (
+                      <div key={i} className="flex-1 rounded-t-sm transition-all" style={{
+                        height: `${Math.max(3, (v / 55000) * 100)}%`,
+                        background: i === 5 ? 'linear-gradient(180deg, rgba(0,240,255,0.8), rgba(0,240,255,0.3))' : 'rgba(0,240,255,0.15)',
+                        boxShadow: i === 5 ? '0 0 6px rgba(0,240,255,0.4)' : 'none',
+                      }} />
+                    ))}
+                  </div>
+                  <div className="flex justify-between text-[6px] text-cyan-500/25 mt-0.5" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+                    <span>'21</span><span>'26</span>
+                  </div>
                 </div>
-                {/* Humanoid icon */}
-                <div className="relative w-14 h-20 sm:w-16 sm:h-24 flex items-center justify-center">
-                  <svg viewBox="0 0 40 60" className="w-full h-full" fill="none">
-                    {/* Head */}
-                    <circle cx="20" cy="8" r="5" stroke="rgba(0,200,255,0.6)" strokeWidth="1" fill="rgba(0,200,255,0.05)" />
-                    {/* Body */}
-                    <line x1="20" y1="13" x2="20" y2="35" stroke="rgba(0,200,255,0.5)" strokeWidth="1.2" />
-                    {/* Arms */}
-                    <line x1="20" y1="18" x2="10" y2="28" stroke="rgba(0,200,255,0.4)" strokeWidth="1" />
-                    <line x1="20" y1="18" x2="30" y2="28" stroke="rgba(0,200,255,0.4)" strokeWidth="1" />
-                    {/* Legs */}
-                    <line x1="20" y1="35" x2="13" y2="50" stroke="rgba(0,200,255,0.4)" strokeWidth="1" />
-                    <line x1="20" y1="35" x2="27" y2="50" stroke="rgba(0,200,255,0.4)" strokeWidth="1" />
-                    {/* Joints */}
-                    <circle cx="20" cy="18" r="1.5" fill="rgba(0,240,255,0.7)" />
-                    <circle cx="10" cy="28" r="1" fill="rgba(0,240,255,0.5)" />
-                    <circle cx="30" cy="28" r="1" fill="rgba(0,240,255,0.5)" />
-                    <circle cx="13" cy="50" r="1" fill="rgba(0,240,255,0.5)" />
-                    <circle cx="27" cy="50" r="1" fill="rgba(0,240,255,0.5)" />
-                    {/* Glow */}
-                    <circle cx="20" cy="8" r="3" fill="rgba(0,200,255,0.15)" />
+
+                {/* HUD Robot Blueprint — detailed technical drawing */}
+                <div className="relative w-16 h-24 sm:w-20 sm:h-28 flex-shrink-0">
+                  <svg viewBox="0 0 60 90" className="w-full h-full" fill="none">
+                    {/* Head — visor style */}
+                    <rect x="20" y="2" width="20" height="14" rx="3" stroke="rgba(0,240,255,0.5)" strokeWidth="0.8" fill="rgba(0,240,255,0.03)" />
+                    <line x1="22" y1="8" x2="38" y2="8" stroke="rgba(0,240,255,0.6)" strokeWidth="0.6" />
+                    <circle cx="26" cy="8" r="1.5" fill="rgba(0,240,255,0.5)" />
+                    <circle cx="34" cy="8" r="1.5" fill="rgba(0,240,255,0.5)" />
+                    {/* Neck */}
+                    <line x1="30" y1="16" x2="30" y2="20" stroke="rgba(0,240,255,0.4)" strokeWidth="0.8" />
+                    {/* Torso — armored plates */}
+                    <path d="M18 20 L42 20 L44 45 L16 45 Z" stroke="rgba(0,240,255,0.45)" strokeWidth="0.8" fill="rgba(0,240,255,0.02)" />
+                    <line x1="30" y1="20" x2="30" y2="45" stroke="rgba(0,240,255,0.15)" strokeWidth="0.5" strokeDasharray="2 2" />
+                    {/* Arc reactor core */}
+                    <circle cx="30" cy="30" r="4" stroke="rgba(0,240,255,0.6)" strokeWidth="0.6" fill="rgba(0,240,255,0.08)" />
+                    <circle cx="30" cy="30" r="2" fill="rgba(0,240,255,0.3)">
+                      <animate attributeName="opacity" values="0.3;0.7;0.3" dur="2s" repeatCount="indefinite" />
+                    </circle>
+                    {/* Arms — articulated */}
+                    <path d="M18 22 L8 32 L6 42" stroke="rgba(0,240,255,0.4)" strokeWidth="0.8" fill="none" strokeLinejoin="round" />
+                    <path d="M42 22 L52 32 L54 42" stroke="rgba(0,240,255,0.4)" strokeWidth="0.8" fill="none" strokeLinejoin="round" />
+                    {/* Arm joints */}
+                    <circle cx="8" cy="32" r="1.5" stroke="rgba(0,240,255,0.5)" strokeWidth="0.5" fill="rgba(0,240,255,0.1)" />
+                    <circle cx="52" cy="32" r="1.5" stroke="rgba(0,240,255,0.5)" strokeWidth="0.5" fill="rgba(0,240,255,0.1)" />
+                    {/* Hands */}
+                    <circle cx="6" cy="42" r="2" stroke="rgba(0,240,255,0.3)" strokeWidth="0.5" fill="rgba(0,240,255,0.05)" />
+                    <circle cx="54" cy="42" r="2" stroke="rgba(0,240,255,0.3)" strokeWidth="0.5" fill="rgba(0,240,255,0.05)" />
+                    {/* Legs — mechanical */}
+                    <path d="M22 45 L20 62 L18 75" stroke="rgba(0,240,255,0.4)" strokeWidth="0.8" fill="none" strokeLinejoin="round" />
+                    <path d="M38 45 L40 62 L42 75" stroke="rgba(0,240,255,0.4)" strokeWidth="0.8" fill="none" strokeLinejoin="round" />
+                    {/* Knee joints */}
+                    <circle cx="20" cy="62" r="1.5" stroke="rgba(0,240,255,0.5)" strokeWidth="0.5" fill="rgba(0,240,255,0.1)" />
+                    <circle cx="40" cy="62" r="1.5" stroke="rgba(0,240,255,0.5)" strokeWidth="0.5" fill="rgba(0,240,255,0.1)" />
+                    {/* Feet */}
+                    <rect x="14" y="74" width="8" height="3" rx="1" stroke="rgba(0,240,255,0.3)" strokeWidth="0.5" fill="rgba(0,240,255,0.05)" />
+                    <rect x="38" y="74" width="8" height="3" rx="1" stroke="rgba(0,240,255,0.3)" strokeWidth="0.5" fill="rgba(0,240,255,0.05)" />
+                    {/* Technical annotations — dimension lines */}
+                    <line x1="2" y1="2" x2="2" y2="77" stroke="rgba(0,240,255,0.15)" strokeWidth="0.3" strokeDasharray="1 2" />
+                    <line x1="1" y1="2" x2="3" y2="2" stroke="rgba(0,240,255,0.2)" strokeWidth="0.3" />
+                    <line x1="1" y1="77" x2="3" y2="77" stroke="rgba(0,240,255,0.2)" strokeWidth="0.3" />
+                    {/* Scanning line animation */}
+                    <line x1="5" y1="0" x2="55" y2="0" stroke="rgba(0,240,255,0.4)" strokeWidth="0.5">
+                      <animateTransform attributeName="transform" type="translate" values="0,0;0,85;0,0" dur="4s" repeatCount="indefinite" />
+                      <animate attributeName="opacity" values="0.6;0.1;0.6" dur="4s" repeatCount="indefinite" />
+                    </line>
                   </svg>
                 </div>
               </div>
 
-              {/* Progress bars */}
-              <div className="space-y-2.5 my-2">
-                <div className="space-y-1">
-                  <div className="flex justify-between text-[7px] sm:text-[8px] text-cyan-400/60" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
-                    <span className="tracking-wider">Autonomy level</span>
-                    <span style={{ fontFamily: 'Share Tech Mono, monospace' }}>{SINGULARITY_DATA.robotics.autonomyLevel}</span>
-                  </div>
-                  <div className="w-full hud-progress h-1.5 rounded-full">
-                    <div className="hud-progress-bar h-full rounded-full" style={{ width: `${(SINGULARITY_DATA.robotics.autonomyLevel / 5) * 100}%` }} />
+              {/* Metrics grid — 3 columns */}
+              <div className="grid grid-cols-3 gap-1.5 my-2">
+                <div className="text-center p-1.5 rounded" style={{ background: 'rgba(0,240,255,0.03)', border: '1px solid rgba(0,240,255,0.08)' }}>
+                  <div className="text-sm sm:text-base font-bold text-white" style={{ fontFamily: 'Share Tech Mono, monospace' }}>{SINGULARITY_DATA.robotics.autonomyLevel}</div>
+                  <div className="text-[6px] text-cyan-500/40 tracking-wider" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>AUTONOMY</div>
+                  <div className="w-full h-0.5 mt-1 rounded-full" style={{ background: 'rgba(0,240,255,0.1)' }}>
+                    <div className="h-full rounded-full" style={{ width: `${(SINGULARITY_DATA.robotics.autonomyLevel / 5) * 100}%`, background: 'linear-gradient(90deg, rgba(0,255,136,0.6), rgba(0,240,255,0.8))', boxShadow: '0 0 4px rgba(0,240,255,0.4)' }} />
                   </div>
                 </div>
-                <div className="space-y-1">
-                  <div className="flex justify-between text-[7px] sm:text-[8px] text-cyan-400/60" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
-                    <span className="tracking-wider">Cost</span>
-                    <span style={{ fontFamily: 'Share Tech Mono, monospace' }}>${SINGULARITY_DATA.robotics.costPerUnit.toLocaleString()}</span>
+                <div className="text-center p-1.5 rounded" style={{ background: 'rgba(0,240,255,0.03)', border: '1px solid rgba(0,240,255,0.08)' }}>
+                  <div className="text-sm sm:text-base font-bold text-white" style={{ fontFamily: 'Share Tech Mono, monospace' }}>${(SINGULARITY_DATA.robotics.costPerUnit / 1000).toFixed(0)}K</div>
+                  <div className="text-[6px] text-cyan-500/40 tracking-wider" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>UNIT COST</div>
+                  <div className="w-full h-0.5 mt-1 rounded-full" style={{ background: 'rgba(0,240,255,0.1)' }}>
+                    <div className="h-full rounded-full" style={{ width: `${Math.min(100, (1 - SINGULARITY_DATA.robotics.costPerUnit / 50000) * 100)}%`, background: 'linear-gradient(90deg, rgba(255,191,0,0.6), rgba(0,240,255,0.8))', boxShadow: '0 0 4px rgba(0,240,255,0.4)' }} />
                   </div>
-                  <div className="w-full hud-progress h-1.5 rounded-full">
-                    <div className="hud-progress-bar h-full rounded-full" style={{ width: `${Math.min(100, (1 - SINGULARITY_DATA.robotics.costPerUnit / 50000) * 100)}%` }} />
+                </div>
+                <div className="text-center p-1.5 rounded" style={{ background: 'rgba(0,240,255,0.03)', border: '1px solid rgba(0,240,255,0.08)' }}>
+                  <div className="text-sm sm:text-base font-bold text-white" style={{ fontFamily: 'Share Tech Mono, monospace' }}>3B</div>
+                  <div className="text-[6px] text-cyan-500/40 tracking-wider" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>2060 FCST</div>
+                  <div className="w-full h-0.5 mt-1 rounded-full" style={{ background: 'rgba(0,240,255,0.1)' }}>
+                    <div className="h-full rounded-full" style={{ width: '1.8%', background: 'linear-gradient(90deg, rgba(0,240,255,0.4), rgba(0,240,255,0.6))', boxShadow: '0 0 4px rgba(0,240,255,0.3)' }} />
                   </div>
                 </div>
               </div>
 
-              {/* Systems list */}
-              <div className="text-[7px] sm:text-[8px] text-cyan-500/30 border-t border-cyan-500/10 pt-2 leading-relaxed" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
-                {">"} SYSTEMS: {SINGULARITY_DATA.robotics.keyPlayers.join(" / ")}
+              {/* Key players ticker */}
+              <div className="border-t border-cyan-500/10 pt-1.5 overflow-hidden">
+                <div className="flex items-center gap-2">
+                  <span className="text-[7px] text-cyan-500/30 flex-shrink-0" style={{ fontFamily: 'Share Tech Mono, monospace' }}>{">"}  SYS:</span>
+                  <div className="overflow-hidden flex-1">
+                    <div className="flex gap-3 text-[7px] text-cyan-500/40 whitespace-nowrap" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+                      {SINGULARITY_DATA.robotics.keyPlayers.map((p, i) => (
+                        <span key={i} className="flex items-center gap-1">
+                          <span className="w-1 h-1 rounded-full bg-cyan-500/30" />
+                          {p}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Fusion Panel — with tokamak visualization */}
+          {/* Fusion Panel — Tokamak + ITER Progress */}
           <div 
             onClick={() => { setModalType('fusion'); playModalOpenSound(); }}
             onMouseEnter={playHoverSound}
-            className="flex-1 min-h-[220px] sm:min-h-[240px] lg:min-h-0 hud-panel p-3 sm:p-4 flex flex-col hover:border-cyan-400/40 transition-all duration-500 lg:hover:scale-[1.01] group cursor-pointer relative"
+            className="flex-1 min-h-[220px] sm:min-h-[240px] lg:min-h-0 hud-panel p-3 sm:p-4 flex flex-col hover:border-cyan-400/40 transition-all duration-500 lg:hover:scale-[1.01] group cursor-pointer relative overflow-hidden"
           >
             <div className="hud-panel-corners absolute inset-0 pointer-events-none" />
-            <div className="flex items-center gap-2 mb-2 text-cyan-400/70 border-b border-cyan-500/15 pb-2">
+            {/* Radial energy glow background */}
+            <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse at 50% 60%, rgba(0,240,255,0.04) 0%, transparent 70%)' }} />
+            
+            <div className="flex items-center gap-2 mb-2 text-cyan-400/70 border-b border-cyan-500/15 pb-2 relative z-10">
               <Atom size={13} className="sm:w-4 sm:h-4" />
               <span className="text-[9px] sm:text-[10px] tracking-[0.2em] font-bold" style={{ fontFamily: 'Orbitron, sans-serif' }}>NUCLEAR FUSION</span>
+              <div className="ml-auto flex items-center gap-1">
+                <div className="w-1.5 h-1.5 rounded-full bg-amber-400/80 animate-pulse" />
+                <span className="text-[7px] text-amber-400/60" style={{ fontFamily: 'Share Tech Mono, monospace' }}>ITER</span>
+              </div>
             </div>
-            <div className="flex-1 flex flex-col justify-between">
-              {/* Q-factor + Investment */}
-              <div className="flex justify-between items-start mb-2">
-                <div>
-                  <div className="text-[7px] text-cyan-500/50 tracking-wider" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>Q-FACTOR</div>
-                  <div className="text-lg sm:text-xl text-white font-bold" style={{ fontFamily: 'Share Tech Mono, monospace' }}>{SINGULARITY_DATA.nuclear.fusionQ}</div>
+
+            <div className="flex-1 flex flex-col justify-between relative z-10">
+              {/* Top: Compact reactor + Q-factor */}
+              <div className="flex items-start gap-3">
+                {/* Mini Tokamak reactor */}
+                <div className="relative w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0">
+                  {/* Outer ring */}
+                  <div className="absolute inset-0 rounded-full border border-cyan-500/25 animate-[spin_12s_linear_infinite]" />
+                  {/* Inner ring */}
+                  <div className="absolute inset-1.5 rounded-full border border-cyan-400/15 border-t-cyan-400/40 animate-[spin_7s_linear_infinite_reverse]" />
+                  {/* Plasma core */}
+                  <div className="absolute inset-4 sm:inset-5 rounded-full flex items-center justify-center"
+                    style={{
+                      background: 'radial-gradient(circle, rgba(0,240,255,0.9) 0%, rgba(0,191,255,0.6) 50%, transparent 100%)',
+                      boxShadow: '0 0 20px rgba(0,240,255,0.4), 0 0 40px rgba(0,191,255,0.15)',
+                      animation: 'pulse-ring 3s ease-in-out infinite',
+                    }}
+                  >
+                    <span className="text-white font-bold text-[10px] sm:text-xs" style={{ fontFamily: 'Orbitron, sans-serif', textShadow: '0 0 8px rgba(255,255,255,0.8)' }}>Q</span>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <div className="text-[7px] text-cyan-500/50 tracking-wider" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>SMR PROJECTS</div>
-                  <div className="text-lg sm:text-xl text-white font-bold" style={{ fontFamily: 'Share Tech Mono, monospace' }}>{SINGULARITY_DATA.nuclear.smrProjects}</div>
+
+                {/* Key metrics */}
+                <div className="flex-1">
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-2xl sm:text-3xl font-bold text-white hud-text-glow-subtle" style={{ fontFamily: 'Orbitron, sans-serif' }}>{SINGULARITY_DATA.nuclear.fusionQ}</span>
+                    <span className="text-[8px] text-cyan-500/40" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>Q-FACTOR</span>
+                  </div>
+                  {/* Q-factor progress toward Q=10 (commercial threshold) */}
+                  <div className="mt-1.5 space-y-0.5">
+                    <div className="flex justify-between text-[6px] text-cyan-500/35" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+                      <span>Q=1 ignition</span>
+                      <span>Q=10 commercial</span>
+                    </div>
+                    <div className="w-full h-1.5 rounded-full" style={{ background: 'rgba(0,240,255,0.08)' }}>
+                      <div className="h-full rounded-full relative" style={{ 
+                        width: `${(SINGULARITY_DATA.nuclear.fusionQ / 10) * 100}%`,
+                        background: 'linear-gradient(90deg, rgba(255,191,0,0.7), rgba(0,240,255,0.8))',
+                        boxShadow: '0 0 8px rgba(0,240,255,0.4)'
+                      }}>
+                        <div className="absolute right-0 top-1/2 -translate-y-1/2 w-1 h-3 rounded-full bg-white/80" style={{ boxShadow: '0 0 4px rgba(255,255,255,0.6)' }} />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-[7px] text-cyan-500/30 mt-1" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+                    Plasma: {SINGULARITY_DATA.nuclear.plasmaTime}s record (EAST)
+                  </div>
                 </div>
               </div>
 
-              {/* Tokamak visualization */}
-              <div className="flex-1 relative flex items-center justify-center my-2">
-                <FusionReactor />
+              {/* ITER Assembly Progress */}
+              <div className="my-2 p-2 rounded" style={{ background: 'rgba(0,240,255,0.02)', border: '1px solid rgba(0,240,255,0.06)' }}>
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[7px] text-cyan-400/60 tracking-wider" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>ITER ASSEMBLY PROGRESS</span>
+                  <span className="text-[8px] text-white font-bold" style={{ fontFamily: 'Share Tech Mono, monospace' }}>78%</span>
+                </div>
+                {/* ITER modules visualization */}
+                <div className="flex gap-[2px]">
+                  {Array.from({ length: 9 }, (_, i) => (
+                    <div key={i} className="flex-1 h-2 rounded-sm" style={{
+                      background: i < 5 
+                        ? 'linear-gradient(90deg, rgba(0,255,136,0.5), rgba(0,240,255,0.6))'
+                        : i < 7 
+                          ? 'rgba(255,191,0,0.25)'
+                          : 'rgba(0,240,255,0.06)',
+                      boxShadow: i < 5 ? '0 0 4px rgba(0,240,255,0.3)' : 'none',
+                    }} />
+                  ))}
+                </div>
+                <div className="flex justify-between text-[6px] text-cyan-500/25 mt-0.5" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+                  <span>Module 1</span>
+                  <span className="text-green-400/40">◆ 5 installed</span>
+                  <span>Module 9</span>
+                </div>
               </div>
 
-              {/* Bottom metrics row */}
-              <div className="grid grid-cols-3 gap-2 border-t border-cyan-500/10 pt-2">
+              {/* Bottom metrics grid — 4 unique metrics */}
+              <div className="grid grid-cols-4 gap-1 border-t border-cyan-500/10 pt-2">
                 <div className="text-center">
-                  <div className="text-[6px] sm:text-[7px] text-cyan-500/45 tracking-wider" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>Q-factor</div>
-                  <div className="text-xs sm:text-sm text-white font-bold" style={{ fontFamily: 'Share Tech Mono, monospace' }}>{SINGULARITY_DATA.nuclear.fusionQ}</div>
+                  <div className="text-xs sm:text-sm font-bold text-white" style={{ fontFamily: 'Share Tech Mono, monospace' }}>{SINGULARITY_DATA.nuclear.smrProjects}</div>
+                  <div className="text-[5px] sm:text-[6px] text-cyan-500/40 tracking-wider" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>SMR PROJ</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-[6px] sm:text-[7px] text-cyan-500/45 tracking-wider" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>Plasma record time</div>
-                  <div className="text-xs sm:text-sm text-white font-bold" style={{ fontFamily: 'Share Tech Mono, monospace' }}>{SINGULARITY_DATA.nuclear.plasmaTime}s</div>
+                  <div className="text-xs sm:text-sm font-bold text-white" style={{ fontFamily: 'Share Tech Mono, monospace' }}>{SINGULARITY_DATA.nuclear.reactorsOnline}</div>
+                  <div className="text-[5px] sm:text-[6px] text-cyan-500/40 tracking-wider" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>REACTORS</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-[6px] sm:text-[7px] text-cyan-500/45 tracking-wider" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>SMR projects</div>
-                  <div className="text-xs sm:text-sm text-white font-bold" style={{ fontFamily: 'Share Tech Mono, monospace' }}>{SINGULARITY_DATA.nuclear.smrProjects}</div>
+                  <div className="text-xs sm:text-sm font-bold text-white" style={{ fontFamily: 'Share Tech Mono, monospace' }}>${SINGULARITY_DATA.nuclear.fusionInvestment}B</div>
+                  <div className="text-[5px] sm:text-[6px] text-cyan-500/40 tracking-wider" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>INVESTED</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-xs sm:text-sm font-bold text-amber-400/80" style={{ fontFamily: 'Share Tech Mono, monospace' }}>2035</div>
+                  <div className="text-[5px] sm:text-[6px] text-cyan-500/40 tracking-wider" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>ITER FPO</div>
                 </div>
               </div>
             </div>
