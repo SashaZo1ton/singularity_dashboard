@@ -322,3 +322,9 @@
 - [x] Убрать featured-блок, сделать один аккуратный компактный список
 - [x] Не перегружать — минимум элементов, хорошая читаемость
 - [x] Тестирование (92 теста passed) и чекпоинт
+
+## Автообновление NewsFeed с анимацией — Mar 15, 2026
+- [x] Отслеживание новых статей между refetch-циклами (prevArticleIdsRef + Set diff)
+- [x] Плавная анимация: slide-down + fade-in + cyan glow + ping на точке + NEW бейдж
+- [x] CSS keyframes news-slide-in + news-glow-fade + .news-item-new в index.css
+- [x] Тестирование (92 теста passed) и чекпоинт

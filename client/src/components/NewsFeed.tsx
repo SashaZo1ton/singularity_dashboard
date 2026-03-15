@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { useAudioEngine } from "@/hooks/useAudioEngine";
 import { trpc } from "@/lib/trpc";
 import { RefreshCw, ExternalLink, Database, Wifi, WifiOff } from "lucide-react";
@@ -78,14 +78,20 @@ const CATEGORY_DOT: Record<string, string> = {
   compute: 'bg-green-400',
 };
 
+// Duration in ms for the "new" highlight animation
+const NEW_ARTICLE_HIGHLIGHT_MS = 4000;
+
 export function NewsFeed() {
   const [activeFilter, setActiveFilter] = useState<FilterType>('all');
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [newArticleIds, setNewArticleIds] = useState<Set<number>>(new Set());
+  const prevArticleIdsRef = useRef<Set<number>>(new Set());
+  const isFirstLoadRef = useRef(true);
   const { playClickSound, playHoverSound } = useAudioEngine();
 
   const { data: articles, isLoading, error, refetch } = trpc.news.list.useQuery(
     { category: activeFilter, limit: 20, hoursAgo: 720 },
-    { refetchInterval: 5 * 60 * 1000, staleTime: 2 * 60 * 1000 }
+    { refetchInterval: 3 * 60 * 1000, staleTime: 60 * 1000 }
   );
 
   const { data: stats } = trpc.news.stats.useQuery(undefined, {
@@ -96,6 +102,49 @@ export function NewsFeed() {
     onSuccess: () => { refetch(); setIsRefreshing(false); },
     onError: () => { setIsRefreshing(false); },
   });
+
+  // Detect new articles on data change
+  const detectNewArticles = useCallback((currentArticles: NewsArticle[]) => {
+    const currentIds = new Set(currentArticles.map(a => a.id));
+
+    // Skip animation on first load
+    if (isFirstLoadRef.current) {
+      isFirstLoadRef.current = false;
+      prevArticleIdsRef.current = currentIds;
+      return;
+    }
+
+    const prevIds = prevArticleIdsRef.current;
+    const freshIds = new Set<number>();
+
+    currentIds.forEach(id => {
+      if (!prevIds.has(id)) {
+        freshIds.add(id);
+      }
+    });
+
+    if (freshIds.size > 0) {
+      setNewArticleIds(freshIds);
+      // Clear highlight after animation completes
+      setTimeout(() => {
+        setNewArticleIds(new Set());
+      }, NEW_ARTICLE_HIGHLIGHT_MS);
+    }
+
+    prevArticleIdsRef.current = currentIds;
+  }, []);
+
+  useEffect(() => {
+    if (articles && articles.length > 0) {
+      detectNewArticles(articles as NewsArticle[]);
+    }
+  }, [articles, detectNewArticles]);
+
+  // Reset first-load flag when filter changes so we don't animate the filter switch
+  useEffect(() => {
+    isFirstLoadRef.current = true;
+    prevArticleIdsRef.current = new Set();
+  }, [activeFilter]);
 
   const handleRefresh = () => {
     playClickSound();
@@ -202,36 +251,51 @@ export function NewsFeed() {
           </div>
         ) : (
           <div className="space-y-0">
-            {displayArticles.slice(0, 10).map((article, idx) => (
-              <div
-                key={article.id}
-                className={`flex items-start gap-2.5 py-2 px-1 cursor-pointer group hover:bg-cyan-500/5 transition-all ${
-                  idx < Math.min(displayArticles.length, 10) - 1 ? 'border-b border-cyan-500/6' : ''
-                }`}
-                onClick={() => { playClickSound(); window.open(article.url, '_blank'); }}
-                onMouseEnter={playHoverSound}
-              >
-                {/* Category dot */}
-                <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 mt-[5px] ${CATEGORY_DOT[article.category] || 'bg-cyan-400'}`} style={{ opacity: 0.6 }} />
+            {displayArticles.slice(0, 10).map((article, idx) => {
+              const isNew = newArticleIds.has(article.id);
+              return (
+                <div
+                  key={article.id}
+                  className={`flex items-start gap-2.5 py-2 px-1.5 cursor-pointer group hover:bg-cyan-500/5 transition-all ${
+                    idx < Math.min(displayArticles.length, 10) - 1 ? 'border-b border-cyan-500/6' : ''
+                  } ${isNew ? 'news-item-new' : ''}`}
+                  onClick={() => { playClickSound(); window.open(article.url, '_blank'); }}
+                  onMouseEnter={playHoverSound}
+                >
+                  {/* Category dot */}
+                  <div className="relative flex-shrink-0 mt-[5px]">
+                    <div className={`w-1.5 h-1.5 rounded-full ${CATEGORY_DOT[article.category] || 'bg-cyan-400'}`} style={{ opacity: isNew ? 1 : 0.6 }} />
+                    {isNew && (
+                      <div className={`absolute inset-0 w-1.5 h-1.5 rounded-full ${CATEGORY_DOT[article.category] || 'bg-cyan-400'} animate-ping`} style={{ opacity: 0.4 }} />
+                    )}
+                  </div>
 
-                {/* Content */}
-                <div className="flex-1 min-w-0">
-                  <h4 className="text-[9px] sm:text-[10px] text-cyan-300/80 leading-snug group-hover:text-cyan-100 transition-colors line-clamp-2" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
-                    {article.title}
-                    <ExternalLink size={7} className="inline-block ml-1 opacity-0 group-hover:opacity-50 transition-opacity align-middle" />
-                  </h4>
-                  <div className="flex items-center gap-1.5 mt-0.5">
-                    <span className="text-[6px] sm:text-[7px] text-cyan-500/30 truncate" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
-                      {formatSource(article.source)}
-                    </span>
-                    <span className="text-[5px] text-cyan-500/15">•</span>
-                    <span className="text-[6px] sm:text-[7px] text-cyan-500/20 flex-shrink-0" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
-                      {formatTimeAgo(article.publishedAt)}
-                    </span>
+                  {/* Content */}
+                  <div className="flex-1 min-w-0">
+                    <h4 className={`text-[9px] sm:text-[10px] leading-snug group-hover:text-cyan-100 transition-colors line-clamp-2 ${
+                      isNew ? 'text-cyan-200' : 'text-cyan-300/80'
+                    }`} style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+                      {isNew && (
+                        <span className="text-[6px] sm:text-[7px] text-cyan-400 border border-cyan-400/30 px-1 py-px mr-1.5 uppercase tracking-wider inline-block align-middle" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+                          new
+                        </span>
+                      )}
+                      {article.title}
+                      <ExternalLink size={7} className="inline-block ml-1 opacity-0 group-hover:opacity-50 transition-opacity align-middle" />
+                    </h4>
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      <span className="text-[6px] sm:text-[7px] text-cyan-500/30 truncate" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+                        {formatSource(article.source)}
+                      </span>
+                      <span className="text-[5px] text-cyan-500/15">•</span>
+                      <span className="text-[6px] sm:text-[7px] text-cyan-500/20 flex-shrink-0" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+                        {formatTimeAgo(article.publishedAt)}
+                      </span>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

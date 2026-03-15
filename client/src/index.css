@@ -346,6 +346,42 @@
   }
 
   /* ═══════════════════════════════════════════════
+     NEWS FEED — NEW ARTICLE ANIMATION
+     ═══════════════════════════════════════════════ */
+  @keyframes news-slide-in {
+    0% {
+      opacity: 0;
+      transform: translateY(-8px);
+      max-height: 0;
+    }
+    40% {
+      max-height: 80px;
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+      max-height: 80px;
+    }
+  }
+
+  @keyframes news-glow-fade {
+    0% {
+      background-color: rgba(0, 240, 255, 0.08);
+      border-left-color: rgba(0, 240, 255, 0.5);
+    }
+    100% {
+      background-color: transparent;
+      border-left-color: transparent;
+    }
+  }
+
+  .news-item-new {
+    animation: news-slide-in 0.5s ease-out forwards, news-glow-fade 3s ease-out 0.5s forwards;
+    border-left: 2px solid rgba(0, 240, 255, 0.5);
+    background-color: rgba(0, 240, 255, 0.08);
+  }
+
+  /* ═══════════════════════════════════════════════
      CUSTOM SCROLLBAR
      ═══════════════════════════════════════════════ */
   .custom-scrollbar::-webkit-scrollbar {
