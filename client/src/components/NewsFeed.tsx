@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useAudioEngine } from "@/hooks/useAudioEngine";
 import { trpc } from "@/lib/trpc";
-import { RefreshCw, ExternalLink, Database, Wifi, WifiOff } from "lucide-react";
+import { RefreshCw, ExternalLink, Database, Wifi, WifiOff, Zap } from "lucide-react";
 
 type FilterType = 'all' | 'ai' | 'quantum' | 'robotics' | 'fusion' | 'compute';
 
@@ -225,6 +225,47 @@ export function NewsFeed() {
           </button>
         ))}
       </div>
+
+      {/* Breaking news ticker */}
+      {!isLoading && displayArticles.length > 0 && (
+        <div className="mb-2 overflow-hidden relative" style={{ height: '18px' }}>
+          <div className="absolute inset-y-0 left-0 w-4 z-10" style={{ background: 'linear-gradient(90deg, rgba(5,10,20,1) 0%, transparent 100%)' }} />
+          <div className="absolute inset-y-0 right-0 w-4 z-10" style={{ background: 'linear-gradient(270deg, rgba(5,10,20,1) 0%, transparent 100%)' }} />
+          <div className="flex items-center gap-2 news-ticker-track" style={{ whiteSpace: 'nowrap' }}>
+            <span className="flex items-center gap-1 text-[7px] text-red-400/70 flex-shrink-0" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+              <Zap size={7} className="text-red-400/70" />
+              BREAKING
+            </span>
+            <span className="text-cyan-500/15 flex-shrink-0">|</span>
+            {displayArticles.slice(0, 5).map((article, i) => (
+              <span key={article.id} className="flex items-center gap-2 flex-shrink-0">
+                <span
+                  className="text-[7px] sm:text-[8px] text-cyan-400/50 cursor-pointer hover:text-cyan-300/80 transition-colors"
+                  style={{ fontFamily: 'Share Tech Mono, monospace' }}
+                  onClick={() => { playClickSound(); window.open(article.url, '_blank'); }}
+                >
+                  {article.title}
+                </span>
+                {i < 4 && <span className="text-cyan-500/15 flex-shrink-0">///</span>}
+              </span>
+            ))}
+            {/* Duplicate for seamless loop */}
+            <span className="text-cyan-500/15 flex-shrink-0">///</span>
+            {displayArticles.slice(0, 5).map((article, i) => (
+              <span key={`dup-${article.id}`} className="flex items-center gap-2 flex-shrink-0">
+                <span
+                  className="text-[7px] sm:text-[8px] text-cyan-400/50 cursor-pointer hover:text-cyan-300/80 transition-colors"
+                  style={{ fontFamily: 'Share Tech Mono, monospace' }}
+                  onClick={() => { playClickSound(); window.open(article.url, '_blank'); }}
+                >
+                  {article.title}
+                </span>
+                {i < 4 && <span className="text-cyan-500/15 flex-shrink-0">///</span>}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Single clean list */}
       <div className="flex-1 overflow-y-auto custom-scrollbar">

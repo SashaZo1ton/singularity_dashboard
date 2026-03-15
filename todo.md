@@ -328,3 +328,8 @@
 - [x] Плавная анимация: slide-down + fade-in + cyan glow + ping на точке + NEW бейдж
 - [x] CSS keyframes news-slide-in + news-glow-fade + .news-item-new в index.css
 - [x] Тестирование (92 теста passed) и чекпоинт
+
+## Бегущая строка Breaking News — Mar 15, 2026
+- [x] Тонкая бегущая строка BREAKING с Zap-иконкой + 5 заголовков + дубликат для seamless loop
+- [x] CSS news-ticker-scroll 30s linear infinite + pause on hover + gradient fade на краях
+- [x] Тестирование (92 теста passed) и чекпоинт

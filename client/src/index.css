@@ -381,6 +381,23 @@
     background-color: rgba(0, 240, 255, 0.08);
   }
 
+  @keyframes news-ticker-scroll {
+    0% {
+      transform: translateX(0);
+    }
+    100% {
+      transform: translateX(-50%);
+    }
+  }
+
+  .news-ticker-track {
+    animation: news-ticker-scroll 30s linear infinite;
+  }
+
+  .news-ticker-track:hover {
+    animation-play-state: paused;
+  }
+
   /* ═══════════════════════════════════════════════
      CUSTOM SCROLLBAR
      ═══════════════════════════════════════════════ */
