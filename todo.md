@@ -333,3 +333,8 @@
 - [x] Тонкая бегущая строка BREAKING с Zap-иконкой + 5 заголовков + дубликат для seamless loop
 - [x] CSS news-ticker-scroll 30s linear infinite + pause on hover + gradient fade на краях
 - [x] Тестирование (92 теста passed) и чекпоинт
+
+## Фильтр по временному диапазону NewsFeed — Mar 15, 2026
+- [x] Переключатель 1h / 24h / 7d с Clock-иконкой в header рядом с refresh
+- [x] Передача hoursAgo через TIME_RANGE_HOURS[timeRange] в trpc.news.list.useQuery
+- [x] Тестирование (92 теста passed) и чекпоинт

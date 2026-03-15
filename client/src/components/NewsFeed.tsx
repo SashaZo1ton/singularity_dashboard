@@ -1,7 +1,10 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useAudioEngine } from "@/hooks/useAudioEngine";
 import { trpc } from "@/lib/trpc";
-import { RefreshCw, ExternalLink, Database, Wifi, WifiOff, Zap } from "lucide-react";
+import { RefreshCw, ExternalLink, Database, Wifi, WifiOff, Zap, Clock } from "lucide-react";
+
+type TimeRange = '1h' | '24h' | '7d';
+const TIME_RANGE_HOURS: Record<TimeRange, number> = { '1h': 1, '24h': 24, '7d': 168 };
 
 type FilterType = 'all' | 'ai' | 'quantum' | 'robotics' | 'fusion' | 'compute';
 
@@ -83,6 +86,7 @@ const NEW_ARTICLE_HIGHLIGHT_MS = 4000;
 
 export function NewsFeed() {
   const [activeFilter, setActiveFilter] = useState<FilterType>('all');
+  const [timeRange, setTimeRange] = useState<TimeRange>('7d');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [newArticleIds, setNewArticleIds] = useState<Set<number>>(new Set());
   const prevArticleIdsRef = useRef<Set<number>>(new Set());
@@ -90,7 +94,7 @@ export function NewsFeed() {
   const { playClickSound, playHoverSound } = useAudioEngine();
 
   const { data: articles, isLoading, error, refetch } = trpc.news.list.useQuery(
-    { category: activeFilter, limit: 20, hoursAgo: 720 },
+    { category: activeFilter, limit: 20, hoursAgo: TIME_RANGE_HOURS[timeRange] },
     { refetchInterval: 3 * 60 * 1000, staleTime: 60 * 1000 }
   );
 
@@ -144,7 +148,13 @@ export function NewsFeed() {
   useEffect(() => {
     isFirstLoadRef.current = true;
     prevArticleIdsRef.current = new Set();
-  }, [activeFilter]);
+  }, [activeFilter, timeRange]);
+
+  const handleTimeRangeChange = (range: TimeRange) => {
+    if (range === timeRange) return;
+    playClickSound();
+    setTimeRange(range);
+  };
 
   const handleRefresh = () => {
     playClickSound();
@@ -196,15 +206,36 @@ export function NewsFeed() {
             <span className="text-cyan-500/25">• {stats.total}</span>
           )}
         </div>
-        <button
-          onClick={handleRefresh}
-          onMouseEnter={playHoverSound}
-          disabled={isRefreshing || refreshMutation.isPending}
-          className="p-1 hover:bg-cyan-500/10 rounded transition-colors disabled:opacity-50 text-cyan-500/40"
-          title="Refresh"
-        >
-          <RefreshCw size={10} className={isRefreshing || refreshMutation.isPending ? "animate-spin" : ""} />
-        </button>
+        <div className="flex items-center gap-1.5">
+          {/* Time range selector */}
+          <div className="flex items-center gap-0.5">
+            <Clock size={8} className="text-cyan-500/30 mr-0.5" />
+            {(['1h', '24h', '7d'] as TimeRange[]).map((range) => (
+              <button
+                key={range}
+                onClick={() => handleTimeRangeChange(range)}
+                onMouseEnter={playHoverSound}
+                className={`px-1.5 py-px text-[6px] sm:text-[7px] border transition-all uppercase tracking-wider ${
+                  timeRange === range
+                    ? 'border-cyan-400/40 bg-cyan-500/15 text-cyan-300'
+                    : 'border-cyan-500/8 text-cyan-500/25 hover:border-cyan-400/20 hover:text-cyan-400/50'
+                }`}
+                style={{ fontFamily: 'Share Tech Mono, monospace' }}
+              >
+                {range}
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={handleRefresh}
+            onMouseEnter={playHoverSound}
+            disabled={isRefreshing || refreshMutation.isPending}
+            className="p-1 hover:bg-cyan-500/10 rounded transition-colors disabled:opacity-50 text-cyan-500/40"
+            title="Refresh"
+          >
+            <RefreshCw size={10} className={isRefreshing || refreshMutation.isPending ? "animate-spin" : ""} />
+          </button>
+        </div>
       </div>
 
       {/* Filter tabs */}
