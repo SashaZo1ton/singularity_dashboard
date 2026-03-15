@@ -36,7 +36,7 @@ const FALLBACK_DATA: NewsArticle[] = [
   {
     id: 1, sourceId: "fallback-1", source: "arxiv", category: "ai",
     title: "Scaling Laws for Neural Language Models",
-    summary: "We investigate scaling laws for language model performance on the cross-entropy loss...",
+    summary: "We investigate scaling laws for language model performance on the cross-entropy loss. Larger models are significantly more sample-efficient.",
     url: "https://arxiv.org/abs/2001.08361", author: "OpenAI Research",
     publishedAt: new Date("2025-01-15"), imageUrl: null, isFeatured: false, fetchedAt: new Date(),
   },
@@ -54,14 +54,36 @@ const FALLBACK_DATA: NewsArticle[] = [
     url: "https://spectrum.ieee.org/humanoid-robots-2025", author: "IEEE Spectrum",
     publishedAt: new Date("2025-01-08"), imageUrl: null, isFeatured: false, fetchedAt: new Date(),
   },
+  {
+    id: 4, sourceId: "fallback-4", source: "science", category: "fusion",
+    title: "ITER Achieves First Plasma Milestone",
+    summary: "The international fusion project reaches a critical milestone in its path toward sustained fusion energy...",
+    url: "https://science.org/fusion-2025", author: "Science Magazine",
+    publishedAt: new Date("2025-01-05"), imageUrl: null, isFeatured: false, fetchedAt: new Date(),
+  },
+  {
+    id: 5, sourceId: "fallback-5", source: "techcrunch", category: "compute",
+    title: "NVIDIA Unveils Next-Gen AI Accelerator",
+    summary: "New Blackwell Ultra architecture delivers 4x performance improvement for large language model training...",
+    url: "https://techcrunch.com/nvidia-2025", author: "TechCrunch",
+    publishedAt: new Date("2025-01-03"), imageUrl: null, isFeatured: false, fetchedAt: new Date(),
+  },
 ];
 
-const CATEGORY_STYLES: Record<string, string> = {
-  ai: 'border-purple-500/40 text-purple-400 bg-purple-500/5',
-  quantum: 'border-blue-400/40 text-blue-400 bg-blue-500/5',
-  robotics: 'border-orange-400/40 text-orange-400 bg-orange-500/5',
-  fusion: 'border-yellow-400/40 text-yellow-400 bg-yellow-500/5',
-  compute: 'border-green-400/40 text-green-400 bg-green-500/5',
+const CATEGORY_DOT_COLORS: Record<string, string> = {
+  ai: 'bg-purple-400',
+  quantum: 'bg-blue-400',
+  robotics: 'bg-orange-400',
+  fusion: 'bg-yellow-400',
+  compute: 'bg-green-400',
+};
+
+const CATEGORY_TAG_STYLES: Record<string, string> = {
+  ai: 'text-purple-400/80',
+  quantum: 'text-blue-400/80',
+  robotics: 'text-orange-400/80',
+  fusion: 'text-yellow-400/80',
+  compute: 'text-green-400/80',
 };
 
 export function NewsFeed() {
@@ -98,10 +120,21 @@ export function NewsFeed() {
   const displayArticles = articles && articles.length > 0 ? articles : (error ? FALLBACK_DATA : []);
   const isOnline = !error && articles !== undefined;
 
-  const formatDate = (date: Date | string | null) => {
-    if (!date) return "Unknown";
+  // Split: first article is featured, rest go to sidebar list
+  const featuredArticle = displayArticles.length > 0 ? displayArticles[0] : null;
+  const sidebarArticles = displayArticles.slice(1, 6); // max 5 in sidebar
+
+  const formatTimeAgo = (date: Date | string | null) => {
+    if (!date) return "";
     const d = new Date(date);
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const now = new Date();
+    const diffMs = now.getTime() - d.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+    if (diffMins < 60) return `${diffMins}m`;
+    const diffHrs = Math.floor(diffMins / 60);
+    if (diffHrs < 24) return `${diffHrs}h`;
+    const diffDays = Math.floor(diffHrs / 24);
+    return `${diffDays}d`;
   };
 
   const formatSource = (source: string) => {
@@ -110,52 +143,45 @@ export function NewsFeed() {
 
   return (
     <div className="p-3 sm:p-4 h-full flex flex-col relative overflow-hidden">
-      {/* Header */}
-      <div className="flex flex-col gap-1.5 sm:gap-2 mb-3 sm:mb-4 border-b border-cyan-500/20 pb-2">
-        <div className="flex justify-between items-center text-[9px] sm:text-[10px] text-cyan-500/60 uppercase tracking-[0.2em]" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
-          <div className="flex items-center gap-1.5 sm:gap-2">
+      {/* Header row: status + filters + refresh */}
+      <div className="flex flex-col gap-1.5 mb-2 sm:mb-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1.5 text-[8px] sm:text-[9px] text-cyan-500/50" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
             {isOnline ? (
               <div className="relative">
-                <Wifi size={10} className="sm:w-3 sm:h-3 text-green-400" />
-                <div className="absolute inset-0 w-full h-full bg-green-400/30 blur-sm rounded-full" />
+                <Wifi size={9} className="text-green-400" />
+                <div className="absolute inset-0 bg-green-400/20 blur-sm rounded-full" />
               </div>
             ) : (
-              <WifiOff size={10} className="sm:w-3 sm:h-3 text-red-400" />
+              <WifiOff size={9} className="text-red-400" />
             )}
-            <span className="hidden sm:inline">Feed</span>
+            <span>{isOnline ? "LIVE" : "OFFLINE"}</span>
+            {stats && stats.total > 0 && (
+              <span className="text-cyan-500/30">• {stats.total} articles</span>
+            )}
           </div>
           <button
             onClick={handleRefresh}
             onMouseEnter={playHoverSound}
             disabled={isRefreshing || refreshMutation.isPending}
-            className="p-1.5 sm:p-1 hover:bg-cyan-500/10 rounded transition-colors disabled:opacity-50 active:bg-cyan-500/20"
-            title="Refresh news from all sources"
+            className="p-1 hover:bg-cyan-500/10 rounded transition-colors disabled:opacity-50 text-cyan-500/50"
+            title="Refresh news"
           >
-            <RefreshCw size={13} className={isRefreshing || refreshMutation.isPending ? "animate-spin" : ""} />
+            <RefreshCw size={11} className={isRefreshing || refreshMutation.isPending ? "animate-spin" : ""} />
           </button>
         </div>
-        
-        {stats && stats.total > 0 && (
-          <div className="text-[7px] sm:text-[8px] text-cyan-500/40 flex gap-1.5 sm:gap-2 flex-wrap" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
-            <span>{stats.total} articles</span>
-            <span className="hidden sm:inline">•</span>
-            {stats.bySource.slice(0, 3).map((s: { source: string; count: number }) => (
-              <span key={s.source} className="hidden sm:inline">{formatSource(s.source)}: {s.count}</span>
-            ))}
-          </div>
-        )}
 
-        {/* Filter buttons */}
-        <div className="flex gap-1 sm:gap-1.5 w-full overflow-x-auto pb-1 no-scrollbar -mx-1 px-1">
+        {/* Filter tabs */}
+        <div className="flex gap-1 overflow-x-auto no-scrollbar">
           {(['all', 'ai', 'quantum', 'robotics', 'fusion', 'compute'] as FilterType[]).map((filter) => (
             <button
               key={filter}
               onClick={() => handleFilterChange(filter)}
               onMouseEnter={playHoverSound}
-              className={`px-2 sm:px-2.5 py-0.5 sm:py-1 text-[8px] sm:text-[9px] border transition-all whitespace-nowrap uppercase tracking-wider active:scale-95 ${
-                activeFilter === filter 
-                  ? 'border-cyan-400/60 bg-cyan-500/15 text-cyan-200 shadow-[0_0_12px_rgba(0,240,255,0.15)]' 
-                  : 'border-cyan-500/15 text-cyan-500/40 hover:border-cyan-400/30 hover:text-cyan-400/70'
+              className={`px-2 py-0.5 text-[7px] sm:text-[8px] border transition-all whitespace-nowrap uppercase tracking-wider ${
+                activeFilter === filter
+                  ? 'border-cyan-400/50 bg-cyan-500/10 text-cyan-300'
+                  : 'border-cyan-500/10 text-cyan-500/30 hover:border-cyan-400/25 hover:text-cyan-400/60'
               }`}
               style={{ fontFamily: 'Space Grotesk, sans-serif' }}
             >
@@ -164,76 +190,132 @@ export function NewsFeed() {
           ))}
         </div>
       </div>
-      
-      {/* Articles list */}
-      <div className="flex-1 overflow-y-auto pr-1 sm:pr-2 space-y-2.5 sm:space-y-3 text-xs custom-scrollbar overscroll-contain">
+
+      {/* Main content: Featured + Sidebar */}
+      <div className="flex-1 overflow-hidden">
         {isLoading ? (
-          <div className="space-y-3">
-            <div className="text-cyan-500/50 animate-pulse text-[10px] sm:text-[11px]" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
-              &gt; Querying global intelligence network...
-            </div>
-            <div className="w-full hud-progress h-1">
-              <div className="hud-progress-bar h-full w-full" style={{ animation: 'progress-shimmer 1s ease-in-out infinite' }} />
-            </div>
-            <div className="text-cyan-500/25 text-[8px] sm:text-[9px]" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
-              Scanning: Nature, Science, arXiv, MIT Tech Review, IEEE...
+          <div className="flex items-center justify-center h-full">
+            <div className="text-center">
+              <div className="text-cyan-500/50 animate-pulse text-[10px]" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+                &gt; Querying intelligence network...
+              </div>
+              <div className="w-32 h-[2px] mx-auto mt-2 rounded-full overflow-hidden" style={{ background: 'rgba(0,51,102,0.3)' }}>
+                <div className="h-full w-full" style={{ background: 'linear-gradient(90deg, transparent, rgba(0,240,255,0.6), transparent)', animation: 'progress-shimmer 1.5s ease-in-out infinite' }} />
+              </div>
             </div>
           </div>
         ) : displayArticles.length === 0 ? (
-          <div className="text-cyan-500/50 text-center py-6 sm:py-8">
-            <Database size={18} className="sm:w-5 sm:h-5 mx-auto mb-2 opacity-40" />
-            <p className="text-[10px] sm:text-[11px]" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>No articles found.</p>
-            <button
-              onClick={handleRefresh}
-              className="mt-2 text-cyan-400 hover:text-cyan-300 underline text-[10px] sm:text-[11px] py-1"
-            >
-              Refresh news feed
-            </button>
+          <div className="flex items-center justify-center h-full">
+            <div className="text-center">
+              <Database size={16} className="mx-auto mb-2 text-cyan-500/30" />
+              <p className="text-[9px] text-cyan-500/40" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>No articles found</p>
+              <button onClick={handleRefresh} className="mt-1.5 text-cyan-400/60 hover:text-cyan-300 text-[8px] underline">
+                Refresh feed
+              </button>
+            </div>
           </div>
         ) : (
-          displayArticles.map((article) => (
-            <div 
-              key={article.id} 
-              className="group border-l-2 border-cyan-500/10 pl-2.5 sm:pl-3 py-1.5 sm:py-2 hover:border-cyan-400/60 hover:bg-cyan-900/8 active:bg-cyan-900/15 transition-all cursor-pointer"
-              onClick={() => { playClickSound(); window.open(article.url, '_blank'); }}
-              onMouseEnter={playHoverSound}
-            >
-              <div className="flex justify-between text-[8px] sm:text-[9px] text-cyan-500/40 mb-1 gap-1.5 sm:gap-2">
-                <div className="flex items-center gap-1 sm:gap-2 min-w-0" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
-                  <span className="text-cyan-400/60 truncate">{formatSource(article.source)}</span>
-                  <span className="flex-shrink-0 text-cyan-500/20">•</span>
-                  <span className="flex-shrink-0">{formatDate(article.publishedAt)}</span>
+          <div className="flex gap-3 h-full">
+            {/* LEFT: Featured article */}
+            {featuredArticle && (
+              <div
+                className="flex-[3] flex flex-col justify-between cursor-pointer group overflow-hidden relative"
+                onClick={() => { playClickSound(); window.open(featuredArticle.url, '_blank'); }}
+                onMouseEnter={playHoverSound}
+                style={{
+                  border: '1px solid rgba(0, 240, 255, 0.1)',
+                  background: 'linear-gradient(135deg, rgba(0, 30, 60, 0.15), rgba(0, 10, 30, 0.05))',
+                  padding: '10px 12px',
+                }}
+              >
+                {/* Corner accents */}
+                <div className="absolute top-0 left-0 w-2 h-2 border-t border-l border-cyan-500/30" />
+                <div className="absolute top-0 right-0 w-2 h-2 border-t border-r border-cyan-500/30" />
+                <div className="absolute bottom-0 left-0 w-2 h-2 border-b border-l border-cyan-500/30" />
+                <div className="absolute bottom-0 right-0 w-2 h-2 border-b border-r border-cyan-500/30" />
+
+                <div>
+                  {/* Category + Source */}
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className={`uppercase text-[7px] tracking-wider font-semibold ${CATEGORY_TAG_STYLES[featuredArticle.category] || 'text-cyan-500/60'}`} style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+                      {featuredArticle.category}
+                    </span>
+                    <span className="text-[6px] text-cyan-500/25">•</span>
+                    <span className="text-[7px] text-cyan-500/35" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+                      {formatSource(featuredArticle.source)}
+                    </span>
+                    <span className="text-[6px] text-cyan-500/25">•</span>
+                    <span className="text-[7px] text-cyan-500/25" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+                      {formatTimeAgo(featuredArticle.publishedAt)}
+                    </span>
+                  </div>
+
+                  {/* Headline */}
+                  <h3 className="text-[12px] sm:text-[13px] font-bold text-cyan-100/90 leading-snug group-hover:text-white transition-colors line-clamp-3" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+                    {featuredArticle.title}
+                    <ExternalLink size={9} className="inline-block ml-1.5 opacity-0 group-hover:opacity-60 transition-opacity align-middle" />
+                  </h3>
+
+                  {/* Summary */}
+                  {featuredArticle.summary && (
+                    <p className="text-[8px] sm:text-[9px] text-cyan-500/40 leading-relaxed mt-1.5 line-clamp-2 sm:line-clamp-3" style={{ fontFamily: 'Inter, sans-serif' }}>
+                      {featuredArticle.summary}
+                    </p>
+                  )}
                 </div>
-                <span className={`uppercase px-1.5 py-0.5 text-[6px] sm:text-[7px] border flex-shrink-0 tracking-wider ${
-                  CATEGORY_STYLES[article.category] || 'border-cyan-500/20 text-cyan-500/40'
-                }`} style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
-                  {article.category}
-                </span>
+
+                {/* Bottom: author */}
+                {featuredArticle.author && (
+                  <div className="text-[6px] text-cyan-500/20 mt-2" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+                    {featuredArticle.author}
+                  </div>
+                )}
               </div>
-              <h4 className="text-cyan-300/90 font-semibold mb-0.5 sm:mb-1 group-hover:text-cyan-100 transition-colors line-clamp-2 text-[10px] sm:text-[11px] leading-snug" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
-                {article.title}
-                <ExternalLink size={8} className="inline-block ml-1 opacity-0 group-hover:opacity-100 transition-opacity" />
-              </h4>
-              {article.summary && (
-                <p className="text-cyan-500/50 text-[8px] sm:text-[9px] leading-relaxed line-clamp-1 sm:line-clamp-2" style={{ fontFamily: 'Inter, sans-serif' }}>
-                  {article.summary}
-                </p>
-              )}
+            )}
+
+            {/* RIGHT: Sidebar list */}
+            <div className="flex-[2] flex flex-col gap-0 overflow-y-auto custom-scrollbar">
+              {sidebarArticles.map((article, idx) => (
+                <div
+                  key={article.id}
+                  className={`flex items-start gap-2 py-1.5 sm:py-2 px-2 cursor-pointer group hover:bg-cyan-500/5 transition-all ${
+                    idx < sidebarArticles.length - 1 ? 'border-b border-cyan-500/8' : ''
+                  }`}
+                  onClick={() => { playClickSound(); window.open(article.url, '_blank'); }}
+                  onMouseEnter={playHoverSound}
+                >
+                  {/* Category dot */}
+                  <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 mt-1 ${CATEGORY_DOT_COLORS[article.category] || 'bg-cyan-400'}`} style={{ opacity: 0.7 }} />
+
+                  <div className="flex-1 min-w-0">
+                    {/* Title */}
+                    <h4 className="text-[9px] sm:text-[10px] text-cyan-300/75 font-medium leading-snug group-hover:text-cyan-100 transition-colors line-clamp-2" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+                      {article.title}
+                    </h4>
+                    {/* Source + time */}
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      <span className="text-[6px] sm:text-[7px] text-cyan-500/30 truncate" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+                        {formatSource(article.source)}
+                      </span>
+                      <span className="text-[5px] text-cyan-500/15">•</span>
+                      <span className="text-[6px] sm:text-[7px] text-cyan-500/20 flex-shrink-0" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+                        {formatTimeAgo(article.publishedAt)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
-          ))
+          </div>
         )}
       </div>
 
-      {/* Status bar */}
-      <div className="mt-1.5 sm:mt-2 pt-1.5 sm:pt-2 border-t border-cyan-500/15 text-[7px] sm:text-[8px] text-cyan-500/30 flex justify-between" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
-        <span>
-          {isOnline ? "LIVE" : "OFFLINE"} • {displayArticles.length} articles
-        </span>
-        <span className="hidden sm:inline">
-          Sources: Nature, Science, arXiv, IEEE, MIT, Wired
-        </span>
+      {/* Bottom status bar */}
+      <div className="mt-1.5 pt-1.5 border-t border-cyan-500/10 text-[6px] sm:text-[7px] text-cyan-500/20 flex justify-between" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+        <span>{displayArticles.length} articles</span>
+        <span className="hidden sm:inline">Sources: Nature, Science, arXiv, IEEE, MIT, Wired</span>
       </div>
-      
+
       {/* Scanline overlay */}
       <div className="absolute inset-0 hud-scanlines pointer-events-none" />
     </div>
