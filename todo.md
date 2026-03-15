@@ -338,3 +338,13 @@
 - [x] Переключатель 1h / 24h / 7d с Clock-иконкой в header рядом с refresh
 - [x] Передача hoursAgo через TIME_RANGE_HOURS[timeRange] в trpc.news.list.useQuery
 - [x] Тестирование (92 теста passed) и чекпоинт
+
+## Расширение RSS-источников — Mar 15, 2026
+- [x] Проверить RSS-фиды: OpenAI (200), DeepMind (200), Google AI (200), MS Research (200), NVIDIA (200)
+- [x] Проверить RSS-фиды: ScienceDaily AI/Quantum/Robotics/Nuclear (все 200)
+- [x] Проверить RSS-фиды: Quanta Magazine (200), Science News (200), The Robot Report (200)
+- [x] Проверить RSS-фиды: EE Times (200), Ars Technica Tech Lab (200)
+- [x] Недоступные: Phys.org, HPCwire, New Scientist, Anthropic, WNN, ITER (timeout/404)
+- [x] Добавить 11 новых рабочих источников в newsParser.ts (20 источников, 28 фидов)
+- [x] Сервер перезапущен, новые источники загружаются
+- [x] Тестирование (92 теста passed) и чекпоинт

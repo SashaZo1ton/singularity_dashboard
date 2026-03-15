@@ -74,6 +74,89 @@ const NEWS_SOURCES = {
       { url: "https://techcrunch.com/category/artificial-intelligence/feed/", category: "ai" as const },
     ],
   },
+  // === NEW SOURCES (Tier 1 — Lab Blogs) ===
+  // OpenAI Official Blog
+  openai: {
+    name: "OpenAI",
+    feeds: [
+      { url: "https://openai.com/news/rss.xml", category: "ai" as const },
+    ],
+  },
+  // Google DeepMind Blog
+  deepmind: {
+    name: "DeepMind",
+    feeds: [
+      { url: "https://deepmind.google/blog/feed/basic/", category: "ai" as const },
+    ],
+  },
+  // Google AI Blog
+  google_ai: {
+    name: "Google AI",
+    feeds: [
+      { url: "https://blog.google/technology/ai/rss/", category: "ai" as const },
+    ],
+  },
+  // Microsoft Research Blog
+  microsoft_research: {
+    name: "Microsoft Research",
+    feeds: [
+      { url: "https://www.microsoft.com/en-us/research/feed/", category: "ai" as const },
+    ],
+  },
+  // NVIDIA Blog
+  nvidia: {
+    name: "NVIDIA Blog",
+    feeds: [
+      { url: "https://blogs.nvidia.com/feed/", category: "compute" as const },
+    ],
+  },
+  // === NEW SOURCES (Tier 2 — Specialized Science) ===
+  // ScienceDaily — Category-specific feeds
+  sciencedaily: {
+    name: "ScienceDaily",
+    feeds: [
+      { url: "https://www.sciencedaily.com/rss/computers_math/artificial_intelligence.xml", category: "ai" as const },
+      { url: "https://www.sciencedaily.com/rss/matter_energy/quantum_physics.xml", category: "quantum" as const },
+      { url: "https://www.sciencedaily.com/rss/computers_math/robotics.xml", category: "robotics" as const },
+      { url: "https://www.sciencedaily.com/rss/matter_energy/nuclear_energy.xml", category: "fusion" as const },
+    ],
+  },
+  // Quanta Magazine — High-quality science journalism
+  quanta: {
+    name: "Quanta Magazine",
+    feeds: [
+      { url: "https://www.quantamagazine.org/feed/", category: "general" as const },
+    ],
+  },
+  // Science News
+  science_news: {
+    name: "Science News",
+    feeds: [
+      { url: "https://www.sciencenews.org/feed", category: "general" as const },
+    ],
+  },
+  // === NEW SOURCES (Tier 2 — Industry Specialized) ===
+  // The Robot Report — Robotics industry
+  robot_report: {
+    name: "The Robot Report",
+    feeds: [
+      { url: "https://www.therobotreport.com/feed/", category: "robotics" as const },
+    ],
+  },
+  // EE Times — Semiconductors & Electronics
+  eetimes: {
+    name: "EE Times",
+    feeds: [
+      { url: "https://www.eetimes.com/feed/", category: "compute" as const },
+    ],
+  },
+  // Ars Technica — Technology Lab (hardware/compute)
+  ars_technica_tech: {
+    name: "Ars Technica Tech",
+    feeds: [
+      { url: "https://feeds.arstechnica.com/arstechnica/technology-lab", category: "compute" as const },
+    ],
+  },
 };
 
 // Keywords for category detection
