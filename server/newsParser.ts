@@ -361,6 +361,8 @@ export async function getNews(options: {
   limit?: number;
   offset?: number;
   hoursAgo?: number;
+  sortBy?: "date" | "relevance";
+  minRelevance?: number;
 }) {
   const db = await getDb();
   if (!db) {
@@ -368,7 +370,7 @@ export async function getNews(options: {
     return [];
   }
   
-  const { category = "all", source, limit = 50, offset = 0, hoursAgo = 168 } = options; // Default 7 days
+  const { category = "all", source, limit = 50, offset = 0, hoursAgo = 168, sortBy = "date", minRelevance = 0 } = options;
   
   const conditions = [];
   
@@ -384,14 +386,24 @@ export async function getNews(options: {
     const cutoffDate = new Date(Date.now() - hoursAgo * 60 * 60 * 1000);
     conditions.push(gte(newsArticles.publishedAt, cutoffDate));
   }
+
+  // Filter by minimum relevance score (only applies to LLM-enriched articles when minRelevance > 0)
+  if (minRelevance > 0) {
+    conditions.push(gte(newsArticles.relevanceScore, minRelevance));
+  }
   
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+  // Choose sort order
+  const orderClause = sortBy === "relevance"
+    ? [desc(newsArticles.relevanceScore), desc(newsArticles.publishedAt)]
+    : [desc(newsArticles.publishedAt)];
   
   const articles = await db
     .select()
     .from(newsArticles)
     .where(whereClause)
-    .orderBy(desc(newsArticles.publishedAt))
+    .orderBy(...orderClause)
     .limit(limit)
     .offset(offset);
   

@@ -217,6 +217,8 @@ export const appRouter = router({
         limit: z.number().min(1).max(100).default(50),
         offset: z.number().min(0).default(0),
         hoursAgo: z.number().min(1).max(720).default(720), // Max 30 days, default 30 days
+        sortBy: z.enum(["date", "relevance"]).default("date"),
+        minRelevance: z.number().min(0).max(100).default(0),
       }))
       .query(async ({ input }) => {
         try {

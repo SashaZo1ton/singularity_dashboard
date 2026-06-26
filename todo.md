@@ -356,3 +356,11 @@
 - [x] Исторический график SRI: компонент SRIHistoryChart (Recharts LineChart, 2020-2026 история + 3 прогнозных линии)
 - [x] Интегрировать SRIHistoryChart под CountdownTimer + ScenarioSwitcher в Home.tsx
 - [x] Тестирование (92 теста passed) и чекпоинт
+
+## Фильтрация и сортировка новостей по relevanceScore — Jun 26, 2026
+- [x] Обновить tRPC news.list: добавить параметры sortBy (relevance|date) и minRelevance (0-100)
+- [x] Обновить newsParser.ts getNews(): поддержать сортировку по relevanceScore и фильтр по минимальному порогу
+- [x] Обновить NewsFeed UI: кнопки DATE/REL, разворачивающаяся панель с пресетами (ALL/40+/60+/75+/90+) и слайдером
+- [x] Добавить цветовой бейдж relevanceScore на каждой карточке (зелёный 90+, жёлтый 75+, циан 60+)
+- [x] Написать тесты newsSort.test.ts (6 тестов, все passed)
+- [x] Тестирование (99 тестов passed) и чекпоинт

@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useAudioEngine } from "@/hooks/useAudioEngine";
 import { trpc } from "@/lib/trpc";
-import { RefreshCw, ExternalLink, Database, Wifi, WifiOff, Zap, Clock } from "lucide-react";
+import { RefreshCw, ExternalLink, Database, Wifi, WifiOff, Zap, Clock, ArrowUpDown, SlidersHorizontal, TrendingUp, Calendar } from "lucide-react";
 
 type TimeRange = '1h' | '24h' | '7d';
 const TIME_RANGE_HOURS: Record<TimeRange, number> = { '1h': 1, '24h': 24, '7d': 168 };
@@ -99,6 +99,9 @@ const NEW_ARTICLE_HIGHLIGHT_MS = 4000;
 export function NewsFeed() {
   const [activeFilter, setActiveFilter] = useState<FilterType>('all');
   const [timeRange, setTimeRange] = useState<TimeRange>('7d');
+  const [sortBy, setSortBy] = useState<'date' | 'relevance'>('date');
+  const [minRelevance, setMinRelevance] = useState<number>(0);
+  const [showFilters, setShowFilters] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [newArticleIds, setNewArticleIds] = useState<Set<number>>(new Set());
   const prevArticleIdsRef = useRef<Set<number>>(new Set());
@@ -106,7 +109,7 @@ export function NewsFeed() {
   const { playClickSound, playHoverSound } = useAudioEngine();
 
   const { data: articles, isLoading, error, refetch } = trpc.news.list.useQuery(
-    { category: activeFilter, limit: 20, hoursAgo: TIME_RANGE_HOURS[timeRange] },
+    { category: activeFilter, limit: 20, hoursAgo: TIME_RANGE_HOURS[timeRange], sortBy, minRelevance },
     { refetchInterval: 3 * 60 * 1000, staleTime: 60 * 1000 }
   );
 
@@ -156,11 +159,11 @@ export function NewsFeed() {
     }
   }, [articles, detectNewArticles]);
 
-  // Reset first-load flag when filter changes so we don't animate the filter switch
+  // Reset first-load flag when filter/sort changes so we don't animate the switch
   useEffect(() => {
     isFirstLoadRef.current = true;
     prevArticleIdsRef.current = new Set();
-  }, [activeFilter, timeRange]);
+  }, [activeFilter, timeRange, sortBy, minRelevance]);
 
   const handleTimeRangeChange = (range: TimeRange) => {
     if (range === timeRange) return;
@@ -178,6 +181,16 @@ export function NewsFeed() {
     if (filter === activeFilter) return;
     playClickSound();
     setActiveFilter(filter);
+  };
+
+  const handleSortChange = (sort: 'date' | 'relevance') => {
+    if (sort === sortBy) return;
+    playClickSound();
+    setSortBy(sort);
+  };
+
+  const handleMinRelevanceChange = (value: number) => {
+    setMinRelevance(value);
   };
 
   const displayArticles = articles && articles.length > 0 ? articles : (error ? FALLBACK_DATA : []);
@@ -219,6 +232,42 @@ export function NewsFeed() {
           )}
         </div>
         <div className="flex items-center gap-1.5">
+          {/* Sort toggle: DATE / RELEVANCE */}
+          <div className="flex items-center gap-0.5">
+            <ArrowUpDown size={7} className="text-cyan-500/25 mr-0.5" />
+            {(['date', 'relevance'] as const).map((s) => (
+              <button
+                key={s}
+                onClick={() => handleSortChange(s)}
+                onMouseEnter={playHoverSound}
+                className={`px-1.5 py-px text-[6px] sm:text-[7px] border transition-all uppercase tracking-wider ${
+                  sortBy === s
+                    ? 'border-cyan-400/40 bg-cyan-500/15 text-cyan-300'
+                    : 'border-cyan-500/8 text-cyan-500/25 hover:border-cyan-400/20 hover:text-cyan-400/50'
+                }`}
+                style={{ fontFamily: 'Share Tech Mono, monospace' }}
+                title={s === 'date' ? 'Sort by publish date' : 'Sort by AI relevance score'}
+              >
+                {s === 'date' ? <Calendar size={7} className="inline" /> : <TrendingUp size={7} className="inline" />}
+                <span className="ml-0.5">{s === 'date' ? 'DATE' : 'REL'}</span>
+              </button>
+            ))}
+          </div>
+
+          {/* Relevance filter toggle */}
+          <button
+            onClick={() => { playClickSound(); setShowFilters(f => !f); }}
+            onMouseEnter={playHoverSound}
+            className={`p-1 rounded transition-colors ${
+              showFilters || minRelevance > 0
+                ? 'text-cyan-300 bg-cyan-500/15'
+                : 'text-cyan-500/40 hover:bg-cyan-500/10'
+            }`}
+            title="Relevance filter"
+          >
+            <SlidersHorizontal size={9} />
+          </button>
+
           {/* Time range selector */}
           <div className="flex items-center gap-0.5">
             <Clock size={8} className="text-cyan-500/30 mr-0.5" />
@@ -249,6 +298,71 @@ export function NewsFeed() {
           </button>
         </div>
       </div>
+
+      {/* Relevance filter panel — collapsible */}
+      {showFilters && (
+        <div className="mb-2 px-1 py-2 border border-cyan-500/15 rounded" style={{ background: 'rgba(0,20,40,0.6)' }}>
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-[7px] text-cyan-400/60 tracking-[0.15em] uppercase" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+              Min Relevance Score
+            </span>
+            <div className="flex items-center gap-1.5">
+              <span className={`text-[8px] font-bold font-mono ${
+                minRelevance >= 80 ? 'text-emerald-400' :
+                minRelevance >= 60 ? 'text-cyan-300' :
+                minRelevance >= 40 ? 'text-amber-400/80' :
+                'text-cyan-500/50'
+              }`}>
+                {minRelevance > 0 ? `≥${minRelevance}` : 'ALL'}
+              </span>
+              {minRelevance > 0 && (
+                <button
+                  onClick={() => { playClickSound(); setMinRelevance(0); }}
+                  className="text-[6px] text-cyan-500/40 hover:text-cyan-300 border border-cyan-500/20 px-1 py-px"
+                  style={{ fontFamily: 'Share Tech Mono, monospace' }}
+                >
+                  RESET
+                </button>
+              )}
+            </div>
+          </div>
+          {/* Preset threshold buttons */}
+          <div className="flex gap-1 mb-2">
+            {[0, 40, 60, 75, 90].map((val) => (
+              <button
+                key={val}
+                onClick={() => { playClickSound(); handleMinRelevanceChange(val); }}
+                onMouseEnter={playHoverSound}
+                className={`flex-1 py-0.5 text-[6px] border transition-all uppercase tracking-wider ${
+                  minRelevance === val
+                    ? 'border-cyan-400/50 bg-cyan-500/20 text-cyan-300'
+                    : 'border-cyan-500/10 text-cyan-500/30 hover:border-cyan-400/25 hover:text-cyan-400/60'
+                }`}
+                style={{ fontFamily: 'Share Tech Mono, monospace' }}
+                title={val === 0 ? 'All articles' : val === 40 ? 'Somewhat relevant' : val === 60 ? 'Relevant' : val === 75 ? 'High relevance' : 'Breakthroughs only'}
+              >
+                {val === 0 ? 'ALL' : val === 40 ? '40+' : val === 60 ? '60+' : val === 75 ? '75+' : '90+'}
+              </button>
+            ))}
+          </div>
+          {/* Continuous slider */}
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={5}
+            value={minRelevance}
+            onChange={(e) => handleMinRelevanceChange(Number(e.target.value))}
+            className="w-full h-1 appearance-none cursor-pointer volume-slider"
+            style={{ accentColor: 'rgba(0,240,255,0.7)' }}
+          />
+          <div className="flex justify-between mt-0.5">
+            <span className="text-[5px] text-cyan-500/20" style={{ fontFamily: 'Share Tech Mono, monospace' }}>0 — all</span>
+            <span className="text-[5px] text-cyan-500/20" style={{ fontFamily: 'Share Tech Mono, monospace' }}>50 — relevant</span>
+            <span className="text-[5px] text-cyan-500/20" style={{ fontFamily: 'Share Tech Mono, monospace' }}>90+ — breakthroughs</span>
+          </div>
+        </div>
+      )}
 
       {/* Filter tabs */}
       <div className="flex gap-1 mb-2.5 overflow-x-auto no-scrollbar border-b border-cyan-500/10 pb-2">
@@ -394,16 +508,27 @@ export function NewsFeed() {
                           </span>
                         ) : null;
                       })()}
-                      {/* Relevance score for high-relevance articles */}
-                      {article.llmEnriched && article.relevanceScore !== undefined && article.relevanceScore >= 75 && (
-                        <span
-                          className="text-[5px] sm:text-[6px] text-amber-400/60 border border-amber-400/20 px-1 py-px flex-shrink-0"
-                          style={{ fontFamily: 'Share Tech Mono, monospace' }}
-                          title={`Relevance: ${article.relevanceScore}/100`}
-                        >
-                          {article.relevanceScore}
-                        </span>
-                      )}
+                      {/* Relevance score badge — color-coded by level */}
+                      {article.llmEnriched && article.relevanceScore !== undefined && article.relevanceScore > 0 && (() => {
+                        const score = article.relevanceScore;
+                        const colorClass = score >= 90 ? 'text-emerald-400/90 border-emerald-400/35' :
+                          score >= 75 ? 'text-amber-400/80 border-amber-400/30' :
+                          score >= 60 ? 'text-cyan-300/70 border-cyan-400/25' :
+                          'text-cyan-500/30 border-cyan-500/15';
+                        return (
+                          <span
+                            className={`text-[5px] sm:text-[6px] border px-1 py-px flex-shrink-0 ${colorClass}`}
+                            style={{ fontFamily: 'Share Tech Mono, monospace' }}
+                            title={`AI Relevance Score: ${score}/100${
+                              score >= 90 ? ' — Breakthrough!' :
+                              score >= 75 ? ' — High relevance' :
+                              score >= 60 ? ' — Relevant' : ' — Low relevance'
+                            }`}
+                          >
+                            {score}
+                          </span>
+                        );
+                      })()}
                     </div>
                   </div>
                 </div>
@@ -414,9 +539,20 @@ export function NewsFeed() {
       </div>
 
       {/* Bottom status */}
-      <div className="mt-1.5 pt-1.5 border-t border-cyan-500/8 text-[6px] sm:text-[7px] text-cyan-500/20 flex justify-between" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+      <div className="mt-1.5 pt-1.5 border-t border-cyan-500/8 text-[6px] sm:text-[7px] text-cyan-500/20 flex justify-between items-center" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
         <span>{displayArticles.length} articles</span>
-        <span className="hidden sm:inline">Nature • Science • arXiv • IEEE • MIT</span>
+        <div className="flex items-center gap-1.5">
+          {sortBy === 'relevance' && (
+            <span className="text-cyan-400/40 flex items-center gap-0.5">
+              <TrendingUp size={6} />
+              <span>BY RELEVANCE</span>
+            </span>
+          )}
+          {minRelevance > 0 && (
+            <span className="text-amber-400/40">≥{minRelevance}</span>
+          )}
+          <span className="hidden sm:inline">Nature • arXiv • IEEE</span>
+        </div>
       </div>
 
       {/* Scanline */}
