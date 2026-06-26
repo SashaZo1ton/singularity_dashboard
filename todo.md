@@ -348,3 +348,11 @@
 - [x] Добавить 11 новых рабочих источников в newsParser.ts (20 источников, 28 фидов)
 - [x] Сервер перезапущен, новые источники загружаются
 - [x] Тестирование (92 теста passed) и чекпоинт
+
+## LLM-классификация + Tier + SRI График — Jun 26, 2026
+- [x] LLM-классификация: добавить поля relevanceScore, aiSummary, llmCategory в схему БД (миграция применена)
+- [x] LLM-классификация: обогащать статьи через invokeLLM при парсинге (newsEnricher.ts, batch 5, 30 статей обогащено)
+- [x] Tier достоверности: sourceTier в схеме, T1/T2 бейджи в NewsFeed, backfill 10534 статей
+- [x] Исторический график SRI: компонент SRIHistoryChart (Recharts LineChart, 2020-2026 история + 3 прогнозных линии)
+- [x] Интегрировать SRIHistoryChart под CountdownTimer + ScenarioSwitcher в Home.tsx
+- [x] Тестирование (92 теста passed) и чекпоинт

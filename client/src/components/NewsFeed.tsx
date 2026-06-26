@@ -21,7 +21,19 @@ interface NewsArticle {
   imageUrl: string | null;
   isFeatured: boolean;
   fetchedAt: Date;
+  relevanceScore?: number;
+  aiSummary?: string | null;
+  llmEnriched?: boolean;
+  sourceTier?: number;
 }
+
+// Tier badge config
+const TIER_CONFIG: Record<number, { label: string; color: string; title: string }> = {
+  1: { label: 'T1', color: 'text-emerald-400/80 border-emerald-400/30', title: 'Tier 1: Lab blogs & peer-reviewed journals (highest credibility)' },
+  2: { label: 'T2', color: 'text-cyan-400/70 border-cyan-400/25', title: 'Tier 2: Specialized science journalism' },
+  3: { label: 'T3', color: 'text-cyan-500/40 border-cyan-500/15', title: 'Tier 3: Tech media' },
+  4: { label: 'T4', color: 'text-cyan-500/25 border-cyan-500/10', title: 'Tier 4: General tech blogs' },
+};
 
 const SOURCE_NAMES: Record<string, string> = {
   nature: "Nature",
@@ -355,6 +367,12 @@ export function NewsFeed() {
                       {article.title}
                       <ExternalLink size={7} className="inline-block ml-1 opacity-0 group-hover:opacity-50 transition-opacity align-middle" />
                     </h4>
+                    {/* LLM summary if available */}
+                    {article.llmEnriched && article.aiSummary && (
+                      <p className="text-[7px] text-cyan-500/40 mt-0.5 line-clamp-1 italic" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+                        {article.aiSummary}
+                      </p>
+                    )}
                     <div className="flex items-center gap-1.5 mt-0.5">
                       <span className="text-[6px] sm:text-[7px] text-cyan-500/30 truncate" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
                         {formatSource(article.source)}
@@ -363,6 +381,29 @@ export function NewsFeed() {
                       <span className="text-[6px] sm:text-[7px] text-cyan-500/20 flex-shrink-0" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
                         {formatTimeAgo(article.publishedAt)}
                       </span>
+                      {/* Tier badge */}
+                      {article.sourceTier && article.sourceTier <= 2 && (() => {
+                        const tier = TIER_CONFIG[article.sourceTier];
+                        return tier ? (
+                          <span
+                            className={`text-[5px] sm:text-[6px] border px-1 py-px flex-shrink-0 ${tier.color}`}
+                            style={{ fontFamily: 'Share Tech Mono, monospace' }}
+                            title={tier.title}
+                          >
+                            {tier.label}
+                          </span>
+                        ) : null;
+                      })()}
+                      {/* Relevance score for high-relevance articles */}
+                      {article.llmEnriched && article.relevanceScore !== undefined && article.relevanceScore >= 75 && (
+                        <span
+                          className="text-[5px] sm:text-[6px] text-amber-400/60 border border-amber-400/20 px-1 py-px flex-shrink-0"
+                          style={{ fontFamily: 'Share Tech Mono, monospace' }}
+                          title={`Relevance: ${article.relevanceScore}/100`}
+                        >
+                          {article.relevanceScore}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>

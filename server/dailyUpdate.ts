@@ -4,6 +4,7 @@ import { desc, sql, gte, and, eq } from "drizzle-orm";
 import { fetchAllNews, getNewsStats } from "./newsParser";
 import { scanForBreakthroughs, sendBreakthroughNotifications, getAlertStats } from "./breakthroughDetector";
 import { notifyOwner } from "./_core/notification";
+import { enrichNewArticles, backfillSourceTiers } from "./newsEnricher";
 
 // ============================================================
 // DAILY UPDATE SYSTEM
@@ -314,7 +315,7 @@ export function stopAutoRefresh(): void {
 }
 
 /**
- * Quick refresh: fetch news + scan breakthroughs (no report)
+ * Quick refresh: fetch news + scan breakthroughs + LLM enrichment (no report)
  */
 async function runQuickRefresh(): Promise<void> {
   console.log("[DailyUpdate] Running quick refresh...");
@@ -323,6 +324,14 @@ async function runQuickRefresh(): Promise<void> {
     console.log(`[DailyUpdate] Quick refresh: ${newsResult.added} new articles`);
 
     if (newsResult.added > 0) {
+      // LLM enrichment: classify and score new articles
+      try {
+        const enrichResult = await enrichNewArticles(30);
+        console.log(`[DailyUpdate] LLM enrichment: ${enrichResult.enriched} articles enriched`);
+      } catch (enrichError) {
+        console.error("[DailyUpdate] LLM enrichment error (non-fatal):", enrichError);
+      }
+
       const breakthroughResult = await scanForBreakthroughs();
       if (breakthroughResult.breakthroughs > 0) {
         console.log(`[DailyUpdate] Found ${breakthroughResult.breakthroughs} new breakthroughs`);

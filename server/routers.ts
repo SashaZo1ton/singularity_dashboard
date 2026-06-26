@@ -22,6 +22,7 @@ import {
   calculateBreakthroughScore,
 } from "./breakthroughDetector";
 import { runDailyUpdate, startAutoRefresh, stopAutoRefresh, getAutoRefreshStatus } from "./dailyUpdate";
+import { enrichNewArticles, backfillSourceTiers } from "./newsEnricher";
 
 // JARVIS System Prompt for Singularity Dashboard
 const JARVIS_SYSTEM_PROMPT = `You are JARVIS, an advanced AI assistant integrated into the Singularity Index Dashboard - a command center monitoring humanity's progress toward technological singularity.
@@ -245,6 +246,37 @@ export const appRouter = router({
     sources: publicProcedure.query(() => {
       return getNewsSources();
     }),
+
+    // Trigger LLM enrichment for unenriched articles
+    enrich: publicProcedure
+      .input(z.object({
+        limit: z.number().min(1).max(100).default(20),
+      }))
+      .mutation(async ({ input }) => {
+        try {
+          const result = await enrichNewArticles(input.limit);
+          return { success: true, ...result };
+        } catch (error) {
+          throw new TRPCError({
+            code: 'INTERNAL_SERVER_ERROR',
+            message: error instanceof Error ? error.message : 'Failed to enrich articles',
+          });
+        }
+      }),
+
+    // Backfill source tiers for all articles
+    backfillTiers: publicProcedure
+      .mutation(async () => {
+        try {
+          const updated = await backfillSourceTiers();
+          return { success: true, updated };
+        } catch (error) {
+          throw new TRPCError({
+            code: 'INTERNAL_SERVER_ERROR',
+            message: error instanceof Error ? error.message : 'Failed to backfill tiers',
+          });
+        }
+      }),
 
     // Cleanup old news
     cleanup: publicProcedure

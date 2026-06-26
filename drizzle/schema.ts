@@ -54,6 +54,14 @@ export const newsArticles = mysqlTable("news_articles", {
   isBreakthrough: boolean("isBreakthrough").default(false).notNull(),
   /** Breakthrough score (0-100) based on keyword matching */
   breakthroughScore: int("breakthroughScore").default(0).notNull(),
+  /** LLM-assigned relevance score (0-100): how relevant to singularity topics */
+  relevanceScore: int("relevanceScore").default(0).notNull(),
+  /** LLM-generated one-sentence summary in English */
+  aiSummary: text("aiSummary"),
+  /** Whether LLM enrichment has been applied */
+  llmEnriched: boolean("llmEnriched").default(false).notNull(),
+  /** Source credibility tier: 1=Lab blogs/Nature, 2=Quanta/MIT, 3=Wired/Ars, 4=General */
+  sourceTier: int("sourceTier").default(3).notNull(),
   /** When we fetched this article */
   fetchedAt: timestamp("fetchedAt").defaultNow().notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
