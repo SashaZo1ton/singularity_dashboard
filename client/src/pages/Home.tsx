@@ -16,7 +16,6 @@ import { UpdateStatus } from "@/components/UpdateStatus";
 import { useEffect, useState, useMemo } from "react";
 import { getSingularityEstimate, SCENARIOS, type ScenarioType } from "@/lib/sriCalculator";
 import { ScenarioSwitcher } from "@/components/ScenarioSwitcher";
-import { SRIHistoryChart } from "@/components/SRIHistoryChart";
 
 export default function Home() {
   const { initAudio, musicVolume, setMusicVolume, playHoverSound, playClickSound, playSystemVoice, playModalOpenSound, playModalCloseSound, toggleMute, isMuted, isInitialized } = useAudioEngine();
@@ -201,19 +200,6 @@ export default function Home() {
                   onScenarioChange={setActiveScenario}
                   allScenarios={estimate.allScenarios}
                 />
-                {/* SRI History Chart */}
-                <div className="w-full mt-1 px-2">
-                  <div
-                    className="rounded border border-cyan-500/15 px-2 pt-2 pb-1"
-                    style={{ background: 'rgba(3, 8, 16, 0.75)', backdropFilter: 'blur(4px)' }}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-[8px] tracking-[0.2em] text-cyan-400/50 uppercase font-bold" style={{ fontFamily: 'Orbitron, sans-serif' }}>SRI History &amp; Forecast</span>
-                      <span className="text-[8px] font-mono text-cyan-300/60">{estimate.sri}% NOW</span>
-                    </div>
-                    <SRIHistoryChart activeScenario={activeScenario} compact currentSRI={estimate.sri} />
-                  </div>
-                </div>
               </div>
             </div>
 
