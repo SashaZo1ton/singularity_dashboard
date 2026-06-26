@@ -467,7 +467,6 @@
     box-shadow: 0 0 4px rgba(0, 240, 255, 0.1);
     border: none;
   }
-
   .volume-slider::-moz-range-thumb {
     width: 10px;
     height: 10px;
@@ -476,6 +475,90 @@
     border: 1px solid rgba(0, 240, 255, 0.5);
     box-shadow: 0 0 6px rgba(0, 240, 255, 0.6), 0 0 12px rgba(0, 240, 255, 0.2);
     cursor: pointer;
+  }
+
+  /* ═══════════════════════════════════════════════
+     NEWS FEED — CARD TRANSITION ANIMATIONS
+     ═══════════════════════════════════════════════ */
+
+  /* Fade + slide-up for individual cards on mount */
+  @keyframes news-card-enter {
+    0% {
+      opacity: 0;
+      transform: translateY(10px) scale(0.98);
+      filter: blur(1px);
+    }
+    60% {
+      opacity: 0.8;
+      transform: translateY(-1px) scale(1.002);
+      filter: blur(0);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      filter: blur(0);
+    }
+  }
+
+  /* Fade-out for cards leaving */
+  @keyframes news-card-exit {
+    0% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.97);
+    }
+  }
+
+  /* Whole list fade-out before reload */
+  @keyframes news-list-fade-out {
+    0%   { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-4px); }
+  }
+
+  /* Whole list fade-in after reload */
+  @keyframes news-list-fade-in {
+    0%   { opacity: 0; transform: translateY(6px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Filter panel slide-down */
+  @keyframes filter-panel-open {
+    0%   { opacity: 0; transform: translateY(-8px) scaleY(0.85); transform-origin: top; }
+    100% { opacity: 1; transform: translateY(0) scaleY(1); transform-origin: top; }
+  }
+
+  /* Skeleton shimmer for loading placeholders */
+  @keyframes news-skeleton-pulse {
+    0%, 100% { opacity: 0.25; }
+    50%       { opacity: 0.55; }
+  }
+
+  /* Utility classes */
+  .news-card-enter {
+    animation: news-card-enter 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .news-list-entering {
+    animation: news-list-fade-in 0.3s ease-out both;
+  }
+
+  .news-list-exiting {
+    animation: news-list-fade-out 0.18s ease-in both;
+    pointer-events: none;
+  }
+
+  .news-filter-panel {
+    animation: filter-panel-open 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+    transform-origin: top;
+  }
+
+  .news-skeleton {
+    animation: news-skeleton-pulse 1.4s ease-in-out infinite;
+    background: rgba(0, 240, 255, 0.07);
+    border-radius: 2px;
   }
 
   .volume-slider::-moz-range-thumb:hover {

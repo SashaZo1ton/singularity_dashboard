@@ -364,3 +364,12 @@
 - [x] Добавить цветовой бейдж relevanceScore на каждой карточке (зелёный 90+, жёлтый 75+, циан 60+)
 - [x] Написать тесты newsSort.test.ts (6 тестов, все passed)
 - [x] Тестирование (99 тестов passed) и чекпоинт
+
+## Анимации переходов в ленте новостей — Jun 26, 2026
+- [x] Добавить CSS keyframes: news-card-enter, news-list-fade-in/out, filter-panel-open, news-skeleton-pulse
+- [x] Реализовать staggered анимацию: animationDelay idx*40ms на каждой карточке
+- [x] Добавить listKey + listPhase (exiting/entering/idle) для полного цикла анимации
+- [x] Добавить 6 skeleton-плейсхолдеров во время загрузки (news-skeleton pulsing)
+- [x] Анимация панели фильтров: news-filter-panel (slide-down + fade-in)
+- [x] Написать тесты newsAnimations.test.ts (15 тестов, все passed)
+- [x] Тестирование (114 тестов passed) и чекпоинт

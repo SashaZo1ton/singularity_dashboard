@@ -104,8 +104,13 @@ export function NewsFeed() {
   const [showFilters, setShowFilters] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [newArticleIds, setNewArticleIds] = useState<Set<number>>(new Set());
+  // listKey increments on every filter/sort change to force remount + stagger animation
+  const [listKey, setListKey] = useState(0);
+  // listPhase: 'entering' = fade-in after data arrives, 'exiting' = fade-out before change
+  const [listPhase, setListPhase] = useState<'entering' | 'exiting' | 'idle'>('idle');
   const prevArticleIdsRef = useRef<Set<number>>(new Set());
   const isFirstLoadRef = useRef(true);
+  const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { playClickSound, playHoverSound } = useAudioEngine();
 
   const { data: articles, isLoading, error, refetch } = trpc.news.list.useQuery(
@@ -159,10 +164,26 @@ export function NewsFeed() {
     }
   }, [articles, detectNewArticles]);
 
-  // Reset first-load flag when filter/sort changes so we don't animate the switch
+  // On filter/sort change: trigger exit animation, then bump listKey to remount list
   useEffect(() => {
     isFirstLoadRef.current = true;
     prevArticleIdsRef.current = new Set();
+
+    // Cancel any pending exit timer
+    if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
+
+    // Start exit phase
+    setListPhase('exiting');
+    exitTimerRef.current = setTimeout(() => {
+      setListKey(k => k + 1);
+      setListPhase('entering');
+      // After enter animation completes, go idle
+      exitTimerRef.current = setTimeout(() => setListPhase('idle'), 400);
+    }, 180); // matches news-list-fade-out duration
+
+    return () => {
+      if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
+    };
   }, [activeFilter, timeRange, sortBy, minRelevance]);
 
   const handleTimeRangeChange = (range: TimeRange) => {
@@ -301,7 +322,7 @@ export function NewsFeed() {
 
       {/* Relevance filter panel — collapsible */}
       {showFilters && (
-        <div className="mb-2 px-1 py-2 border border-cyan-500/15 rounded" style={{ background: 'rgba(0,20,40,0.6)' }}>
+        <div className="mb-2 px-1 py-2 border border-cyan-500/15 rounded news-filter-panel" style={{ background: 'rgba(0,20,40,0.6)' }}>
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-[7px] text-cyan-400/60 tracking-[0.15em] uppercase" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
               Min Relevance Score
@@ -427,15 +448,22 @@ export function NewsFeed() {
       {/* Single clean list */}
       <div className="flex-1 overflow-y-auto custom-scrollbar">
         {isLoading ? (
-          <div className="flex items-center justify-center h-full">
-            <div className="text-center">
-              <div className="text-cyan-500/40 animate-pulse text-[9px]" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
-                &gt; Querying intelligence network...
+          /* Skeleton placeholders while loading */
+          <div className="space-y-0 pt-1">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="flex items-start gap-2.5 py-2 px-1.5 border-b border-cyan-500/6"
+                style={{ animationDelay: `${i * 80}ms` }}>
+                <div className="news-skeleton w-1.5 h-1.5 rounded-full mt-[5px] flex-shrink-0" />
+                <div className="flex-1 min-w-0 space-y-1">
+                  <div className="news-skeleton h-2 w-full rounded" style={{ animationDelay: `${i * 80 + 40}ms` }} />
+                  <div className="news-skeleton h-2 w-3/4 rounded" style={{ animationDelay: `${i * 80 + 80}ms` }} />
+                  <div className="flex gap-2 mt-0.5">
+                    <div className="news-skeleton h-1.5 w-10 rounded" />
+                    <div className="news-skeleton h-1.5 w-6 rounded" />
+                  </div>
+                </div>
               </div>
-              <div className="w-24 h-[1px] mx-auto mt-2 overflow-hidden" style={{ background: 'rgba(0,51,102,0.3)' }}>
-                <div className="h-full w-full" style={{ background: 'linear-gradient(90deg, transparent, rgba(0,240,255,0.5), transparent)', animation: 'progress-shimmer 1.5s ease-in-out infinite' }} />
-              </div>
-            </div>
+            ))}
           </div>
         ) : displayArticles.length === 0 ? (
           <div className="flex items-center justify-center h-full">
@@ -448,15 +476,22 @@ export function NewsFeed() {
             </div>
           </div>
         ) : (
-          <div className="space-y-0">
+          <div
+            key={listKey}
+            className={`space-y-0 ${
+              listPhase === 'exiting' ? 'news-list-exiting' :
+              listPhase === 'entering' ? 'news-list-entering' : ''
+            }`}
+          >
             {displayArticles.slice(0, 10).map((article, idx) => {
               const isNew = newArticleIds.has(article.id);
               return (
                 <div
                   key={article.id}
-                  className={`flex items-start gap-2.5 py-2 px-1.5 cursor-pointer group hover:bg-cyan-500/5 transition-all ${
+                  className={`flex items-start gap-2.5 py-2 px-1.5 cursor-pointer group hover:bg-cyan-500/5 transition-colors ${
                     idx < Math.min(displayArticles.length, 10) - 1 ? 'border-b border-cyan-500/6' : ''
-                  } ${isNew ? 'news-item-new' : ''}`}
+                  } ${isNew ? 'news-item-new' : 'news-card-enter'}`}
+                  style={!isNew ? { animationDelay: `${idx * 40}ms` } : undefined}
                   onClick={() => { playClickSound(); window.open(article.url, '_blank'); }}
                   onMouseEnter={playHoverSound}
                 >
