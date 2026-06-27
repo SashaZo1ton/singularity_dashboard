@@ -4,7 +4,7 @@ import { ComputeChart } from "@/components/ComputeChart";
 import { FusionReactor } from "@/components/FusionReactor";
 import { QuantumProcessor } from "@/components/QuantumProcessor";
 import { NewsFeed } from "@/components/NewsFeed";
-import { AICore3D } from "@/components/AICore3D";
+import { SacredCore } from "@/components/SacredCore";
 import { SINGULARITY_DATA } from "@/lib/data";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
 import { Volume2, VolumeX, Cpu, Atom, Brain, Bot, Activity, Settings } from "lucide-react";
@@ -188,7 +188,7 @@ export default function Home() {
           {/* 3D Core Visualization */}
           <div className="flex-[2] relative min-h-[250px] sm:min-h-[300px] lg:min-h-0 rounded-lg border border-cyan-500/10 bg-transparent overflow-hidden">
             <div className="absolute inset-0 z-0">
-              <AICore3D />
+              <SacredCore />
             </div>
             
             {/* Floating Countdown Overlay */}
