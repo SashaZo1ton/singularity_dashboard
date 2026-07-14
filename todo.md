@@ -373,3 +373,11 @@
 - [x] Анимация панели фильтров: news-filter-panel (slide-down + fade-in)
 - [x] Написать тесты newsAnimations.test.ts (15 тестов, все passed)
 - [x] Тестирование (114 тестов passed) и чекпоинт
+
+## Мобильная оптимизация bundle — Jul 14, 2026
+- [x] Аудит bundle: Three.js 38МБ, Chart.js 6.3МБ, Recharts 5.4МБ, Framer Motion 3.3МБ
+- [x] SacredCore: мобильная версия (CSS-only анимации, без RAF), десктоп throttled до 30fps
+- [x] Code splitting в vite.config.ts: three/charts/motion/react/vendor в отдельные чанки
+- [x] Lazy loading: AIRadarChart, ComputeChart, QuantumProcessor, AudioVisualizer, DetailModal, VoiceControl
+- [x] Главный JS-чанк сокращён с 1157 кБ до 188 кБ (в 6 раз), Three.js не грузится при старте
+- [x] Тестирование (114 тестов passed) и чекпоинт

@@ -24,6 +24,22 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks: (id) => {
+          // Three.js ecosystem — largest chunk, load only when needed
+          if (id.includes('three') || id.includes('@react-three')) return 'three';
+          // Chart libraries
+          if (id.includes('chart.js') || id.includes('recharts')) return 'charts';
+          // Animation
+          if (id.includes('framer-motion')) return 'motion';
+          // React core
+          if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) return 'react';
+          // All other vendor deps
+          if (id.includes('node_modules')) return 'vendor';
+        },
+      },
+    },
   },
   server: {
     host: true,

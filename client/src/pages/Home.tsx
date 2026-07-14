@@ -1,21 +1,26 @@
-import { CountdownTimer } from "@/components/CountdownTimer";
-import { AIRadarChart } from "@/components/AIRadarChart";
-import { ComputeChart } from "@/components/ComputeChart";
-import { FusionReactor } from "@/components/FusionReactor";
-import { QuantumProcessor } from "@/components/QuantumProcessor";
-import { NewsFeed } from "@/components/NewsFeed";
+import { lazy, Suspense, useEffect, useState, useMemo } from "react";
 import { SacredCore } from "@/components/SacredCore";
+import { NewsFeed } from "@/components/NewsFeed";
 import { SINGULARITY_DATA } from "@/lib/data";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
 import { Volume2, VolumeX, Cpu, Atom, Brain, Bot, Activity, Settings } from "lucide-react";
-import { AudioVisualizer } from "@/components/AudioVisualizer";
-import { DetailModal } from "@/components/DetailModal";
 import { BreakthroughToast } from "@/components/BreakthroughToast";
-import { VoiceControl } from "@/components/VoiceControl";
 import { UpdateStatus } from "@/components/UpdateStatus";
-import { useEffect, useState, useMemo } from "react";
 import { getSingularityEstimate, SCENARIOS, type ScenarioType } from "@/lib/sriCalculator";
 import { ScenarioSwitcher } from "@/components/ScenarioSwitcher";
+import { CountdownTimer } from "@/components/CountdownTimer";
+
+// Lazy-loaded heavy components (split into separate chunks)
+const AIRadarChart  = lazy(() => import("@/components/AIRadarChart").then(m => ({ default: m.AIRadarChart })));
+const ComputeChart  = lazy(() => import("@/components/ComputeChart").then(m => ({ default: m.ComputeChart })));
+const FusionReactor = lazy(() => import("@/components/FusionReactor").then(m => ({ default: m.FusionReactor })));
+const QuantumProcessor = lazy(() => import("@/components/QuantumProcessor").then(m => ({ default: m.QuantumProcessor })));
+const AudioVisualizer  = lazy(() => import("@/components/AudioVisualizer").then(m => ({ default: m.AudioVisualizer })));
+const DetailModal   = lazy(() => import("@/components/DetailModal").then(m => ({ default: m.DetailModal })));
+const VoiceControl  = lazy(() => import("@/components/VoiceControl").then(m => ({ default: m.VoiceControl })));
+
+// Tiny fallback for lazy panels
+const PanelSkeleton = () => <div className="w-full h-full flex items-center justify-center opacity-20"><div className="w-8 h-8 rounded-full border border-cyan-500/40 animate-pulse" /></div>;
 
 export default function Home() {
   const { initAudio, musicVolume, setMusicVolume, playHoverSound, playClickSound, playSystemVoice, playModalOpenSound, playModalCloseSound, toggleMute, isMuted, isInitialized } = useAudioEngine();
@@ -87,11 +92,11 @@ export default function Home() {
 
         {/* Right controls */}
         <div className="flex items-center gap-1.5 sm:gap-2">
-          <VoiceControl />
+          <Suspense fallback={null}><VoiceControl /></Suspense>
           
           <div className="hidden sm:flex items-center gap-1.5">
             <div className="w-20 h-4">
-              <AudioVisualizer />
+              <Suspense fallback={null}><AudioVisualizer /></Suspense>
             </div>
           </div>
 
@@ -147,9 +152,9 @@ export default function Home() {
               <Brain size={13} className="sm:w-4 sm:h-4" />
               <span className="text-[9px] sm:text-[10px] tracking-[0.2em] font-bold" style={{ fontFamily: 'Orbitron, sans-serif' }}>ARTIFICIAL INTELLIGENCE</span>
             </div>
-            <div className="flex-1 relative">
-              <AIRadarChart />
-            </div>
+              <div className="flex-1 relative">
+                <Suspense fallback={<PanelSkeleton />}><AIRadarChart /></Suspense>
+              </div>
           </div>
 
           {/* Compute Panel */}
@@ -173,10 +178,10 @@ export default function Home() {
             </div>
             <div className="flex flex-col gap-2 flex-1 relative z-10 justify-evenly">
               <div className="relative">
-                <ComputeChart />
+                <Suspense fallback={<PanelSkeleton />}><ComputeChart /></Suspense>
               </div>
               <div className="relative border-t border-cyan-500/10 pt-2">
-                <QuantumProcessor />
+                <Suspense fallback={<PanelSkeleton />}><QuantumProcessor /></Suspense>
               </div>
             </div>
           </div>
@@ -499,13 +504,15 @@ export default function Home() {
       {/* Breakthrough Toast Notifications */}
       <BreakthroughToast />
 
-      {/* Detail Modal */}
-      <DetailModal 
-        isOpen={!!modalType}
-        onClose={() => { setModalType(null); playModalCloseSound(); }}
-        data={modalType ? SINGULARITY_DATA.details[modalType] : null}
-        type={modalType || 'ai'}
-      />
+      {/* Detail Modal — lazy loaded (uses Chart.js) */}
+      <Suspense fallback={null}>
+        <DetailModal 
+          isOpen={!!modalType}
+          onClose={() => { setModalType(null); playModalCloseSound(); }}
+          data={modalType ? SINGULARITY_DATA.details[modalType] : null}
+          type={modalType || 'ai'}
+        />
+      </Suspense>
     </div>
   );
 }
