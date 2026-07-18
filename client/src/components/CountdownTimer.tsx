@@ -50,51 +50,58 @@ export function CountdownTimer({ scenario = 'base' }: CountdownTimerProps) {
   }, [estimate.date]);
 
   return (
-    <div className="relative flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 hud-panel rounded-full aspect-square w-full max-w-[200px] sm:max-w-[260px] md:max-w-[300px] lg:max-w-[360px] mx-auto overflow-hidden group cursor-pointer transition-all duration-500 hover:scale-105 hover:shadow-[0_0_50px_rgba(6,182,212,0.3)]">
-      {/* Dynamic Rotating Rings - Clean & Symmetric */}
+    <div className="relative flex flex-col items-center justify-center p-8 hud-panel rounded-full aspect-square w-full max-w-[500px] mx-auto overflow-hidden group cursor-pointer">
+      {/* Dynamic Rotating Rings — v4.6 style, no hover acceleration */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-        <div className="absolute w-[95%] h-[95%] rounded-full border border-cyan-500/30 border-t-transparent border-b-transparent animate-[spin_20s_linear_infinite] group-hover:animate-[spin_5s_linear_infinite] transition-all duration-700"></div>
-        <div className="absolute w-[85%] h-[85%] rounded-full border-2 border-cyan-400/20 border-l-transparent border-r-transparent animate-[spin_15s_linear_infinite_reverse] group-hover:animate-[spin_3s_linear_infinite_reverse] group-hover:border-cyan-400/40 transition-all duration-700"></div>
-        <div className="absolute w-[75%] h-[75%] rounded-full border border-cyan-300/10 border-dashed animate-[spin_30s_linear_infinite] group-hover:scale-110 transition-transform duration-500"></div>
-        <div className="absolute w-[65%] h-[65%] rounded-full border-4 border-cyan-500/5 animate-pulse group-hover:border-cyan-500/20 group-hover:scale-90 transition-all duration-500"></div>
+        {/* Outer Ring - Clockwise */}
+        <div className="absolute w-[95%] h-[95%] rounded-full border border-cyan-500/30 border-t-transparent border-b-transparent animate-[spin_20s_linear_infinite]"></div>
+
+        {/* Middle Ring - Counter-Clockwise */}
+        <div className="absolute w-[85%] h-[85%] rounded-full border-2 border-cyan-400/20 border-l-transparent border-r-transparent animate-[spin_15s_linear_infinite_reverse]"></div>
+
+        {/* Inner Ring - Clockwise Slow */}
+        <div className="absolute w-[75%] h-[75%] rounded-full border border-cyan-300/10 border-dashed animate-[spin_30s_linear_infinite]"></div>
+
+        {/* Core Ring - Pulse */}
+        <div className="absolute w-[65%] h-[65%] rounded-full border-4 border-cyan-500/5 animate-pulse"></div>
       </div>
-      
-      <div className="z-10 text-center space-y-1 sm:space-y-2 relative flex flex-col items-center justify-center h-full pb-2 sm:pb-4">
-        <h2 className="text-cyan-400 text-[8px] sm:text-[9px] tracking-[0.3em] uppercase animate-pulse font-bold mb-0.5 sm:mb-1">Time to Singularity</h2>
-        
-        <div className="flex items-baseline justify-center gap-2 sm:gap-3 text-white hud-text-glow drop-shadow-[0_0_15px_rgba(255,255,255,0.8)]">
+
+      <div className="z-10 text-center space-y-6 relative">
+        <h2 className="text-cyan-400 text-sm tracking-[0.3em] uppercase animate-pulse font-bold">Time to Singularity</h2>
+
+        <div className="flex items-baseline justify-center gap-6 text-white hud-text-glow">
           <div className="flex flex-col items-center">
-            <span className="text-2xl sm:text-3xl lg:text-4xl font-bold font-display tracking-tighter text-white">{timeLeft.years}</span>
-            <span className="text-[7px] sm:text-[8px] text-cyan-100/80 uppercase tracking-widest mt-0.5 font-bold">Years</span>
+            <span className="text-5xl sm:text-6xl lg:text-7xl font-bold font-display tracking-tighter">{timeLeft.years}</span>
+            <span className="text-xs text-cyan-500/70 uppercase tracking-widest mt-1">Years</span>
           </div>
-          <span className="text-lg sm:text-2xl text-cyan-500/50 font-light self-center mb-3 sm:mb-4">:</span>
+          <span className="text-4xl sm:text-5xl text-cyan-500/50 font-light">:</span>
           <div className="flex flex-col items-center">
-            <span className="text-2xl sm:text-3xl lg:text-4xl font-bold font-display tracking-tighter text-white">{String(timeLeft.days).padStart(3, '0')}</span>
-            <span className="text-[7px] sm:text-[8px] text-cyan-100/80 uppercase tracking-widest mt-0.5 font-bold">Days</span>
+            <span className="text-5xl sm:text-6xl lg:text-7xl font-bold font-display tracking-tighter">{String(timeLeft.days).padStart(3, '0')}</span>
+            <span className="text-xs text-cyan-500/70 uppercase tracking-widest mt-1">Days</span>
           </div>
         </div>
 
-        <div className="flex items-center justify-center gap-2 sm:gap-3 text-cyan-100 border-t border-cyan-500/20 pt-1.5 sm:pt-2 mx-auto w-fit px-2 sm:px-3 mt-0.5 sm:mt-1">
-          <div className="flex flex-col items-center w-7 sm:w-10">
-            <span className="text-sm sm:text-lg font-mono font-bold text-white">{String(timeLeft.hours).padStart(2, '0')}</span>
-            <span className="text-[6px] sm:text-[7px] text-cyan-400/80 uppercase tracking-wider">HRS</span>
+        <div className="flex items-center justify-center gap-4 sm:gap-6 text-cyan-100 border-t border-cyan-500/20 pt-4 mx-auto w-fit px-4 sm:px-6">
+          <div className="flex flex-col items-center w-12 sm:w-16">
+            <span className="text-xl sm:text-2xl font-mono">{String(timeLeft.hours).padStart(2, '0')}</span>
+            <span className="text-[9px] text-cyan-500/70 uppercase tracking-wider">HRS</span>
           </div>
-          <div className="flex flex-col items-center w-7 sm:w-10">
-            <span className="text-sm sm:text-lg font-mono font-bold text-white">{String(timeLeft.minutes).padStart(2, '0')}</span>
-            <span className="text-[6px] sm:text-[7px] text-cyan-400/80 uppercase tracking-wider">MIN</span>
+          <div className="flex flex-col items-center w-12 sm:w-16">
+            <span className="text-xl sm:text-2xl font-mono">{String(timeLeft.minutes).padStart(2, '0')}</span>
+            <span className="text-[9px] text-cyan-500/70 uppercase tracking-wider">MIN</span>
           </div>
-          <div className="flex flex-col items-center w-7 sm:w-10">
-            <span className="text-sm sm:text-lg font-mono font-bold text-white">{String(timeLeft.seconds).padStart(2, '0')}</span>
-            <span className="text-[6px] sm:text-[7px] text-cyan-400/80 uppercase tracking-wider">SEC</span>
+          <div className="flex flex-col items-center w-12 sm:w-16">
+            <span className="text-xl sm:text-2xl font-mono">{String(timeLeft.seconds).padStart(2, '0')}</span>
+            <span className="text-[9px] text-cyan-500/70 uppercase tracking-wider">SEC</span>
           </div>
-          <div className="flex flex-col items-center w-6 sm:w-8 border-l border-cyan-500/20 pl-1.5 sm:pl-2">
-            <span className="text-xs sm:text-base text-cyan-300 font-mono">{String(timeLeft.milliseconds).padStart(2, '0')}</span>
-            <span className="text-[6px] sm:text-[7px] text-cyan-500/70 uppercase tracking-wider">MS</span>
+          <div className="flex flex-col items-center w-10 sm:w-12 border-l border-cyan-500/20 pl-3 sm:pl-4">
+            <span className="text-lg sm:text-xl text-cyan-400 font-mono">{String(timeLeft.milliseconds).padStart(2, '0')}</span>
+            <span className="text-[9px] text-cyan-500/70 uppercase tracking-wider">MS</span>
           </div>
         </div>
 
         {/* Scenario indicator */}
-        <div className="text-[6px] sm:text-[7px] text-cyan-500/40 tracking-widest uppercase mt-0.5">
+        <div className="text-[7px] sm:text-[8px] text-cyan-500/40 tracking-widest uppercase mt-1">
           {config.icon} {config.label} • SRI ≥ {config.targetSRI}% • Logistic Model
         </div>
       </div>
@@ -106,12 +113,12 @@ export function CountdownTimer({ scenario = 'base' }: CountdownTimerProps) {
       </svg>
 
       {/* JARVIS Voice Trigger */}
-      <button 
+      <button
         onClick={(e) => {
           e.stopPropagation();
           speakTime(timeLeft.years, timeLeft.days, timeLeft.hours, timeLeft.minutes);
         }}
-        className="absolute bottom-2 sm:bottom-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-cyan-950/80 border border-cyan-500/30 text-cyan-400 text-[9px] sm:text-[10px] px-2 sm:px-3 py-0.5 sm:py-1 rounded-full hover:bg-cyan-900 hover:text-cyan-200 uppercase tracking-widest font-bold z-20"
+        className="absolute bottom-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-cyan-950/80 border border-cyan-500/30 text-cyan-400 text-[10px] px-3 py-1 rounded-full hover:bg-cyan-900 hover:text-cyan-200 uppercase tracking-widest font-bold z-20"
       >
         Ask JARVIS
       </button>
