@@ -73,9 +73,8 @@ export function CountdownTimer() {
         <circle
           cx="100" cy="100" r="92"
           fill="none"
-          stroke="rgba(0,220,255,0.35)"
+          stroke="rgba(0,220,255,0.45)"
           strokeWidth="1.2"
-          strokeDasharray="12 8"
           filter="url(#ring-glow)"
           className="animate-[spin_20s_linear_infinite] group-hover:animate-[spin_5s_linear_infinite]"
           style={{ transformOrigin: '100px 100px' }}
@@ -85,9 +84,8 @@ export function CountdownTimer() {
         <circle
           cx="100" cy="100" r="78"
           fill="none"
-          stroke="rgba(0,200,255,0.25)"
+          stroke="rgba(0,200,255,0.30)"
           strokeWidth="1.8"
-          strokeDasharray="20 6"
           filter="url(#ring-glow)"
           className="animate-[spin_14s_linear_infinite_reverse] group-hover:animate-[spin_3s_linear_infinite_reverse]"
           style={{ transformOrigin: '100px 100px' }}
@@ -97,9 +95,8 @@ export function CountdownTimer() {
         <circle
           cx="100" cy="100" r="64"
           fill="none"
-          stroke="rgba(0,240,255,0.18)"
+          stroke="rgba(0,240,255,0.22)"
           strokeWidth="1"
-          strokeDasharray="5 10"
           filter="url(#ring-glow)"
           className="animate-[spin_9s_linear_infinite] group-hover:animate-[spin_2s_linear_infinite]"
           style={{ transformOrigin: '100px 100px' }}
