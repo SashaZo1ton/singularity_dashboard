@@ -1,17 +1,10 @@
-import { useEffect, useState, useRef, useMemo } from "react";
+import { useEffect, useState, useRef } from "react";
+import { SINGULARITY_DATA } from "@/lib/data";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
-import { getSingularityEstimate, SCENARIOS, type ScenarioType } from "@/lib/sriCalculator";
-import { ArcReactor } from "./ArcReactor";
 
-interface CountdownTimerProps {
-  scenario?: ScenarioType;
-}
-
-export function CountdownTimer({ scenario = 'base' }: CountdownTimerProps) {
+export function CountdownTimer() {
   const { playTickSound, speakTime } = useAudioEngine();
   const lastMinuteRef = useRef<number>(-1);
-  const estimate = useMemo(() => getSingularityEstimate(scenario), [scenario]);
-  const config = SCENARIOS[scenario];
   const [timeLeft, setTimeLeft] = useState({
     years: 0,
     days: 0,
@@ -22,7 +15,7 @@ export function CountdownTimer({ scenario = 'base' }: CountdownTimerProps) {
   });
 
   useEffect(() => {
-    const target = estimate.date.getTime();
+    const target = new Date(SINGULARITY_DATA.countdown.targetDate).getTime();
 
     const interval = setInterval(() => {
       const now = new Date().getTime();
@@ -38,6 +31,7 @@ export function CountdownTimer({ scenario = 'base' }: CountdownTimerProps) {
           milliseconds: Math.floor((difference % 1000) / 10)
         });
 
+        // Play tick sound on minute change
         const currentMinute = Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60));
         if (lastMinuteRef.current !== -1 && lastMinuteRef.current !== currentMinute) {
           playTickSound();
@@ -47,77 +41,80 @@ export function CountdownTimer({ scenario = 'base' }: CountdownTimerProps) {
     }, 10);
 
     return () => clearInterval(interval);
-  }, [estimate.date]);
+  }, []);
 
   return (
-    /* arc-reactor-container triggers hover vibration via CSS */
-    <div className="arc-reactor-container relative flex flex-col items-center justify-center aspect-square w-full max-w-[500px] mx-auto overflow-hidden group cursor-pointer rounded-full">
+    <div className="relative flex flex-col items-center justify-center p-8 hud-panel rounded-full aspect-square w-full max-w-[320px] lg:max-w-[360px] mx-auto overflow-hidden group cursor-pointer transition-all duration-500 hover:scale-105 hover:shadow-[0_0_50px_rgba(6,182,212,0.3)]">
+      {/* Dynamic Rotating Rings - Perfectly Centered & Symmetric */}
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+        {/* Outer Ring - Clockwise */}
+        <div className="absolute w-[95%] h-[95%] rounded-full border border-cyan-500/30 border-t-transparent border-b-transparent animate-[spin_20s_linear_infinite] group-hover:animate-[spin_5s_linear_infinite] transition-all duration-700"></div>
+        
+        {/* Middle Ring - Counter-Clockwise */}
+        <div className="absolute w-[85%] h-[85%] rounded-full border-2 border-cyan-400/20 border-l-transparent border-r-transparent animate-[spin_15s_linear_infinite_reverse] group-hover:animate-[spin_3s_linear_infinite_reverse] group-hover:border-cyan-400/40 transition-all duration-700"></div>
+        
+        {/* Inner Ring - Clockwise Fast */}
+        <div className="absolute w-[75%] h-[75%] rounded-full border border-cyan-300/10 border-dashed animate-[spin_30s_linear_infinite] group-hover:scale-110 transition-transform duration-500"></div>
+        
+        {/* Core Ring - Pulse */}
+        <div className="absolute w-[65%] h-[65%] rounded-full border-4 border-cyan-500/5 animate-pulse group-hover:border-cyan-500/20 group-hover:scale-90 transition-all duration-500"></div>
+      </div>
 
-      {/* ── ARC REACTOR background ── */}
-      <ArcReactor />
-
-      {/* ── TIMER CONTENT — sits above the reactor ── */}
-      <div className="relative z-10 flex flex-col items-center justify-center text-center px-4 py-6 select-none"
-        style={{ textShadow: '0 0 20px rgba(0,212,255,0.8), 0 0 40px rgba(0,212,255,0.4)' }}
-      >
-        <h2 className="text-cyan-400 text-[10px] sm:text-xs tracking-[0.3em] uppercase animate-pulse font-bold mb-3">
-          Time to Singularity
-        </h2>
-
-        {/* Main years : days */}
-        <div className="flex items-baseline justify-center gap-3 sm:gap-5 text-white">
+      {/* Background Core Image */}
+      <img 
+        src="/images/arc-reactor-core.png" 
+        alt="Core" 
+        className="absolute inset-0 w-full h-full object-contain opacity-20 animate-pulse pointer-events-none"
+      />
+      
+      <div className="z-10 text-center space-y-2 relative flex flex-col items-center justify-center h-full pb-4">
+        <h2 className="text-cyan-400 text-[9px] tracking-[0.3em] uppercase animate-pulse font-bold mb-1">Time to Singularity</h2>
+        
+        <div className="flex items-baseline justify-center gap-3 text-white hud-text-glow drop-shadow-[0_0_15px_rgba(255,255,255,0.8)]">
           <div className="flex flex-col items-center">
-            <span className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-bold font-display tracking-tighter leading-none"
-              style={{ textShadow: '0 0 30px rgba(255,255,255,0.9), 0 0 60px rgba(0,212,255,0.6)' }}
-            >
-              {timeLeft.years}
-            </span>
-            <span className="text-[9px] text-cyan-400/70 uppercase tracking-widest mt-1">Years</span>
+            <span className="text-4xl font-bold font-display tracking-tighter text-white">{timeLeft.years}</span>
+            <span className="text-[8px] text-cyan-100/80 uppercase tracking-widest mt-0.5 font-bold">Years</span>
           </div>
-          <span className="text-3xl sm:text-4xl text-cyan-500/50 font-light mb-3">:</span>
+          <span className="text-2xl text-cyan-500/50 font-light self-center mb-4">:</span>
           <div className="flex flex-col items-center">
-            <span className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-bold font-display tracking-tighter leading-none"
-              style={{ textShadow: '0 0 30px rgba(255,255,255,0.9), 0 0 60px rgba(0,212,255,0.6)' }}
-            >
-              {String(timeLeft.days).padStart(3, '0')}
-            </span>
-            <span className="text-[9px] text-cyan-400/70 uppercase tracking-widest mt-1">Days</span>
+            <span className="text-4xl font-bold font-display tracking-tighter text-white">{String(timeLeft.days).padStart(3, '0')}</span>
+            <span className="text-[8px] text-cyan-100/80 uppercase tracking-widest mt-0.5 font-bold">Days</span>
           </div>
         </div>
 
-        {/* Hours / Min / Sec / Ms */}
-        <div className="flex items-center justify-center gap-3 sm:gap-5 text-cyan-100 border-t border-cyan-500/20 pt-3 mt-3 w-fit px-4">
-          <div className="flex flex-col items-center w-10 sm:w-14">
-            <span className="text-lg sm:text-2xl font-mono font-semibold">{String(timeLeft.hours).padStart(2, '0')}</span>
-            <span className="text-[8px] text-cyan-500/60 uppercase tracking-wider">HRS</span>
+        <div className="flex items-center justify-center gap-3 text-cyan-100 border-t border-cyan-500/20 pt-2 mx-auto w-fit px-3 mt-1">
+          <div className="flex flex-col items-center w-10">
+            <span className="text-lg font-mono font-bold text-white">{String(timeLeft.hours).padStart(2, '0')}</span>
+            <span className="text-[7px] text-cyan-400/80 uppercase tracking-wider">HRS</span>
           </div>
-          <div className="flex flex-col items-center w-10 sm:w-14">
-            <span className="text-lg sm:text-2xl font-mono font-semibold">{String(timeLeft.minutes).padStart(2, '0')}</span>
-            <span className="text-[8px] text-cyan-500/60 uppercase tracking-wider">MIN</span>
+          <div className="flex flex-col items-center w-10">
+            <span className="text-lg font-mono font-bold text-white">{String(timeLeft.minutes).padStart(2, '0')}</span>
+            <span className="text-[7px] text-cyan-400/80 uppercase tracking-wider">MIN</span>
           </div>
-          <div className="flex flex-col items-center w-10 sm:w-14">
-            <span className="text-lg sm:text-2xl font-mono font-semibold">{String(timeLeft.seconds).padStart(2, '0')}</span>
-            <span className="text-[8px] text-cyan-500/60 uppercase tracking-wider">SEC</span>
+          <div className="flex flex-col items-center w-10">
+            <span className="text-lg font-mono font-bold text-white">{String(timeLeft.seconds).padStart(2, '0')}</span>
+            <span className="text-[7px] text-cyan-400/80 uppercase tracking-wider">SEC</span>
           </div>
-          <div className="flex flex-col items-center w-9 sm:w-11 border-l border-cyan-500/20 pl-3">
-            <span className="text-base sm:text-xl text-cyan-400 font-mono">{String(timeLeft.milliseconds).padStart(2, '0')}</span>
-            <span className="text-[8px] text-cyan-500/60 uppercase tracking-wider">MS</span>
+          <div className="flex flex-col items-center w-8 border-l border-cyan-500/20 pl-2">
+            <span className="text-base text-cyan-300 font-mono">{String(timeLeft.milliseconds).padStart(2, '0')}</span>
+            <span className="text-[7px] text-cyan-500/70 uppercase tracking-wider">MS</span>
           </div>
-        </div>
-
-        {/* Scenario indicator */}
-        <div className="text-[7px] sm:text-[8px] text-cyan-500/40 tracking-widest uppercase mt-2">
-          {config.icon} {config.label} · SRI ≥ {config.targetSRI}%
         </div>
       </div>
 
-      {/* JARVIS Voice Trigger — appears on hover */}
-      <button
+      {/* SVG Overlay for Precision Markers */}
+      <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-40" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="49" fill="none" stroke="cyan" strokeWidth="0.1" />
+        <path d="M50 2 V5 M50 95 V98 M2 50 H5 M95 50 H98" stroke="cyan" strokeWidth="0.5" />
+      </svg>
+
+      {/* JARVIS Voice Trigger */}
+      <button 
         onClick={(e) => {
           e.stopPropagation();
           speakTime(timeLeft.years, timeLeft.days, timeLeft.hours, timeLeft.minutes);
         }}
-        className="absolute bottom-6 opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-cyan-950/80 border border-cyan-500/30 text-cyan-400 text-[10px] px-3 py-1 rounded-full hover:bg-cyan-900 hover:text-cyan-200 uppercase tracking-widest font-bold z-20"
+        className="absolute bottom-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-cyan-950/80 border border-cyan-500/30 text-cyan-400 text-[10px] px-3 py-1 rounded-full hover:bg-cyan-900 hover:text-cyan-200 uppercase tracking-widest font-bold z-20"
       >
         Ask JARVIS
       </button>

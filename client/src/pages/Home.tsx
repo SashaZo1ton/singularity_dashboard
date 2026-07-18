@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState, useMemo } from "react";
-import { SacredCore } from "@/components/SacredCore";
+import { AICore3D } from "@/components/AICore3D";
 import { NewsFeed } from "@/components/NewsFeed";
 import { SINGULARITY_DATA } from "@/lib/data";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
@@ -193,13 +193,13 @@ export default function Home() {
           {/* 3D Core Visualization */}
           <div className="flex-[2] relative min-h-[250px] sm:min-h-[300px] lg:min-h-0 rounded-lg border border-cyan-500/10 bg-transparent overflow-hidden">
             <div className="absolute inset-0 z-0">
-              <SacredCore />
+              <AICore3D />
             </div>
             
             {/* Floating Countdown Overlay */}
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
               <div className="px-4 sm:px-8 py-2 pointer-events-auto flex flex-col items-center gap-2 w-full max-w-[420px]">
-                <CountdownTimer scenario={activeScenario} />
+                <CountdownTimer />
                 <ScenarioSwitcher 
                   activeScenario={activeScenario}
                   onScenarioChange={setActiveScenario}
