@@ -641,3 +641,96 @@
     }
   }
 }
+
+/* ═══════════════════════════════════════════════
+   ARC REACTOR — Iron Man style animations
+   ═══════════════════════════════════════════════ */
+
+/* Keyframes: ring vibration on hover */
+@keyframes arc-vibrate {
+  0%   { transform: rotate(var(--arc-base-angle, 0deg)) translateX(0px); }
+  10%  { transform: rotate(var(--arc-base-angle, 0deg)) translateX(-1.5px) translateY(0.8px); }
+  20%  { transform: rotate(var(--arc-base-angle, 0deg)) translateX(1.2px) translateY(-1px); }
+  30%  { transform: rotate(var(--arc-base-angle, 0deg)) translateX(-0.8px) translateY(1.2px); }
+  40%  { transform: rotate(var(--arc-base-angle, 0deg)) translateX(1.5px) translateY(-0.5px); }
+  50%  { transform: rotate(var(--arc-base-angle, 0deg)) translateX(-1px) translateY(0.6px); }
+  60%  { transform: rotate(var(--arc-base-angle, 0deg)) translateX(0.7px) translateY(-1.3px); }
+  70%  { transform: rotate(var(--arc-base-angle, 0deg)) translateX(-1.2px) translateY(0.9px); }
+  80%  { transform: rotate(var(--arc-base-angle, 0deg)) translateX(0.9px) translateY(-0.7px); }
+  90%  { transform: rotate(var(--arc-base-angle, 0deg)) translateX(-0.5px) translateY(1px); }
+  100% { transform: rotate(var(--arc-base-angle, 0deg)) translateX(0px); }
+}
+
+/* Keyframes: core energy surge on hover */
+@keyframes arc-core-surge {
+  0%   { opacity: 0.85; filter: brightness(1); }
+  25%  { opacity: 1;    filter: brightness(1.6) drop-shadow(0 0 12px rgba(0,220,255,0.9)); }
+  50%  { opacity: 0.9;  filter: brightness(1.2); }
+  75%  { opacity: 1;    filter: brightness(1.8) drop-shadow(0 0 18px rgba(0,220,255,1)); }
+  100% { opacity: 0.85; filter: brightness(1); }
+}
+
+/* Keyframes: outer glow pulse on hover */
+@keyframes arc-outer-glow {
+  0%, 100% { box-shadow: 0 0 20px rgba(0,200,255,0.15), inset 0 0 20px rgba(0,200,255,0.05); }
+  50%       { box-shadow: 0 0 50px rgba(0,200,255,0.45), inset 0 0 40px rgba(0,200,255,0.15); }
+}
+
+/* Wrapper: triggers hover state for all children */
+.arc-reactor-container {
+  position: relative;
+}
+
+/* On hover: wrapper glows */
+.arc-reactor-container:hover {
+  animation: arc-outer-glow 0.6s ease-in-out infinite;
+}
+
+/* Each ring vibrates with staggered delay on hover */
+.arc-reactor-container:hover .arc-ring-1 {
+  animation: arc-vibrate 0.12s linear infinite;
+  animation-delay: 0s;
+  transform-origin: center;
+}
+.arc-reactor-container:hover .arc-ring-2 {
+  animation: arc-vibrate 0.10s linear infinite;
+  animation-delay: 0.02s;
+  transform-origin: center;
+}
+.arc-reactor-container:hover .arc-ring-3 {
+  animation: arc-vibrate 0.14s linear infinite;
+  animation-delay: 0.04s;
+  transform-origin: center;
+}
+.arc-reactor-container:hover .arc-ring-4 {
+  animation: arc-vibrate 0.09s linear infinite;
+  animation-delay: 0.01s;
+  transform-origin: center;
+}
+.arc-reactor-container:hover .arc-ring-5 {
+  animation: arc-vibrate 0.11s linear infinite;
+  animation-delay: 0.03s;
+  transform-origin: center;
+}
+.arc-reactor-container:hover .arc-ring-6 {
+  animation: arc-vibrate 0.13s linear infinite;
+  animation-delay: 0.05s;
+  transform-origin: center;
+}
+
+/* Core surges on hover */
+.arc-reactor-container:hover .arc-core-pulse {
+  animation: arc-core-surge 0.5s ease-in-out infinite !important;
+}
+
+/* Reduce motion for accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .arc-reactor-container:hover .arc-ring-1,
+  .arc-reactor-container:hover .arc-ring-2,
+  .arc-reactor-container:hover .arc-ring-3,
+  .arc-reactor-container:hover .arc-ring-4,
+  .arc-reactor-container:hover .arc-ring-5,
+  .arc-reactor-container:hover .arc-ring-6 {
+    animation: none;
+  }
+}
