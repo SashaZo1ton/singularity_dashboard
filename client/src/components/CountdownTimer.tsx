@@ -198,7 +198,7 @@ export function CountdownTimer() {
 
         {/* Label */}
         <text
-          x={CX} y={CY - 64}
+          x={CX} y={CY - 78}
           textAnchor="middle"
           fill="rgba(0,240,255,0.75)"
           fontSize="11"
@@ -211,7 +211,7 @@ export function CountdownTimer() {
 
         {/* Years : Days — large */}
         <text
-          x={CX - 28} y={CY - 14}
+          x={CX - 28} y={CY - 24}
           textAnchor="end"
           fill="white"
           fontSize="52"
@@ -222,7 +222,7 @@ export function CountdownTimer() {
           {timeLeft.years}
         </text>
         <text
-          x={CX} y={CY - 14}
+          x={CX} y={CY - 24}
           textAnchor="middle"
           fill="rgba(0,200,255,0.35)"
           fontSize="32"
@@ -232,7 +232,7 @@ export function CountdownTimer() {
           :
         </text>
         <text
-          x={CX + 28} y={CY - 14}
+          x={CX + 28} y={CY - 24}
           textAnchor="start"
           fill="white"
           fontSize="52"
@@ -244,16 +244,16 @@ export function CountdownTimer() {
         </text>
 
         {/* Sub-labels: YRS / DAYS */}
-        <text x={CX - 28} y={CY + 4} textAnchor="end"
+        <text x={CX - 28} y={CY - 6} textAnchor="end"
           fill="rgba(0,220,255,0.45)" fontSize="8"
           fontFamily="Orbitron, monospace" letterSpacing="2">YRS</text>
-        <text x={CX + 28} y={CY + 4} textAnchor="start"
+        <text x={CX + 28} y={CY - 6} textAnchor="start"
           fill="rgba(0,220,255,0.45)" fontSize="8"
           fontFamily="Orbitron, monospace" letterSpacing="2">DAYS</text>
 
         {/* Divider line */}
         <line
-          x1={CX - 70} y1={CY + 16} x2={CX + 70} y2={CY + 16}
+          x1={CX - 70} y1={CY + 8} x2={CX + 70} y2={CY + 8}
           stroke="rgba(0,200,255,0.15)" strokeWidth="0.8"
         />
 
@@ -266,7 +266,7 @@ export function CountdownTimer() {
         ].map(({ label, value, x }) => (
           <g key={label}>
             <text
-              x={x} y={CY + 36}
+              x={x} y={CY + 28}
               textAnchor="middle"
               fill="white"
               fontSize="15"
@@ -276,7 +276,7 @@ export function CountdownTimer() {
               {value}
             </text>
             <text
-              x={x} y={CY + 48}
+              x={x} y={CY + 40}
               textAnchor="middle"
               fill="rgba(0,200,255,0.40)"
               fontSize="7"
@@ -298,7 +298,7 @@ export function CountdownTimer() {
             style={{ cursor: "pointer" }}
           >
             <rect
-              x={CX - 44} y={CY + 62}
+              x={CX - 44} y={CY + 56}
               width={88} height={20}
               rx={10}
               fill="rgba(0,20,40,0.85)"
@@ -306,7 +306,7 @@ export function CountdownTimer() {
               strokeWidth="0.8"
             />
             <text
-              x={CX} y={CY + 76}
+              x={CX} y={CY + 70}
               textAnchor="middle"
               fill="rgba(0,220,255,0.85)"
               fontSize="8"
