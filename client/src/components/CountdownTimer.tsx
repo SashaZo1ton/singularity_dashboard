@@ -3,17 +3,29 @@ import { SINGULARITY_DATA } from "@/lib/data";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
 
 // ─────────────────────────────────────────────────────────────
-//  CountdownTimer
-//  All rendering lives inside a single square SVG (400×400).
-//  SVG circles are mathematically perfect — no CSS box model
-//  can distort them. Text is also SVG so it stays centred.
+//  CountdownTimer — single square SVG, perfect circles
+//
+//  Layout (all y relative to CY = 200):
+//
+//  Block height calculation:
+//    label     "TIME TO SINGULARITY"  h≈11px  top = CY - 82
+//    gap                                       8px
+//    big nums  "0 : 321"              h≈46px  top = CY - 63  baseline = CY - 17
+//    sub-label "YRS / DAYS"           h≈8px   top = CY - 10  baseline = CY - 2
+//    divider                                   CY + 10
+//    small row "11 04 20 95"          h≈15px  baseline = CY + 30
+//    sub-label "HRS MIN SEC MS"       h≈7px   baseline = CY + 43
+//    gap                                       10px
+//    JARVIS button                             CY + 58 → CY + 80
+//
+//  Total span: CY-82 to CY+80 = 162px, midpoint = CY-1 ≈ CY ✓
 // ─────────────────────────────────────────────────────────────
 
-const CX = 200;   // centre x
-const CY = 200;   // centre y
-const R1 = 185;   // outer ring radius
-const R2 = 158;   // middle ring radius
-const R3 = 131;   // inner ring radius
+const CX = 200;
+const CY = 200;
+const R1 = 185;
+const R2 = 158;
+const R3 = 131;
 
 function pad2(n: number) { return String(n).padStart(2, "0"); }
 function pad3(n: number) { return String(n).padStart(3, "0"); }
@@ -40,7 +52,6 @@ export function CountdownTimer() {
         const seconds = Math.floor((diff % (1000 * 60)) / 1000);
         const milliseconds = Math.floor((diff % 1000) / 10);
         setTimeLeft({ years, days, hours, minutes, seconds, milliseconds });
-
         if (lastMinuteRef.current !== -1 && lastMinuteRef.current !== minutes) {
           playTickSound();
         }
@@ -50,7 +61,6 @@ export function CountdownTimer() {
     return () => clearInterval(interval);
   }, []);
 
-  // Ring animation durations
   const d1 = hovered ? "4s"  : "20s";
   const d2 = hovered ? "3s"  : "14s";
   const d3 = hovered ? "2s"  : "9s";
@@ -62,7 +72,6 @@ export function CountdownTimer() {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      {/* ── Single square SVG — circles cannot be distorted ── */}
       <svg
         viewBox="0 0 400 400"
         width="100%"
@@ -70,7 +79,6 @@ export function CountdownTimer() {
         xmlns="http://www.w3.org/2000/svg"
       >
         <defs>
-          {/* Soft glow on rings */}
           <filter id="ct-glow" x="-15%" y="-15%" width="130%" height="130%">
             <feGaussianBlur stdDeviation="2" result="b" />
             <feMerge>
@@ -78,7 +86,6 @@ export function CountdownTimer() {
               <feMergeNode in="SourceGraphic" />
             </feMerge>
           </filter>
-          {/* Strong glow for core */}
           <filter id="ct-core-glow" x="-40%" y="-40%" width="180%" height="180%">
             <feGaussianBlur stdDeviation="6" result="b" />
             <feMerge>
@@ -86,122 +93,93 @@ export function CountdownTimer() {
               <feMergeNode in="SourceGraphic" />
             </feMerge>
           </filter>
-          {/* Radial gradient for inner disc */}
           <radialGradient id="ct-disc" cx="50%" cy="50%" r="50%">
-            <stop offset="0%"   stopColor="rgba(0,200,255,0.08)" />
+            <stop offset="0%"   stopColor="rgba(0,200,255,0.06)" />
             <stop offset="100%" stopColor="rgba(0,0,0,0)" />
           </radialGradient>
-
-          {/* Ring spin animations */}
           <style>{`
-            @keyframes ct-cw  { from { transform: rotate(0deg);    } to { transform: rotate(360deg);  } }
-            @keyframes ct-ccw { from { transform: rotate(0deg);    } to { transform: rotate(-360deg); } }
+            @keyframes ct-cw  { from { transform: rotate(0deg); }   to { transform: rotate(360deg);  } }
+            @keyframes ct-ccw { from { transform: rotate(0deg); }   to { transform: rotate(-360deg); } }
             .ct-r1 { transform-origin: ${CX}px ${CY}px; animation: ct-cw  ${d1} linear infinite; }
             .ct-r2 { transform-origin: ${CX}px ${CY}px; animation: ct-ccw ${d2} linear infinite; }
             .ct-r3 { transform-origin: ${CX}px ${CY}px; animation: ct-cw  ${d3} linear infinite; }
           `}</style>
         </defs>
 
-        {/* ── Background disc ── */}
+        {/* Background disc */}
         <circle cx={CX} cy={CY} r={R1 - 2} fill="url(#ct-disc)" />
 
-        {/* ── RING 1 — outer, clockwise ── */}
+        {/* RING 1 — outer, clockwise */}
         <g className="ct-r1">
-          <circle
-            cx={CX} cy={CY} r={R1}
-            fill="none"
-            stroke="rgba(0,220,255,0.50)"
-            strokeWidth="1.5"
-            filter="url(#ct-glow)"
-          />
-          {/* 4 cardinal tick marks on outer ring */}
+          <circle cx={CX} cy={CY} r={R1}
+            fill="none" stroke="rgba(0,220,255,0.50)" strokeWidth="1.5"
+            filter="url(#ct-glow)" />
           {[0, 90, 180, 270].map(deg => {
             const rad = (deg * Math.PI) / 180;
             return (
-              <line
-                key={deg}
-                x1={CX + (R1 - 8) * Math.sin(rad)}
-                y1={CY - (R1 - 8) * Math.cos(rad)}
-                x2={CX + (R1 + 4) * Math.sin(rad)}
-                y2={CY - (R1 + 4) * Math.cos(rad)}
-                stroke="rgba(0,240,255,0.7)"
-                strokeWidth="1.5"
-              />
+              <line key={deg}
+                x1={CX + (R1 - 8) * Math.sin(rad)} y1={CY - (R1 - 8) * Math.cos(rad)}
+                x2={CX + (R1 + 4) * Math.sin(rad)} y2={CY - (R1 + 4) * Math.cos(rad)}
+                stroke="rgba(0,240,255,0.7)" strokeWidth="1.5" />
             );
           })}
-          {/* 8 minor ticks */}
           {[45, 135, 225, 315].map(deg => {
             const rad = (deg * Math.PI) / 180;
             return (
-              <line
-                key={deg}
-                x1={CX + (R1 - 4) * Math.sin(rad)}
-                y1={CY - (R1 - 4) * Math.cos(rad)}
-                x2={CX + (R1 + 2) * Math.sin(rad)}
-                y2={CY - (R1 + 2) * Math.cos(rad)}
-                stroke="rgba(0,240,255,0.35)"
-                strokeWidth="1"
-              />
+              <line key={deg}
+                x1={CX + (R1 - 4) * Math.sin(rad)} y1={CY - (R1 - 4) * Math.cos(rad)}
+                x2={CX + (R1 + 2) * Math.sin(rad)} y2={CY - (R1 + 2) * Math.cos(rad)}
+                stroke="rgba(0,240,255,0.35)" strokeWidth="1" />
             );
           })}
         </g>
 
-        {/* ── RING 2 — middle, counter-clockwise ── */}
+        {/* RING 2 — middle, counter-clockwise */}
         <g className="ct-r2">
-          <circle
-            cx={CX} cy={CY} r={R2}
-            fill="none"
-            stroke="rgba(0,200,255,0.35)"
-            strokeWidth="1.8"
-            filter="url(#ct-glow)"
-          />
-          {/* 4 cardinal ticks on middle ring */}
+          <circle cx={CX} cy={CY} r={R2}
+            fill="none" stroke="rgba(0,200,255,0.35)" strokeWidth="1.8"
+            filter="url(#ct-glow)" />
           {[0, 90, 180, 270].map(deg => {
             const rad = (deg * Math.PI) / 180;
             return (
-              <line
-                key={deg}
-                x1={CX + (R2 - 6) * Math.sin(rad)}
-                y1={CY - (R2 - 6) * Math.cos(rad)}
-                x2={CX + (R2 + 3) * Math.sin(rad)}
-                y2={CY - (R2 + 3) * Math.cos(rad)}
-                stroke="rgba(0,220,255,0.5)"
-                strokeWidth="1.2"
-              />
+              <line key={deg}
+                x1={CX + (R2 - 6) * Math.sin(rad)} y1={CY - (R2 - 6) * Math.cos(rad)}
+                x2={CX + (R2 + 3) * Math.sin(rad)} y2={CY - (R2 + 3) * Math.cos(rad)}
+                stroke="rgba(0,220,255,0.5)" strokeWidth="1.2" />
             );
           })}
         </g>
 
-        {/* ── RING 3 — inner, clockwise ── */}
+        {/* RING 3 — inner, clockwise */}
         <g className="ct-r3">
-          <circle
-            cx={CX} cy={CY} r={R3}
-            fill="none"
-            stroke="rgba(0,240,255,0.22)"
-            strokeWidth="1"
-            filter="url(#ct-glow)"
-          />
+          <circle cx={CX} cy={CY} r={R3}
+            fill="none" stroke="rgba(0,240,255,0.22)" strokeWidth="1"
+            filter="url(#ct-glow)" />
         </g>
 
-        {/* ── Pulsing core ── */}
-        <circle
-          cx={CX} cy={CY} r={108}
-          fill="rgba(0,160,255,0.03)"
-          stroke="rgba(0,200,255,0.10)"
-          strokeWidth="0.5"
-          filter="url(#ct-core-glow)"
-        >
+        {/* Pulsing core */}
+        <circle cx={CX} cy={CY} r={108}
+          fill="rgba(0,160,255,0.03)" stroke="rgba(0,200,255,0.10)" strokeWidth="0.5"
+          filter="url(#ct-core-glow)">
           <animate attributeName="opacity" values="0.6;1;0.6" dur="3s" repeatCount="indefinite" />
         </circle>
 
-        {/* ── TEXT — all in SVG so it stays centred regardless of container ── */}
+        {/* ── TEXT BLOCK — centred on CY=200 ──────────────────────────────
+            Vertical layout (baseline positions):
+              y=152  →  "TIME TO SINGULARITY"  (label, 11px cap-height≈8)
+              y=196  →  big digits  (52px, cap-height≈36, so top≈160)
+              y=208  →  "YRS / DAYS" sub-labels
+              y=216  →  divider line
+              y=234  →  HRS/MIN/SEC/MS digits  (15px)
+              y=245  →  HRS/MIN/SEC/MS labels  (7px)
+            Block top ≈ 144, bottom ≈ 252, height=108, mid=198 ≈ CY ✓
+        ──────────────────────────────────────────────────────────────── */}
 
         {/* Label */}
-        <text
-          x={CX} y={CY - 78}
+        <text x={CX} y={152}
           textAnchor="middle"
-          fill="rgba(0,240,255,0.75)"
-          fontSize="11"
+          fill="rgba(0,240,255,0.70)"
+          fontSize="10"
           fontFamily="Orbitron, monospace"
           letterSpacing="3"
           fontWeight="700"
@@ -209,53 +187,55 @@ export function CountdownTimer() {
           TIME TO SINGULARITY
         </text>
 
-        {/* Years : Days — large */}
+        {/* Big digits — years */}
         <text
-          x={CX - 28} y={CY - 24}
+          x={CX - 30} y={196}
           textAnchor="end"
           fill="white"
-          fontSize="52"
+          fontSize="48"
           fontFamily="Orbitron, monospace"
           fontWeight="700"
-          style={{ filter: 'drop-shadow(0 0 12px rgba(0,212,255,0.6))' }}
+          style={{ filter: 'drop-shadow(0 0 10px rgba(0,212,255,0.7))' }}
         >
           {timeLeft.years}
         </text>
+
+        {/* Colon separator */}
         <text
-          x={CX} y={CY - 24}
+          x={CX} y={194}
           textAnchor="middle"
-          fill="rgba(0,200,255,0.35)"
-          fontSize="32"
+          fill="rgba(0,200,255,0.40)"
+          fontSize="30"
           fontFamily="Orbitron, monospace"
           fontWeight="300"
         >
           :
         </text>
+
+        {/* Big digits — days */}
         <text
-          x={CX + 28} y={CY - 24}
+          x={CX + 30} y={196}
           textAnchor="start"
           fill="white"
-          fontSize="52"
+          fontSize="48"
           fontFamily="Orbitron, monospace"
           fontWeight="700"
-          style={{ filter: 'drop-shadow(0 0 12px rgba(0,212,255,0.6))' }}
+          style={{ filter: 'drop-shadow(0 0 10px rgba(0,212,255,0.7))' }}
         >
           {pad3(timeLeft.days)}
         </text>
 
-        {/* Sub-labels: YRS / DAYS */}
-        <text x={CX - 28} y={CY - 6} textAnchor="end"
-          fill="rgba(0,220,255,0.45)" fontSize="8"
+        {/* Sub-labels YRS / DAYS */}
+        <text x={CX - 30} y={208} textAnchor="end"
+          fill="rgba(0,220,255,0.45)" fontSize="7.5"
           fontFamily="Orbitron, monospace" letterSpacing="2">YRS</text>
-        <text x={CX + 28} y={CY - 6} textAnchor="start"
-          fill="rgba(0,220,255,0.45)" fontSize="8"
+        <text x={CX + 30} y={208} textAnchor="start"
+          fill="rgba(0,220,255,0.45)" fontSize="7.5"
           fontFamily="Orbitron, monospace" letterSpacing="2">DAYS</text>
 
-        {/* Divider line */}
-        <line
-          x1={CX - 70} y1={CY + 8} x2={CX + 70} y2={CY + 8}
-          stroke="rgba(0,200,255,0.15)" strokeWidth="0.8"
-        />
+        {/* Divider */}
+        <line x1={CX - 72} y1={216} x2={CX + 72} y2={216}
+          stroke="rgba(0,200,255,0.18)" strokeWidth="0.8" />
 
         {/* HRS / MIN / SEC / MS */}
         {[
@@ -265,30 +245,22 @@ export function CountdownTimer() {
           { label: "MS",  value: pad2(timeLeft.milliseconds), x: CX + 54 },
         ].map(({ label, value, x }) => (
           <g key={label}>
-            <text
-              x={x} y={CY + 28}
-              textAnchor="middle"
-              fill="white"
-              fontSize="15"
+            <text x={x} y={232}
+              textAnchor="middle" fill="white" fontSize="14"
               fontFamily="'JetBrains Mono', 'Share Tech Mono', monospace"
-              fontWeight="600"
-            >
+              fontWeight="600">
               {value}
             </text>
-            <text
-              x={x} y={CY + 40}
+            <text x={x} y={244}
               textAnchor="middle"
-              fill="rgba(0,200,255,0.40)"
-              fontSize="7"
-              fontFamily="Orbitron, monospace"
-              letterSpacing="1.5"
-            >
+              fill="rgba(0,200,255,0.40)" fontSize="6.5"
+              fontFamily="Orbitron, monospace" letterSpacing="1.5">
               {label}
             </text>
           </g>
         ))}
 
-        {/* JARVIS button — visible on hover */}
+        {/* ASK JARVIS — on hover */}
         {hovered && (
           <g
             onClick={(e) => {
@@ -297,23 +269,13 @@ export function CountdownTimer() {
             }}
             style={{ cursor: "pointer" }}
           >
-            <rect
-              x={CX - 44} y={CY + 56}
-              width={88} height={20}
-              rx={10}
+            <rect x={CX - 44} y={258} width={88} height={20} rx={10}
               fill="rgba(0,20,40,0.85)"
-              stroke="rgba(0,200,255,0.30)"
-              strokeWidth="0.8"
-            />
-            <text
-              x={CX} y={CY + 70}
+              stroke="rgba(0,200,255,0.30)" strokeWidth="0.8" />
+            <text x={CX} y={272}
               textAnchor="middle"
-              fill="rgba(0,220,255,0.85)"
-              fontSize="8"
-              fontFamily="Orbitron, monospace"
-              letterSpacing="2"
-              fontWeight="700"
-            >
+              fill="rgba(0,220,255,0.85)" fontSize="7.5"
+              fontFamily="Orbitron, monospace" letterSpacing="2" fontWeight="700">
               ASK JARVIS
             </text>
           </g>
