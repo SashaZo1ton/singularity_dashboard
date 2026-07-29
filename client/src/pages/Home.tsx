@@ -91,6 +91,9 @@ export default function Home() {
       className="min-h-[100dvh] lg:h-[100dvh] w-screen flex flex-col bg-[#030810] text-cyan-500 selection:bg-cyan-500/30 overflow-x-hidden"
       onClick={!isInitialized ? initAudio : undefined}
     >
+      {/* SEO: visually hidden H2 for crawlers */}
+      <h2 className="sr-only">Real-Time AI &amp; Technology Progress Toward Singularity</h2>
+
       {/* === GLOBAL BACKGROUND LAYERS === */}
       <div className="fixed inset-0 hud-grid pointer-events-none z-0" />
       <div className="fixed inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,rgba(3,8,16,0.4)_50%,rgba(3,8,16,0.95)_100%)] pointer-events-none z-0" />
