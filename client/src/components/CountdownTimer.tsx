@@ -1,11 +1,12 @@
 import React, { useEffect, useState, useRef } from "react";
-import { SINGULARITY_DATA } from "@/lib/data";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
+import { type ScenarioType, extrapolateSingularityDateForScenario, calculateSRI } from "@/lib/sriCalculator";
 
 // ─────────────────────────────────────────────────────────────
 //  CountdownTimer — single square SVG, perfect circles
 //  "Eye" pattern between inner (r=131) and outer (r=185) rings
 //  Text perfectly centred inside inner circle
+//  Uses dynamic scenario-based date extrapolation
 // ─────────────────────────────────────────────────────────────
 
 const CX = 200;
@@ -26,8 +27,7 @@ function generateIrisSegments() {
 
   for (let i = 0; i < numSegments; i++) {
     const angle = (i * 360) / numSegments;
-    const rad = (angle * Math.PI) / 180;
-    const gapAngle = 2; // gap between segments in degrees
+    const gapAngle = 2;
     const segAngle = (360 / numSegments) - gapAngle;
     const startAngle = angle + gapAngle / 2;
     const endAngle = startAngle + segAngle;
@@ -133,7 +133,11 @@ function generateRadialLines() {
   return lines;
 }
 
-export function CountdownTimer() {
+interface CountdownTimerProps {
+  scenario?: ScenarioType;
+}
+
+export function CountdownTimer({ scenario = 'base' }: CountdownTimerProps) {
   const { playTickSound, speakTime } = useAudioEngine();
   const lastMinuteRef = useRef<number>(-1);
   const [hovered, setHovered] = useState(false);
@@ -143,9 +147,19 @@ export function CountdownTimer() {
     minutes: 0, seconds: 0, milliseconds: 0,
   });
 
+  // Calculate target date dynamically based on scenario
+  const targetDateRef = useRef<number>(0);
+
   useEffect(() => {
-    const target = new Date(SINGULARITY_DATA.countdown.targetDate).getTime();
+    const sri = calculateSRI();
+    const targetDate = extrapolateSingularityDateForScenario(scenario, sri);
+    targetDateRef.current = targetDate.getTime();
+  }, [scenario]);
+
+  useEffect(() => {
     const interval = setInterval(() => {
+      const target = targetDateRef.current;
+      if (target === 0) return; // not yet calculated
       const diff = target - Date.now();
       if (diff > 0) {
         const years   = Math.floor(diff / (1000 * 60 * 60 * 24 * 365));
@@ -159,6 +173,8 @@ export function CountdownTimer() {
           playTickSound();
         }
         lastMinuteRef.current = minutes;
+      } else {
+        setTimeLeft({ years: 0, days: 0, hours: 0, minutes: 0, seconds: 0, milliseconds: 0 });
       }
     }, 10);
     return () => clearInterval(interval);
@@ -306,12 +322,7 @@ export function CountdownTimer() {
           <animate attributeName="opacity" values="0.85;1;0.85" dur="3s" repeatCount="indefinite" />
         </circle>
 
-        {/* ═══════ TEXT — perfectly centred inside inner circle ═══════
-            Inner circle r=131, so usable area is ~260px diameter.
-            Text block height: ~90px total, centred at CY=200.
-            Top of block: CY - 45 = 155
-            Bottom of block: CY + 45 = 245
-        ═══════════════════════════════════════════════════════════════ */}
+        {/* ═══════ TEXT — perfectly centred inside inner circle ═══════ */}
 
         {/* Label: TIME TO SINGULARITY */}
         <text

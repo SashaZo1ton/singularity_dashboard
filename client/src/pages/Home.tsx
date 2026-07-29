@@ -195,7 +195,7 @@ export default function Home() {
             {/* Floating Countdown Overlay */}
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
               <div className="px-4 sm:px-8 py-2 pointer-events-auto flex flex-col items-center gap-2 w-full max-w-[420px]">
-                <CountdownTimer />
+                <CountdownTimer scenario={activeScenario} />
                 <ScenarioSwitcher 
                   activeScenario={activeScenario}
                   onScenarioChange={setActiveScenario}
