@@ -51,7 +51,7 @@ export function getSourceTier(sourceKey: string): number {
 interface EnrichmentResult {
   relevanceScore: number; // 0-100
   aiSummary: string;      // 1-sentence summary
-  category: "ai" | "quantum" | "robotics" | "fusion" | "compute" | "general";
+  category: "ai" | "quantum" | "robotics" | "fusion" | "compute" | "cybersecurity" | "general";
 }
 
 /**
@@ -72,13 +72,13 @@ async function enrichBatch(articles: Array<{ id: number; title: string; summary:
       messages: [
         {
           role: "system",
-          content: `You are an AI analyst for the Singularity Index Dashboard, which tracks progress toward technological singularity across 5 domains: AI, Quantum Computing, Robotics, Nuclear Fusion, and Compute/Semiconductors.
+          content: `You are an AI analyst for the Singularity Index Dashboard, which tracks progress toward technological singularity across 6 domains: AI, Quantum Computing, Robotics, Nuclear Fusion, Compute/Semiconductors, and Cybersecurity (AI/robot security incidents).
 
 For each article, return a JSON array with objects containing:
 - id: the article ID number
 - relevanceScore: integer 0-100 (how relevant this article is to singularity/technological acceleration topics — 0=irrelevant, 50=somewhat relevant, 100=directly about breakthrough)
 - aiSummary: one concise sentence (max 120 chars) summarizing the key finding or news
-- category: one of "ai", "quantum", "robotics", "fusion", "compute", "general"
+- category: one of "ai", "quantum", "robotics", "fusion", "compute", "cybersecurity", "general"
 
 Be strict with relevanceScore: only score 80+ for genuine breakthroughs or major milestones. Most articles should score 30-70.`,
         },
@@ -103,7 +103,7 @@ Be strict with relevanceScore: only score 80+ for genuine breakthroughs or major
                     id: { type: "integer" },
                     relevanceScore: { type: "integer", description: "0-100 relevance to singularity topics" },
                     aiSummary: { type: "string", description: "One sentence max 120 chars" },
-                    category: { type: "string", enum: ["ai", "quantum", "robotics", "fusion", "compute", "general"] },
+                    category: { type: "string", enum: ["ai", "quantum", "robotics", "fusion", "compute", "cybersecurity", "general"] },
                   },
                   required: ["id", "relevanceScore", "aiSummary", "category"],
                   additionalProperties: false,

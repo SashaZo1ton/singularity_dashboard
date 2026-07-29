@@ -1,0 +1,85 @@
+{
+  "query": "SELECT source, title, publishedAt FROM news_articles WHERE category = 'cybersecurity' ORDER BY publishedAt DESC LIMIT 15;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 42YoEbsT3UvpaBL.root --database hADcW8Q5XGrUqJxbwPzevx --execute SELECT source, title, publishedAt FROM news_articles WHERE category = 'cybersecurity' ORDER BY publishedAt DESC LIMIT 15;",
+  "rows": [
+    {
+      "source": "securityweek",
+      "title": "ShinyHunters Claims Ernst &#038; Young Hack",
+      "publishedAt": "2026-07-29 06:23:34"
+    },
+    {
+      "source": "dark_reading",
+      "title": "Ghost Credentials Expose Cloud Systems to Hidden Identity Risks",
+      "publishedAt": "2026-07-28 21:33:23"
+    },
+    {
+      "source": "bleepingcomputer",
+      "title": "CubePilot drone software dev hit by DNS hijacking to intercept traffic",
+      "publishedAt": "2026-07-28 21:17:39"
+    },
+    {
+      "source": "dark_reading",
+      "title": "Thousands of Data Center Controllers Open to Takeover",
+      "publishedAt": "2026-07-28 21:07:55"
+    },
+    {
+      "source": "dark_reading",
+      "title": "Stronger AI Safety Requires Peeking Inside the 'Black Box'",
+      "publishedAt": "2026-07-28 20:05:32"
+    },
+    {
+      "source": "bleepingcomputer",
+      "title": "CISA shares advice on isolating vital systems during cyberattacks",
+      "publishedAt": "2026-07-28 18:41:04"
+    },
+    {
+      "source": "bleepingcomputer",
+      "title": "vBulletin fixes critical pre-auth RCE flaw with public exploit",
+      "publishedAt": "2026-07-28 18:08:50"
+    },
+    {
+      "source": "dark_reading",
+      "title": "'Certighost' Flaw Haunts Microsoft Active Directory Certificates",
+      "publishedAt": "2026-07-28 16:38:48"
+    },
+    {
+      "source": "securityweek",
+      "title": "Cyera Acquiring Oasis Security in $1 Billion Deal",
+      "publishedAt": "2026-07-28 14:55:30"
+    },
+    {
+      "source": "securityweek",
+      "title": "Apple Patches 87 Vulnerabilities in iOS, 155 in macOS Tahoe",
+      "publishedAt": "2026-07-28 14:19:31"
+    },
+    {
+      "source": "bleepingcomputer",
+      "title": "Is Your SSO Protected Against Modern Credential Attacks?",
+      "publishedAt": "2026-07-28 14:00:10"
+    },
+    {
+      "source": "securityweek",
+      "title": "OT Security Startup Frenos Raises $1.52 Million",
+      "publishedAt": "2026-07-28 13:05:25"
+    },
+    {
+      "source": "dark_reading",
+      "title": "Former Citigroup CISO Blauner on What Makes A Great Security Leader",
+      "publishedAt": "2026-07-28 12:30:00"
+    },
+    {
+      "source": "bleepingcomputer",
+      "title": "Over 24,000 exposed server BMCs leak password hash via decades-old flaw",
+      "publishedAt": "2026-07-28 12:10:23"
+    },
+    {
+      "source": "schneier_on_security",
+      "title": "Axon Is Another License Plate Surveillance Company",
+      "publishedAt": "2026-07-28 11:06:30"
+    }
+  ],
+  "messages": [],
+  "stdout": "source\ttitle\tpublishedAt\nsecurityweek\tShinyHunters Claims Ernst &#038; Young Hack\t2026-07-29 06:23:34\ndark_reading\tGhost Credentials Expose Cloud Systems to Hidden Identity Risks\t2026-07-28 21:33:23\nbleepingcomputer\tCubePilot drone software dev hit by DNS hijacking to intercept traffic\t2026-07-28 21:17:39\ndark_reading\tThousands of Data Center Controllers Open to Takeover\t2026-07-28 21:07:55\ndark_reading\tStronger AI Safety Requires Peeking Inside the 'Black Box'\t2026-07-28 20:05:32\nbleepingcomputer\tCISA shares advice on isolating vital systems during cyberattacks\t2026-07-28 18:41:04\nbleepingcomputer\tvBulletin fixes critical pre-auth RCE flaw with public exploit\t2026-07-28 18:08:50\ndark_reading\t'Certighost' Flaw Haunts Microsoft Active Directory Certificates\t2026-07-28 16:38:48\nsecurityweek\tCyera Acquiring Oasis Security in $1 Billion Deal\t2026-07-28 14:55:30\nsecurityweek\tApple Patches 87 Vulnerabilities in iOS, 155 in macOS Tahoe\t2026-07-28 14:19:31\nbleepingcomputer\tIs Your SSO Protected Against Modern Credential Attacks?\t2026-07-28 14:00:10\nsecurityweek\tOT Security Startup Frenos Raises $1.52 Million\t2026-07-28 13:05:25\ndark_reading\tFormer Citigroup CISO Blauner on What Makes A Great Security Leader\t2026-07-28 12:30:00\nbleepingcomputer\tOver 24,000 exposed server BMCs leak password hash via decades-old flaw\t2026-07-28 12:10:23\nschneier_on_security\tAxon Is Another License Plate Surveillance Company\t2026-07-28 11:06:30\n",
+  "stderr": "",
+  "execution_time_ms": 1986
+}

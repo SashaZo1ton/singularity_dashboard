@@ -6,7 +6,7 @@ import { RefreshCw, ExternalLink, Database, Wifi, WifiOff, Zap, Clock, ArrowUpDo
 type TimeRange = '1h' | '24h' | '7d';
 const TIME_RANGE_HOURS: Record<TimeRange, number> = { '1h': 1, '24h': 24, '7d': 168 };
 
-type FilterType = 'all' | 'ai' | 'quantum' | 'robotics' | 'fusion' | 'compute';
+type FilterType = 'all' | 'ai' | 'quantum' | 'robotics' | 'fusion' | 'compute' | 'cybersecurity';
 
 interface NewsArticle {
   id: number;
@@ -91,6 +91,7 @@ const CATEGORY_DOT: Record<string, string> = {
   robotics: 'bg-orange-400',
   fusion: 'bg-yellow-400',
   compute: 'bg-green-400',
+  cybersecurity: 'bg-red-400',
 };
 
 // Duration in ms for the "new" highlight animation
@@ -387,7 +388,7 @@ export function NewsFeed() {
 
       {/* Filter tabs */}
       <div className="flex gap-1 mb-2.5 overflow-x-auto no-scrollbar border-b border-cyan-500/10 pb-2">
-        {(['all', 'ai', 'quantum', 'robotics', 'fusion', 'compute'] as FilterType[]).map((filter) => (
+        {(['all', 'ai', 'quantum', 'robotics', 'fusion', 'compute', 'cybersecurity'] as FilterType[]).map((filter) => (
           <button
             key={filter}
             onClick={() => handleFilterChange(filter)}

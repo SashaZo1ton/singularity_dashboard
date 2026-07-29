@@ -219,6 +219,46 @@ const NEWS_SOURCES = {
       { url: "https://feeds.arstechnica.com/arstechnica/science", category: "general" as const },
     ],
   },
+
+  // ═══════════════════════════════════════════════════════
+  // CYBERSECURITY — AI/Robot incidents, adversarial attacks, breaches
+  // ═══════════════════════════════════════════════════════
+
+  // The Hacker News — top cybersecurity news (AI hacks, jailbreaks, zero-days)
+  the_hacker_news: {
+    name: "The Hacker News",
+    feeds: [
+      { url: "https://thehackernews.com/feeds/posts/default", category: "cybersecurity" as const },
+    ],
+  },
+  // SecurityWeek — enterprise security, AI security incidents
+  securityweek: {
+    name: "SecurityWeek",
+    feeds: [
+      { url: "https://www.securityweek.com/feed/", category: "cybersecurity" as const },
+    ],
+  },
+  // BleepingComputer — malware, breaches, AI exploits
+  bleepingcomputer: {
+    name: "BleepingComputer",
+    feeds: [
+      { url: "https://www.bleepingcomputer.com/feed/", category: "cybersecurity" as const },
+    ],
+  },
+  // Dark Reading — AI security, cloud threats, robot vulnerabilities
+  dark_reading: {
+    name: "Dark Reading",
+    feeds: [
+      { url: "https://www.darkreading.com/rss.xml", category: "cybersecurity" as const },
+    ],
+  },
+  // Schneier on Security — expert analysis on AI/crypto/surveillance security
+  schneier: {
+    name: "Schneier on Security",
+    feeds: [
+      { url: "https://www.schneier.com/feed/atom/", category: "cybersecurity" as const },
+    ],
+  },
 };
 
 // ═══════════════════════════════════════════════════════
@@ -261,6 +301,20 @@ const CATEGORY_KEYWORDS = {
     "blackwell", "h100", "h200", "b200", "tpu", "accelerator",
     "hpc", "supercomputer", "wafer", "tsmc", "asml",
     "ai infrastructure", "ai chip", "neuromorphic",
+  ],
+  cybersecurity: [
+    "ai breach", "ai hack", "ai jailbreak", "adversarial attack",
+    "prompt injection", "model poisoning", "data poisoning",
+    "ai vulnerability", "ai exploit", "ai escape", "ai sandbox escape",
+    "robot hack", "robot vulnerability", "robot exploit", "robot security",
+    "drone hack", "autonomous vehicle hack", "self-driving hack",
+    "deepfake attack", "synthetic identity", "ai fraud",
+    "llm attack", "llm vulnerability", "chatbot exploit",
+    "ai safety incident", "ai misalignment", "ai alignment failure",
+    "machine learning attack", "model extraction", "model inversion",
+    "neural network attack", "backdoor attack", "trojan model",
+    "ai supply chain", "ai malware", "ai-powered attack",
+    "cybersecurity ai", "ai threat", "ai risk",
   ],
 };
 
@@ -311,11 +365,11 @@ function generateSourceId(url: string): string {
 /**
  * Detect category based on title and summary
  */
-function detectCategory(title: string, summary: string): "ai" | "quantum" | "robotics" | "fusion" | "compute" | "general" {
+function detectCategory(title: string, summary: string): "ai" | "quantum" | "robotics" | "fusion" | "compute" | "cybersecurity" | "general" {
   const text = `${title} ${summary}`.toLowerCase();
 
   // Score each category by number of keyword matches
-  const scores: Record<string, number> = { ai: 0, quantum: 0, robotics: 0, fusion: 0, compute: 0 };
+  const scores: Record<string, number> = { ai: 0, quantum: 0, robotics: 0, fusion: 0, compute: 0, cybersecurity: 0 };
 
   for (const [category, keywords] of Object.entries(CATEGORY_KEYWORDS)) {
     for (const keyword of keywords) {
@@ -330,13 +384,13 @@ function detectCategory(title: string, summary: string): "ai" | "quantum" | "rob
   if (maxScore === 0) return "general";
 
   const topCategory = Object.entries(scores).find(([_, score]) => score === maxScore)?.[0];
-  return (topCategory as "ai" | "quantum" | "robotics" | "fusion" | "compute") || "general";
+  return (topCategory as "ai" | "quantum" | "robotics" | "fusion" | "compute" | "cybersecurity") || "general";
 }
 
 /**
  * Parse RSS XML and extract articles
  */
-function parseRSSXML(xml: string, sourceName: string, defaultCategory: "ai" | "quantum" | "robotics" | "fusion" | "compute" | "general"): Omit<InsertNewsArticle, "id">[] {
+function parseRSSXML(xml: string, sourceName: string, defaultCategory: "ai" | "quantum" | "robotics" | "fusion" | "compute" | "cybersecurity" | "general"): Omit<InsertNewsArticle, "id">[] {
   const articles: Omit<InsertNewsArticle, "id">[] = [];
 
   // Simple XML parsing for RSS items
@@ -394,7 +448,7 @@ function parseRSSXML(xml: string, sourceName: string, defaultCategory: "ai" | "q
 
         // For category-specific feeds, trust the feed's category unless detection strongly disagrees
         // For general feeds, use keyword detection
-        let category: "ai" | "quantum" | "robotics" | "fusion" | "compute" | "general";
+        let category: "ai" | "quantum" | "robotics" | "fusion" | "compute" | "cybersecurity" | "general";
         if (defaultCategory !== "general") {
           // Category-specific feed: use feed category, but allow re-categorization if detection is strong
           const detectedCategory = detectCategory(title, summary);
@@ -440,7 +494,7 @@ function parseRSSXML(xml: string, sourceName: string, defaultCategory: "ai" | "q
 /**
  * Fetch and parse a single RSS feed
  */
-async function fetchFeed(feedUrl: string, sourceName: string, defaultCategory: "ai" | "quantum" | "robotics" | "fusion" | "compute" | "general"): Promise<Omit<InsertNewsArticle, "id">[]> {
+async function fetchFeed(feedUrl: string, sourceName: string, defaultCategory: "ai" | "quantum" | "robotics" | "fusion" | "compute" | "cybersecurity" | "general"): Promise<Omit<InsertNewsArticle, "id">[]> {
   try {
     const response = await fetch(feedUrl, {
       headers: {
@@ -526,7 +580,7 @@ export async function fetchAllNews(): Promise<{ added: number; updated: number; 
  * Get news articles with optional filtering
  */
 export async function getNews(options: {
-  category?: "ai" | "quantum" | "robotics" | "fusion" | "compute" | "general" | "all";
+  category?: "ai" | "quantum" | "robotics" | "fusion" | "compute" | "cybersecurity" | "general" | "all";
   source?: string;
   limit?: number;
   offset?: number;

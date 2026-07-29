@@ -1,0 +1,2 @@
+ALTER TABLE `breakthrough_alerts` MODIFY COLUMN `category` enum('ai','quantum','robotics','fusion','compute','cybersecurity','general') NOT NULL DEFAULT 'general';--> statement-breakpoint
+ALTER TABLE `news_articles` MODIFY COLUMN `category` enum('ai','quantum','robotics','fusion','compute','cybersecurity','general') NOT NULL DEFAULT 'general';

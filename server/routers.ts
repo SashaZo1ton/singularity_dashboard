@@ -98,7 +98,7 @@ export const appRouter = router({
     list: publicProcedure
       .input(z.object({
         limit: z.number().min(1).max(100).default(20),
-        category: z.enum(["ai", "quantum", "robotics", "fusion", "compute", "general", "all"]).optional(),
+        category: z.enum(["ai", "quantum", "robotics", "fusion", "compute", "cybersecurity", "general", "all"]).optional(),
         severity: z.enum(["low", "medium", "high", "critical"]).optional(),
         unacknowledgedOnly: z.boolean().default(false),
       }))
@@ -184,7 +184,7 @@ export const appRouter = router({
       .input(z.object({
         title: z.string(),
         summary: z.string().optional(),
-        category: z.enum(["ai", "quantum", "robotics", "fusion", "compute", "general"]).default("general"),
+        category: z.enum(["ai", "quantum", "robotics", "fusion", "compute", "cybersecurity", "general"]).default("general"),
       }))
       .query(({ input }) => {
         return calculateBreakthroughScore(input.title, input.summary || null, input.category);
@@ -212,7 +212,7 @@ export const appRouter = router({
     // Get news articles with filtering
     list: publicProcedure
       .input(z.object({
-        category: z.enum(["ai", "quantum", "robotics", "fusion", "compute", "general", "all"]).default("all"),
+        category: z.enum(["ai", "quantum", "robotics", "fusion", "compute", "cybersecurity", "general", "all"]).default("all"),
         source: z.string().optional(),
         limit: z.number().min(1).max(100).default(50),
         offset: z.number().min(0).default(0),

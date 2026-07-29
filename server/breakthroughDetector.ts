@@ -138,7 +138,7 @@ export async function analyzeArticle(article: {
     const alert: InsertBreakthroughAlert = {
       articleId: article.id,
       severity,
-      category: article.category as "ai" | "quantum" | "robotics" | "fusion" | "compute" | "general",
+      category: article.category as "ai" | "quantum" | "robotics" | "fusion" | "compute" | "cybersecurity" | "general",
       matchedKeywords,
       score,
       title: article.title,
@@ -315,7 +315,7 @@ export async function getAlertSettings(): Promise<{
     return {
       notificationsEnabled: true,
       minSeverityForNotification: "high",
-      categories: ["ai", "quantum", "robotics", "fusion", "compute"],
+      categories: ["ai", "quantum", "robotics", "fusion", "compute", "cybersecurity"],
       customKeywords: [],
     };
   }
@@ -330,7 +330,7 @@ export async function getAlertSettings(): Promise<{
     return {
       notificationsEnabled: (settingsMap["notificationsEnabled"] as boolean) ?? true,
       minSeverityForNotification: (settingsMap["minSeverityForNotification"] as "low" | "medium" | "high" | "critical") ?? "high",
-      categories: (settingsMap["categories"] as string[]) ?? ["ai", "quantum", "robotics", "fusion", "compute"],
+      categories: (settingsMap["categories"] as string[]) ?? ["ai", "quantum", "robotics", "fusion", "compute", "cybersecurity"],
       customKeywords: (settingsMap["customKeywords"] as string[]) ?? [],
     };
   } catch (e) {
@@ -338,7 +338,7 @@ export async function getAlertSettings(): Promise<{
     return {
       notificationsEnabled: true,
       minSeverityForNotification: "high",
-      categories: ["ai", "quantum", "robotics", "fusion", "compute"],
+      categories: ["ai", "quantum", "robotics", "fusion", "compute", "cybersecurity"],
       customKeywords: [],
     };
   }
@@ -393,7 +393,7 @@ export async function getRecentAlerts(options: {
   const conditions = [];
 
   if (category && category !== "all") {
-    conditions.push(eq(breakthroughAlerts.category, category as "ai" | "quantum" | "robotics" | "fusion" | "compute" | "general"));
+    conditions.push(eq(breakthroughAlerts.category, category as "ai" | "quantum" | "robotics" | "fusion" | "compute" | "cybersecurity" | "general"));
   }
 
   if (severity) {

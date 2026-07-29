@@ -67,7 +67,7 @@ describe('News Parser', () => {
 
     it('should have valid categories for each source', () => {
       const sources = getNewsSources();
-      const validCategories = ['ai', 'quantum', 'robotics', 'fusion', 'compute', 'general'];
+      const validCategories = ['ai', 'quantum', 'robotics', 'fusion', 'compute', 'cybersecurity', 'general'];
       
       for (const source of sources) {
         for (const category of source.categories) {
