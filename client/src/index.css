@@ -451,22 +451,7 @@
     background-color: rgba(0, 240, 255, 0.08);
   }
 
-  @keyframes news-ticker-scroll {
-    0% {
-      transform: translateX(0);
-    }
-    100% {
-      transform: translateX(-50%);
-    }
-  }
 
-  .news-ticker-track {
-    animation: news-ticker-scroll 30s linear infinite;
-  }
-
-  .news-ticker-track:hover {
-    animation-play-state: paused;
-  }
 
   /* ═══════════════════════════════════════════════
      CUSTOM SCROLLBAR
@@ -569,18 +554,11 @@
   @keyframes news-card-enter {
     0% {
       opacity: 0;
-      transform: translateY(10px) scale(0.98);
-      filter: blur(1px);
-    }
-    60% {
-      opacity: 0.8;
-      transform: translateY(-1px) scale(1.002);
-      filter: blur(0);
+      transform: translateY(6px);
     }
     100% {
       opacity: 1;
-      transform: translateY(0) scale(1);
-      filter: blur(0);
+      transform: translateY(0);
     }
   }
 
@@ -647,7 +625,7 @@
 
   /* Utility classes */
   .news-card-enter {
-    animation: news-card-enter 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: news-card-enter 0.25s ease-out both;
   }
 
   .news-list-entering {

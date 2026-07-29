@@ -27,3 +27,7 @@
 - [ ] Historical SRI chart with interactive timeline
 - [ ] Push notifications for breakthrough alerts
 - [ ] Admin panel for managing sources and thresholds
+
+## Исправления NewsFeed — Jul 29, 2026
+- [ ] Убрать бегущую строку (ticker) сверху новостей — освободить место под статьи
+- [ ] Исправить глюк заливки текста при переключении категорий
