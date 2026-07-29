@@ -1,5 +1,13 @@
 import { ENV } from "./env";
-import type { InvokeParams, InvokeResult, Message, MessageContent, TextContent, ImageContent, FileContent } from "./llm";
+import type {
+  InvokeParams,
+  InvokeResult,
+  Message,
+  MessageContent,
+  TextContent,
+  ImageContent,
+  FileContent,
+} from "./llm";
 
 const ensureArray = (
   value: MessageContent | MessageContent[]
@@ -76,7 +84,9 @@ const assertApiKey = () => {
  * Invoke Claude 3.5 Sonnet model via Manus Forge API
  * Uses claude-3-5-sonnet-20241022 for optimal performance
  */
-export async function invokeClaude(params: InvokeParams): Promise<InvokeResult> {
+export async function invokeClaude(
+  params: InvokeParams
+): Promise<InvokeResult> {
   assertApiKey();
 
   const { messages } = params;

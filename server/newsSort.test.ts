@@ -1,21 +1,21 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { getNews } from './newsParser';
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { getNews } from "./newsParser";
 
 // Mock the database module
-vi.mock('./db', () => ({
+vi.mock("./db", () => ({
   getDb: vi.fn(),
 }));
 
-import { getDb } from './db';
+import { getDb } from "./db";
 
 // Helper: build a mock article
 const makeArticle = (overrides: Record<string, unknown> = {}) => ({
   id: Math.floor(Math.random() * 10000),
-  title: 'Test article',
-  url: 'https://example.com/test',
-  source: 'nature',
-  category: 'ai' as const,
-  publishedAt: new Date('2026-06-01T12:00:00Z'),
+  title: "Test article",
+  url: "https://example.com/test",
+  source: "nature",
+  category: "ai" as const,
+  publishedAt: new Date("2026-06-01T12:00:00Z"),
   relevanceScore: null,
   llmEnriched: false,
   aiSummary: null,
@@ -24,21 +24,21 @@ const makeArticle = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-describe('getNews — sort and filter', () => {
+describe("getNews — sort and filter", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it('returns empty array when db is unavailable', async () => {
+  it("returns empty array when db is unavailable", async () => {
     vi.mocked(getDb).mockResolvedValue(null as never);
-    const result = await getNews({ sortBy: 'relevance', minRelevance: 0 });
+    const result = await getNews({ sortBy: "relevance", minRelevance: 0 });
     expect(result).toEqual([]);
   });
 
-  it('passes sortBy=date to db (default order by publishedAt desc)', async () => {
+  it("passes sortBy=date to db (default order by publishedAt desc)", async () => {
     const articles = [
-      makeArticle({ id: 1, publishedAt: new Date('2026-06-03') }),
-      makeArticle({ id: 2, publishedAt: new Date('2026-06-01') }),
+      makeArticle({ id: 1, publishedAt: new Date("2026-06-03") }),
+      makeArticle({ id: 2, publishedAt: new Date("2026-06-01") }),
     ];
 
     const mockDb = {
@@ -51,12 +51,12 @@ describe('getNews — sort and filter', () => {
     };
     vi.mocked(getDb).mockResolvedValue(mockDb as never);
 
-    const result = await getNews({ sortBy: 'date' });
+    const result = await getNews({ sortBy: "date" });
     expect(mockDb.orderBy).toHaveBeenCalled();
     expect(result).toEqual(articles);
   });
 
-  it('passes sortBy=relevance to db', async () => {
+  it("passes sortBy=relevance to db", async () => {
     const articles = [
       makeArticle({ id: 1, relevanceScore: 90, llmEnriched: true }),
       makeArticle({ id: 2, relevanceScore: 60, llmEnriched: true }),
@@ -72,12 +72,12 @@ describe('getNews — sort and filter', () => {
     };
     vi.mocked(getDb).mockResolvedValue(mockDb as never);
 
-    const result = await getNews({ sortBy: 'relevance' });
+    const result = await getNews({ sortBy: "relevance" });
     expect(mockDb.orderBy).toHaveBeenCalled();
     expect(result).toEqual(articles);
   });
 
-  it('applies minRelevance filter when value > 0', async () => {
+  it("applies minRelevance filter when value > 0", async () => {
     const articles = [
       makeArticle({ id: 1, relevanceScore: 80, llmEnriched: true }),
     ];
@@ -98,7 +98,7 @@ describe('getNews — sort and filter', () => {
     expect(result).toEqual(articles);
   });
 
-  it('does not apply relevance filter when minRelevance=0', async () => {
+  it("does not apply relevance filter when minRelevance=0", async () => {
     const articles = [makeArticle({ id: 1 }), makeArticle({ id: 2 })];
 
     const mockDb = {
@@ -115,8 +115,15 @@ describe('getNews — sort and filter', () => {
     expect(result).toEqual(articles);
   });
 
-  it('combines category filter with minRelevance filter', async () => {
-    const articles = [makeArticle({ id: 1, category: 'quantum', relevanceScore: 85, llmEnriched: true })];
+  it("combines category filter with minRelevance filter", async () => {
+    const articles = [
+      makeArticle({
+        id: 1,
+        category: "quantum",
+        relevanceScore: 85,
+        llmEnriched: true,
+      }),
+    ];
 
     const mockDb = {
       select: vi.fn().mockReturnThis(),
@@ -128,12 +135,16 @@ describe('getNews — sort and filter', () => {
     };
     vi.mocked(getDb).mockResolvedValue(mockDb as never);
 
-    const result = await getNews({ category: 'quantum', minRelevance: 80, sortBy: 'relevance' });
+    const result = await getNews({
+      category: "quantum",
+      minRelevance: 80,
+      sortBy: "relevance",
+    });
     expect(mockDb.where).toHaveBeenCalled();
     expect(result).toEqual(articles);
   });
 
-  it('defaults to sortBy=date and minRelevance=0 when not specified', async () => {
+  it("defaults to sortBy=date and minRelevance=0 when not specified", async () => {
     const articles = [makeArticle()];
 
     const mockDb = {

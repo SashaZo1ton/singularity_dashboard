@@ -1,6 +1,10 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
-import { type ScenarioType, extrapolateSingularityDateForScenario, calculateSRI } from "@/lib/sriCalculator";
+import {
+  type ScenarioType,
+  extrapolateSingularityDateForScenario,
+  calculateSRI,
+} from "@/lib/sriCalculator";
 
 // ─────────────────────────────────────────────────────────────
 //  CountdownTimer — single square SVG, perfect circles
@@ -15,8 +19,12 @@ const R1 = 185; // outer ring
 const R2 = 158; // middle ring
 const R3 = 131; // inner ring
 
-function pad2(n: number) { return String(n).padStart(2, "0"); }
-function pad3(n: number) { return String(n).padStart(3, "0"); }
+function pad2(n: number) {
+  return String(n).padStart(2, "0");
+}
+function pad3(n: number) {
+  return String(n).padStart(3, "0");
+}
 
 // Generate radial segments (iris-like pattern)
 function generateIrisSegments() {
@@ -28,7 +36,7 @@ function generateIrisSegments() {
   for (let i = 0; i < numSegments; i++) {
     const angle = (i * 360) / numSegments;
     const gapAngle = 2;
-    const segAngle = (360 / numSegments) - gapAngle;
+    const segAngle = 360 / numSegments - gapAngle;
     const startAngle = angle + gapAngle / 2;
     const endAngle = startAngle + segAngle;
 
@@ -56,8 +64,8 @@ function generateIrisSegments() {
       `A ${segOuterR} ${segOuterR} 0 ${largeArc} 1 ${x3} ${y3}`,
       `L ${x4} ${y4}`,
       `A ${segInnerR} ${segInnerR} 0 ${largeArc} 0 ${x1} ${y1}`,
-      'Z'
-    ].join(' ');
+      "Z",
+    ].join(" ");
 
     const opacity = i % 3 === 0 ? 0.18 : i % 2 === 0 ? 0.12 : 0.08;
 
@@ -115,7 +123,7 @@ function generateRadialLines() {
     const rad = (angle * Math.PI) / 180;
     const innerR = 133;
     const outerR = 178;
-    const opacity = i % 4 === 0 ? 0.25 : 0.10;
+    const opacity = i % 4 === 0 ? 0.25 : 0.1;
 
     lines.push(
       <line
@@ -137,14 +145,18 @@ interface CountdownTimerProps {
   scenario?: ScenarioType;
 }
 
-export function CountdownTimer({ scenario = 'base' }: CountdownTimerProps) {
+export function CountdownTimer({ scenario = "base" }: CountdownTimerProps) {
   const { playTickSound, speakTime } = useAudioEngine();
   const lastMinuteRef = useRef<number>(-1);
   const [hovered, setHovered] = useState(false);
 
   const [timeLeft, setTimeLeft] = useState({
-    years: 0, days: 0, hours: 0,
-    minutes: 0, seconds: 0, milliseconds: 0,
+    years: 0,
+    days: 0,
+    hours: 0,
+    minutes: 0,
+    seconds: 0,
+    milliseconds: 0,
   });
 
   // Calculate target date dynamically based on scenario
@@ -162,9 +174,13 @@ export function CountdownTimer({ scenario = 'base' }: CountdownTimerProps) {
       if (target === 0) return; // not yet calculated
       const diff = target - Date.now();
       if (diff > 0) {
-        const years   = Math.floor(diff / (1000 * 60 * 60 * 24 * 365));
-        const days    = Math.floor((diff % (1000 * 60 * 60 * 24 * 365)) / (1000 * 60 * 60 * 24));
-        const hours   = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const years = Math.floor(diff / (1000 * 60 * 60 * 24 * 365));
+        const days = Math.floor(
+          (diff % (1000 * 60 * 60 * 24 * 365)) / (1000 * 60 * 60 * 24)
+        );
+        const hours = Math.floor(
+          (diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)
+        );
         const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
         const seconds = Math.floor((diff % (1000 * 60)) / 1000);
         const milliseconds = Math.floor((diff % 1000) / 10);
@@ -174,15 +190,22 @@ export function CountdownTimer({ scenario = 'base' }: CountdownTimerProps) {
         }
         lastMinuteRef.current = minutes;
       } else {
-        setTimeLeft({ years: 0, days: 0, hours: 0, minutes: 0, seconds: 0, milliseconds: 0 });
+        setTimeLeft({
+          years: 0,
+          days: 0,
+          hours: 0,
+          minutes: 0,
+          seconds: 0,
+          milliseconds: 0,
+        });
       }
     }, 10);
     return () => clearInterval(interval);
   }, []);
 
-  const d1 = hovered ? "4s"  : "20s";
-  const d2 = hovered ? "3s"  : "14s";
-  const d3 = hovered ? "2s"  : "9s";
+  const d1 = hovered ? "4s" : "20s";
+  const d2 = hovered ? "3s" : "14s";
+  const d3 = hovered ? "2s" : "9s";
 
   return (
     <div
@@ -205,7 +228,13 @@ export function CountdownTimer({ scenario = 'base' }: CountdownTimerProps) {
               <feMergeNode in="SourceGraphic" />
             </feMerge>
           </filter>
-          <filter id="ct-core-glow" x="-40%" y="-40%" width="180%" height="180%">
+          <filter
+            id="ct-core-glow"
+            x="-40%"
+            y="-40%"
+            width="180%"
+            height="180%"
+          >
             <feGaussianBlur stdDeviation="6" result="b" />
             <feMerge>
               <feMergeNode in="b" />
@@ -213,12 +242,12 @@ export function CountdownTimer({ scenario = 'base' }: CountdownTimerProps) {
             </feMerge>
           </filter>
           <radialGradient id="ct-disc" cx="50%" cy="50%" r="50%">
-            <stop offset="0%"   stopColor="rgba(0,200,255,0.06)" />
+            <stop offset="0%" stopColor="rgba(0,200,255,0.06)" />
             <stop offset="100%" stopColor="rgba(0,0,0,0)" />
           </radialGradient>
           <radialGradient id="ct-iris-grad" cx="50%" cy="50%" r="50%">
-            <stop offset="40%"  stopColor="rgba(0,180,255,0.04)" />
-            <stop offset="70%"  stopColor="rgba(0,200,255,0.08)" />
+            <stop offset="40%" stopColor="rgba(0,180,255,0.04)" />
+            <stop offset="70%" stopColor="rgba(0,200,255,0.08)" />
             <stop offset="100%" stopColor="rgba(0,220,255,0.02)" />
           </radialGradient>
           <style>{`
@@ -242,25 +271,39 @@ export function CountdownTimer({ scenario = 'base' }: CountdownTimerProps) {
         <circle cx={CX} cy={CY} r={R1 - 4} fill="url(#ct-iris-grad)" />
 
         {/* Dashed orbit rings */}
-        <circle cx={CX} cy={CY} r={148}
-          fill="none" stroke="rgba(0,200,255,0.12)" strokeWidth="0.5"
-          strokeDasharray="4 6" />
-        <circle cx={CX} cy={CY} r={162}
-          fill="none" stroke="rgba(0,200,255,0.10)" strokeWidth="0.5"
-          strokeDasharray="2 4" />
-        <circle cx={CX} cy={CY} r={172}
-          fill="none" stroke="rgba(0,200,255,0.08)" strokeWidth="0.4"
-          strokeDasharray="3 5" />
+        <circle
+          cx={CX}
+          cy={CY}
+          r={148}
+          fill="none"
+          stroke="rgba(0,200,255,0.12)"
+          strokeWidth="0.5"
+          strokeDasharray="4 6"
+        />
+        <circle
+          cx={CX}
+          cy={CY}
+          r={162}
+          fill="none"
+          stroke="rgba(0,200,255,0.10)"
+          strokeWidth="0.5"
+          strokeDasharray="2 4"
+        />
+        <circle
+          cx={CX}
+          cy={CY}
+          r={172}
+          fill="none"
+          stroke="rgba(0,200,255,0.08)"
+          strokeWidth="0.4"
+          strokeDasharray="3 5"
+        />
 
         {/* Radial lines (iris fibers) — slowly rotating */}
-        <g className="ct-iris">
-          {generateRadialLines()}
-        </g>
+        <g className="ct-iris">{generateRadialLines()}</g>
 
         {/* Iris segments — slowly rotating in reverse */}
-        <g className="ct-iris-rev">
-          {generateIrisSegments()}
-        </g>
+        <g className="ct-iris-rev">{generateIrisSegments()}</g>
 
         {/* Tick marks around outer edge */}
         {generateTickMarks()}
@@ -269,64 +312,109 @@ export function CountdownTimer({ scenario = 'base' }: CountdownTimerProps) {
 
         {/* RING 1 — outer, clockwise */}
         <g className="ct-r1">
-          <circle cx={CX} cy={CY} r={R1}
-            fill="none" stroke="rgba(0,220,255,0.50)" strokeWidth="1.5"
-            filter="url(#ct-glow)" />
+          <circle
+            cx={CX}
+            cy={CY}
+            r={R1}
+            fill="none"
+            stroke="rgba(0,220,255,0.50)"
+            strokeWidth="1.5"
+            filter="url(#ct-glow)"
+          />
           {[0, 90, 180, 270].map(deg => {
             const rad = (deg * Math.PI) / 180;
             return (
-              <line key={deg}
-                x1={CX + (R1 - 8) * Math.sin(rad)} y1={CY - (R1 - 8) * Math.cos(rad)}
-                x2={CX + (R1 + 4) * Math.sin(rad)} y2={CY - (R1 + 4) * Math.cos(rad)}
-                stroke="rgba(0,240,255,0.7)" strokeWidth="1.5" />
+              <line
+                key={deg}
+                x1={CX + (R1 - 8) * Math.sin(rad)}
+                y1={CY - (R1 - 8) * Math.cos(rad)}
+                x2={CX + (R1 + 4) * Math.sin(rad)}
+                y2={CY - (R1 + 4) * Math.cos(rad)}
+                stroke="rgba(0,240,255,0.7)"
+                strokeWidth="1.5"
+              />
             );
           })}
           {[45, 135, 225, 315].map(deg => {
             const rad = (deg * Math.PI) / 180;
             return (
-              <line key={deg}
-                x1={CX + (R1 - 4) * Math.sin(rad)} y1={CY - (R1 - 4) * Math.cos(rad)}
-                x2={CX + (R1 + 2) * Math.sin(rad)} y2={CY - (R1 + 2) * Math.cos(rad)}
-                stroke="rgba(0,240,255,0.35)" strokeWidth="1" />
+              <line
+                key={deg}
+                x1={CX + (R1 - 4) * Math.sin(rad)}
+                y1={CY - (R1 - 4) * Math.cos(rad)}
+                x2={CX + (R1 + 2) * Math.sin(rad)}
+                y2={CY - (R1 + 2) * Math.cos(rad)}
+                stroke="rgba(0,240,255,0.35)"
+                strokeWidth="1"
+              />
             );
           })}
         </g>
 
         {/* RING 2 — middle, counter-clockwise */}
         <g className="ct-r2">
-          <circle cx={CX} cy={CY} r={R2}
-            fill="none" stroke="rgba(0,200,255,0.35)" strokeWidth="1.8"
-            filter="url(#ct-glow)" />
+          <circle
+            cx={CX}
+            cy={CY}
+            r={R2}
+            fill="none"
+            stroke="rgba(0,200,255,0.35)"
+            strokeWidth="1.8"
+            filter="url(#ct-glow)"
+          />
           {[0, 90, 180, 270].map(deg => {
             const rad = (deg * Math.PI) / 180;
             return (
-              <line key={deg}
-                x1={CX + (R2 - 6) * Math.sin(rad)} y1={CY - (R2 - 6) * Math.cos(rad)}
-                x2={CX + (R2 + 3) * Math.sin(rad)} y2={CY - (R2 + 3) * Math.cos(rad)}
-                stroke="rgba(0,220,255,0.5)" strokeWidth="1.2" />
+              <line
+                key={deg}
+                x1={CX + (R2 - 6) * Math.sin(rad)}
+                y1={CY - (R2 - 6) * Math.cos(rad)}
+                x2={CX + (R2 + 3) * Math.sin(rad)}
+                y2={CY - (R2 + 3) * Math.cos(rad)}
+                stroke="rgba(0,220,255,0.5)"
+                strokeWidth="1.2"
+              />
             );
           })}
         </g>
 
         {/* RING 3 — inner, clockwise */}
         <g className="ct-r3">
-          <circle cx={CX} cy={CY} r={R3}
-            fill="none" stroke="rgba(0,240,255,0.22)" strokeWidth="1"
-            filter="url(#ct-glow)" />
+          <circle
+            cx={CX}
+            cy={CY}
+            r={R3}
+            fill="none"
+            stroke="rgba(0,240,255,0.22)"
+            strokeWidth="1"
+            filter="url(#ct-glow)"
+          />
         </g>
 
         {/* Pulsing core (dark pupil background) */}
-        <circle cx={CX} cy={CY} r={R3 - 4}
-          fill="rgba(5,10,20,0.92)" stroke="rgba(0,200,255,0.08)" strokeWidth="0.5"
-          filter="url(#ct-core-glow)">
-          <animate attributeName="opacity" values="0.85;1;0.85" dur="3s" repeatCount="indefinite" />
+        <circle
+          cx={CX}
+          cy={CY}
+          r={R3 - 4}
+          fill="rgba(5,10,20,0.92)"
+          stroke="rgba(0,200,255,0.08)"
+          strokeWidth="0.5"
+          filter="url(#ct-core-glow)"
+        >
+          <animate
+            attributeName="opacity"
+            values="0.85;1;0.85"
+            dur="3s"
+            repeatCount="indefinite"
+          />
         </circle>
 
         {/* ═══════ TEXT — perfectly centred inside inner circle ═══════ */}
 
         {/* Label: TIME TO SINGULARITY */}
         <text
-          x={CX} y={CY - 38}
+          x={CX}
+          y={CY - 38}
           textAnchor="middle"
           dominantBaseline="middle"
           fill="rgba(0,240,255,0.70)"
@@ -340,21 +428,23 @@ export function CountdownTimer({ scenario = 'base' }: CountdownTimerProps) {
 
         {/* Big digits: YEARS : DAYS — centred at CY-8 */}
         <text
-          x={CX} y={CY - 8}
+          x={CX}
+          y={CY - 8}
           textAnchor="middle"
           dominantBaseline="middle"
           fill="white"
           fontSize="38"
           fontFamily="Orbitron, monospace"
           fontWeight="700"
-          style={{ filter: 'drop-shadow(0 0 10px rgba(0,212,255,0.7))' }}
+          style={{ filter: "drop-shadow(0 0 10px rgba(0,212,255,0.7))" }}
         >
           {timeLeft.years} : {pad3(timeLeft.days)}
         </text>
 
         {/* Sub-labels: YRS / DAYS */}
         <text
-          x={CX - 32} y={CY + 14}
+          x={CX - 32}
+          y={CY + 14}
           textAnchor="middle"
           dominantBaseline="middle"
           fill="rgba(0,220,255,0.45)"
@@ -365,7 +455,8 @@ export function CountdownTimer({ scenario = 'base' }: CountdownTimerProps) {
           YRS
         </text>
         <text
-          x={CX + 32} y={CY + 14}
+          x={CX + 32}
+          y={CY + 14}
           textAnchor="middle"
           dominantBaseline="middle"
           fill="rgba(0,220,255,0.45)"
@@ -377,30 +468,45 @@ export function CountdownTimer({ scenario = 'base' }: CountdownTimerProps) {
         </text>
 
         {/* Divider line */}
-        <line x1={CX - 65} y1={CY + 24} x2={CX + 65} y2={CY + 24}
-          stroke="rgba(0,200,255,0.18)" strokeWidth="0.8" />
+        <line
+          x1={CX - 65}
+          y1={CY + 24}
+          x2={CX + 65}
+          y2={CY + 24}
+          stroke="rgba(0,200,255,0.18)"
+          strokeWidth="0.8"
+        />
 
         {/* HRS / MIN / SEC / MS — centred row */}
         {[
-          { label: "HRS", value: pad2(timeLeft.hours),        x: CX - 48 },
-          { label: "MIN", value: pad2(timeLeft.minutes),      x: CX - 16 },
-          { label: "SEC", value: pad2(timeLeft.seconds),      x: CX + 16 },
-          { label: "MS",  value: pad2(timeLeft.milliseconds), x: CX + 48 },
+          { label: "HRS", value: pad2(timeLeft.hours), x: CX - 48 },
+          { label: "MIN", value: pad2(timeLeft.minutes), x: CX - 16 },
+          { label: "SEC", value: pad2(timeLeft.seconds), x: CX + 16 },
+          { label: "MS", value: pad2(timeLeft.milliseconds), x: CX + 48 },
         ].map(({ label, value, x }) => (
           <g key={label}>
-            <text x={x} y={CY + 37}
+            <text
+              x={x}
+              y={CY + 37}
               textAnchor="middle"
               dominantBaseline="middle"
-              fill="white" fontSize="13"
+              fill="white"
+              fontSize="13"
               fontFamily="'JetBrains Mono', 'Share Tech Mono', monospace"
-              fontWeight="600">
+              fontWeight="600"
+            >
               {value}
             </text>
-            <text x={x} y={CY + 50}
+            <text
+              x={x}
+              y={CY + 50}
               textAnchor="middle"
               dominantBaseline="middle"
-              fill="rgba(0,200,255,0.40)" fontSize="6"
-              fontFamily="Orbitron, monospace" letterSpacing="1.5">
+              fill="rgba(0,200,255,0.40)"
+              fontSize="6"
+              fontFamily="Orbitron, monospace"
+              letterSpacing="1.5"
+            >
               {label}
             </text>
           </g>
@@ -409,20 +515,38 @@ export function CountdownTimer({ scenario = 'base' }: CountdownTimerProps) {
         {/* ASK JARVIS — on hover */}
         {hovered && (
           <g
-            onClick={(e) => {
+            onClick={e => {
               e.stopPropagation();
-              speakTime(timeLeft.years, timeLeft.days, timeLeft.hours, timeLeft.minutes);
+              speakTime(
+                timeLeft.years,
+                timeLeft.days,
+                timeLeft.hours,
+                timeLeft.minutes
+              );
             }}
             style={{ cursor: "pointer" }}
           >
-            <rect x={CX - 40} y={CY + 58} width={80} height={18} rx={9}
+            <rect
+              x={CX - 40}
+              y={CY + 58}
+              width={80}
+              height={18}
+              rx={9}
               fill="rgba(0,20,40,0.85)"
-              stroke="rgba(0,200,255,0.30)" strokeWidth="0.8" />
-            <text x={CX} y={CY + 67}
+              stroke="rgba(0,200,255,0.30)"
+              strokeWidth="0.8"
+            />
+            <text
+              x={CX}
+              y={CY + 67}
               textAnchor="middle"
               dominantBaseline="middle"
-              fill="rgba(0,220,255,0.85)" fontSize="7"
-              fontFamily="Orbitron, monospace" letterSpacing="2" fontWeight="700">
+              fill="rgba(0,220,255,0.85)"
+              fontSize="7"
+              fontFamily="Orbitron, monospace"
+              letterSpacing="2"
+              fontWeight="700"
+            >
               ASK JARVIS
             </text>
           </g>

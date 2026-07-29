@@ -50,22 +50,39 @@ export function getSourceTier(sourceKey: string): number {
  */
 interface EnrichmentResult {
   relevanceScore: number; // 0-100
-  aiSummary: string;      // 1-sentence summary
-  category: "ai" | "quantum" | "robotics" | "fusion" | "compute" | "cybersecurity" | "general";
+  aiSummary: string; // 1-sentence summary
+  category:
+    | "ai"
+    | "quantum"
+    | "robotics"
+    | "fusion"
+    | "compute"
+    | "cybersecurity"
+    | "general";
 }
 
 /**
  * Enrich a batch of articles using LLM
  * Processes up to 5 articles per LLM call to save tokens
  */
-async function enrichBatch(articles: Array<{ id: number; title: string; summary: string | null; source: string }>): Promise<Map<number, EnrichmentResult>> {
+async function enrichBatch(
+  articles: Array<{
+    id: number;
+    title: string;
+    summary: string | null;
+    source: string;
+  }>
+): Promise<Map<number, EnrichmentResult>> {
   const results = new Map<number, EnrichmentResult>();
 
   if (articles.length === 0) return results;
 
-  const articlesText = articles.map((a, i) =>
-    `[${i + 1}] ID:${a.id}\nTitle: ${a.title}\nSummary: ${a.summary?.substring(0, 300) || "N/A"}\nSource: ${a.source}`
-  ).join("\n\n");
+  const articlesText = articles
+    .map(
+      (a, i) =>
+        `[${i + 1}] ID:${a.id}\nTitle: ${a.title}\nSummary: ${a.summary?.substring(0, 300) || "N/A"}\nSource: ${a.source}`
+    )
+    .join("\n\n");
 
   try {
     const response = await invokeLLM({
@@ -101,9 +118,26 @@ Be strict with relevanceScore: only score 80+ for genuine breakthroughs or major
                   type: "object",
                   properties: {
                     id: { type: "integer" },
-                    relevanceScore: { type: "integer", description: "0-100 relevance to singularity topics" },
-                    aiSummary: { type: "string", description: "One sentence max 120 chars" },
-                    category: { type: "string", enum: ["ai", "quantum", "robotics", "fusion", "compute", "cybersecurity", "general"] },
+                    relevanceScore: {
+                      type: "integer",
+                      description: "0-100 relevance to singularity topics",
+                    },
+                    aiSummary: {
+                      type: "string",
+                      description: "One sentence max 120 chars",
+                    },
+                    category: {
+                      type: "string",
+                      enum: [
+                        "ai",
+                        "quantum",
+                        "robotics",
+                        "fusion",
+                        "compute",
+                        "cybersecurity",
+                        "general",
+                      ],
+                    },
                   },
                   required: ["id", "relevanceScore", "aiSummary", "category"],
                   additionalProperties: false,
@@ -120,8 +154,15 @@ Be strict with relevanceScore: only score 80+ for genuine breakthroughs or major
     const content = response.choices?.[0]?.message?.content;
     if (!content) return results;
 
-    const parsed = JSON.parse(typeof content === "string" ? content : JSON.stringify(content));
-    const enrichments = parsed.enrichments as Array<{ id: number; relevanceScore: number; aiSummary: string; category: string }>;
+    const parsed = JSON.parse(
+      typeof content === "string" ? content : JSON.stringify(content)
+    );
+    const enrichments = parsed.enrichments as Array<{
+      id: number;
+      relevanceScore: number;
+      aiSummary: string;
+      category: string;
+    }>;
 
     for (const e of enrichments) {
       results.set(e.id, {
@@ -142,7 +183,9 @@ Be strict with relevanceScore: only score 80+ for genuine breakthroughs or major
  * Processes in batches of 5 to avoid token limits
  * @param limit Max articles to enrich per run (default 20)
  */
-export async function enrichNewArticles(limit = 20): Promise<{ enriched: number; errors: number }> {
+export async function enrichNewArticles(
+  limit = 20
+): Promise<{ enriched: number; errors: number }> {
   const db = await getDb();
   if (!db) {
     console.warn("[NewsEnricher] Database not available");
@@ -194,7 +237,10 @@ export async function enrichNewArticles(limit = 20): Promise<{ enriched: number;
           .where(eq(newsArticles.id, article.id));
         enriched++;
       } catch (e) {
-        console.error(`[NewsEnricher] Error updating article ${article.id}:`, e);
+        console.error(
+          `[NewsEnricher] Error updating article ${article.id}:`,
+          e
+        );
         errors++;
       }
     }

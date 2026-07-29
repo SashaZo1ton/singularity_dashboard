@@ -1,7 +1,15 @@
-import { useState } from 'react';
+import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
-import { RefreshCw, Play, Square, Clock, CheckCircle, AlertTriangle, Loader2 } from "lucide-react";
+import {
+  RefreshCw,
+  Play,
+  Square,
+  Clock,
+  CheckCircle,
+  AlertTriangle,
+  Loader2,
+} from "lucide-react";
 
 interface UpdateResult {
   success: boolean;
@@ -34,7 +42,7 @@ export function UpdateStatus() {
 
   // Run full update mutation
   const runUpdateMutation = trpc.dailyUpdate.runFull.useMutation({
-    onSuccess: (data) => {
+    onSuccess: data => {
       setLastResult(data as UpdateResult);
     },
   });
@@ -66,7 +74,10 @@ export function UpdateStatus() {
     <div className="relative">
       {/* Compact status indicator */}
       <button
-        onClick={() => { playClickSound(); setIsExpanded(!isExpanded); }}
+        onClick={() => {
+          playClickSound();
+          setIsExpanded(!isExpanded);
+        }}
         onMouseEnter={playHoverSound}
         className="flex items-center gap-1.5 px-2 py-1 border border-cyan-500/30 rounded bg-cyan-950/30 hover:bg-cyan-950/50 transition-all text-[9px] sm:text-[10px] tracking-wider"
         title="Статус обновления данных"
@@ -90,7 +101,9 @@ export function UpdateStatus() {
           {/* Header */}
           <div className="px-3 py-2 border-b border-cyan-500/20 bg-cyan-950/30">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] sm:text-xs text-cyan-400 tracking-widest font-bold">DATA UPDATE CONTROL</span>
+              <span className="text-[10px] sm:text-xs text-cyan-400 tracking-widest font-bold">
+                DATA UPDATE CONTROL
+              </span>
               <button
                 onClick={() => setIsExpanded(false)}
                 className="text-cyan-500/50 hover:text-cyan-300 text-xs"
@@ -111,7 +124,9 @@ export function UpdateStatus() {
                   <Square size={12} className="text-yellow-500/70" />
                 )}
                 <div>
-                  <div className="text-[10px] sm:text-xs text-cyan-300">Авто-обновление</div>
+                  <div className="text-[10px] sm:text-xs text-cyan-300">
+                    Авто-обновление
+                  </div>
                   <div className="text-[8px] sm:text-[9px] text-cyan-500/50">
                     {autoRefreshActive ? "Каждые 60 мин" : "Выключено"}
                   </div>
@@ -120,7 +135,10 @@ export function UpdateStatus() {
               <button
                 onClick={handleToggleAutoRefresh}
                 onMouseEnter={playHoverSound}
-                disabled={startRefreshMutation.isPending || stopRefreshMutation.isPending}
+                disabled={
+                  startRefreshMutation.isPending ||
+                  stopRefreshMutation.isPending
+                }
                 className={`px-2 py-1 text-[9px] sm:text-[10px] border rounded transition-all ${
                   autoRefreshActive
                     ? "border-red-500/50 text-red-400 hover:bg-red-500/10"
@@ -160,30 +178,39 @@ export function UpdateStatus() {
                   ) : (
                     <AlertTriangle size={12} className="text-red-400" />
                   )}
-                  <span className="text-cyan-300">
-                    Последнее обновление
-                  </span>
+                  <span className="text-cyan-300">Последнее обновление</span>
                   <span className="text-cyan-500/50 ml-auto">
-                    {new Date(lastResult.timestamp).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}
+                    {new Date(lastResult.timestamp).toLocaleTimeString(
+                      "ru-RU",
+                      { hour: "2-digit", minute: "2-digit" }
+                    )}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-1.5 text-[8px] sm:text-[9px]">
                   <div className="bg-cyan-900/20 p-1.5 rounded">
                     <div className="text-cyan-500/60">Новых статей</div>
-                    <div className="text-cyan-300 font-mono">{lastResult.news.added}</div>
+                    <div className="text-cyan-300 font-mono">
+                      {lastResult.news.added}
+                    </div>
                   </div>
                   <div className="bg-cyan-900/20 p-1.5 rounded">
                     <div className="text-cyan-500/60">Всего в базе</div>
-                    <div className="text-cyan-300 font-mono">{lastResult.news.totalInDb}</div>
+                    <div className="text-cyan-300 font-mono">
+                      {lastResult.news.totalInDb}
+                    </div>
                   </div>
                   <div className="bg-cyan-900/20 p-1.5 rounded">
                     <div className="text-cyan-500/60">Прорывов</div>
-                    <div className="text-cyan-300 font-mono">{lastResult.breakthroughs.found}</div>
+                    <div className="text-cyan-300 font-mono">
+                      {lastResult.breakthroughs.found}
+                    </div>
                   </div>
                   <div className="bg-cyan-900/20 p-1.5 rounded">
                     <div className="text-cyan-500/60">Отчёт</div>
-                    <div className={`font-mono ${lastResult.reportSent ? "text-green-400" : "text-red-400"}`}>
+                    <div
+                      className={`font-mono ${lastResult.reportSent ? "text-green-400" : "text-red-400"}`}
+                    >
                       {lastResult.reportSent ? "Отправлен" : "Ошибка"}
                     </div>
                   </div>
@@ -206,7 +233,8 @@ export function UpdateStatus() {
 
           {/* Footer */}
           <div className="px-3 py-1.5 border-t border-cyan-500/20 text-[7px] sm:text-[8px] text-cyan-500/30">
-            RSS: Nature, Science, arXiv, MIT, IEEE, Wired, Ars, Verge, TechCrunch
+            RSS: Nature, Science, arXiv, MIT, IEEE, Wired, Ars, Verge,
+            TechCrunch
           </div>
         </div>
       )}

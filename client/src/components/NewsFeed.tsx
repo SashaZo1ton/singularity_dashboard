@@ -1,12 +1,35 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback } from "react";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
 import { trpc } from "@/lib/trpc";
-import { RefreshCw, ExternalLink, Database, Wifi, WifiOff, Zap, Clock, ArrowUpDown, SlidersHorizontal, TrendingUp, Calendar } from "lucide-react";
+import {
+  RefreshCw,
+  ExternalLink,
+  Database,
+  Wifi,
+  WifiOff,
+  Zap,
+  Clock,
+  ArrowUpDown,
+  SlidersHorizontal,
+  TrendingUp,
+  Calendar,
+} from "lucide-react";
 
-type TimeRange = '1h' | '24h' | '7d';
-const TIME_RANGE_HOURS: Record<TimeRange, number> = { '1h': 1, '24h': 24, '7d': 168 };
+type TimeRange = "1h" | "24h" | "7d";
+const TIME_RANGE_HOURS: Record<TimeRange, number> = {
+  "1h": 1,
+  "24h": 24,
+  "7d": 168,
+};
 
-type FilterType = 'all' | 'ai' | 'quantum' | 'robotics' | 'fusion' | 'compute' | 'cybersecurity';
+type FilterType =
+  | "all"
+  | "ai"
+  | "quantum"
+  | "robotics"
+  | "fusion"
+  | "compute"
+  | "cybersecurity";
 
 interface NewsArticle {
   id: number;
@@ -28,11 +51,30 @@ interface NewsArticle {
 }
 
 // Tier badge config
-const TIER_CONFIG: Record<number, { label: string; color: string; title: string }> = {
-  1: { label: 'T1', color: 'text-emerald-400/80 border-emerald-400/30', title: 'Tier 1: Lab blogs & peer-reviewed journals (highest credibility)' },
-  2: { label: 'T2', color: 'text-cyan-400/70 border-cyan-400/25', title: 'Tier 2: Specialized science journalism' },
-  3: { label: 'T3', color: 'text-cyan-500/40 border-cyan-500/15', title: 'Tier 3: Tech media' },
-  4: { label: 'T4', color: 'text-cyan-500/25 border-cyan-500/10', title: 'Tier 4: General tech blogs' },
+const TIER_CONFIG: Record<
+  number,
+  { label: string; color: string; title: string }
+> = {
+  1: {
+    label: "T1",
+    color: "text-emerald-400/80 border-emerald-400/30",
+    title: "Tier 1: Lab blogs & peer-reviewed journals (highest credibility)",
+  },
+  2: {
+    label: "T2",
+    color: "text-cyan-400/70 border-cyan-400/25",
+    title: "Tier 2: Specialized science journalism",
+  },
+  3: {
+    label: "T3",
+    color: "text-cyan-500/40 border-cyan-500/15",
+    title: "Tier 3: Tech media",
+  },
+  4: {
+    label: "T4",
+    color: "text-cyan-500/25 border-cyan-500/10",
+    title: "Tier 4: General tech blogs",
+  },
 };
 
 const SOURCE_NAMES: Record<string, string> = {
@@ -49,58 +91,98 @@ const SOURCE_NAMES: Record<string, string> = {
 
 const FALLBACK_DATA: NewsArticle[] = [
   {
-    id: 1, sourceId: "fallback-1", source: "arxiv", category: "ai",
+    id: 1,
+    sourceId: "fallback-1",
+    source: "arxiv",
+    category: "ai",
     title: "Scaling Laws for Neural Language Models",
-    summary: "We investigate scaling laws for language model performance on the cross-entropy loss.",
-    url: "https://arxiv.org/abs/2001.08361", author: "OpenAI Research",
-    publishedAt: new Date("2025-01-15"), imageUrl: null, isFeatured: false, fetchedAt: new Date(),
+    summary:
+      "We investigate scaling laws for language model performance on the cross-entropy loss.",
+    url: "https://arxiv.org/abs/2001.08361",
+    author: "OpenAI Research",
+    publishedAt: new Date("2025-01-15"),
+    imageUrl: null,
+    isFeatured: false,
+    fetchedAt: new Date(),
   },
   {
-    id: 2, sourceId: "fallback-2", source: "nature", category: "quantum",
+    id: 2,
+    sourceId: "fallback-2",
+    source: "nature",
+    category: "quantum",
     title: "Quantum Error Correction Breakthrough",
-    summary: "New techniques for quantum error correction demonstrate significant improvements.",
-    url: "https://nature.com/articles/quantum-2025", author: "Google Quantum AI",
-    publishedAt: new Date("2025-01-10"), imageUrl: null, isFeatured: false, fetchedAt: new Date(),
+    summary:
+      "New techniques for quantum error correction demonstrate significant improvements.",
+    url: "https://nature.com/articles/quantum-2025",
+    author: "Google Quantum AI",
+    publishedAt: new Date("2025-01-10"),
+    imageUrl: null,
+    isFeatured: false,
+    fetchedAt: new Date(),
   },
   {
-    id: 3, sourceId: "fallback-3", source: "ieee", category: "robotics",
+    id: 3,
+    sourceId: "fallback-3",
+    source: "ieee",
+    category: "robotics",
     title: "Humanoid Robots Enter Mass Production",
-    summary: "Boston Dynamics and Tesla announce major milestones in humanoid robot manufacturing.",
-    url: "https://spectrum.ieee.org/humanoid-robots-2025", author: "IEEE Spectrum",
-    publishedAt: new Date("2025-01-08"), imageUrl: null, isFeatured: false, fetchedAt: new Date(),
+    summary:
+      "Boston Dynamics and Tesla announce major milestones in humanoid robot manufacturing.",
+    url: "https://spectrum.ieee.org/humanoid-robots-2025",
+    author: "IEEE Spectrum",
+    publishedAt: new Date("2025-01-08"),
+    imageUrl: null,
+    isFeatured: false,
+    fetchedAt: new Date(),
   },
   {
-    id: 4, sourceId: "fallback-4", source: "science", category: "fusion",
+    id: 4,
+    sourceId: "fallback-4",
+    source: "science",
+    category: "fusion",
     title: "ITER Achieves First Plasma Milestone",
-    summary: "The international fusion project reaches a critical milestone toward sustained fusion energy.",
-    url: "https://science.org/fusion-2025", author: "Science Magazine",
-    publishedAt: new Date("2025-01-05"), imageUrl: null, isFeatured: false, fetchedAt: new Date(),
+    summary:
+      "The international fusion project reaches a critical milestone toward sustained fusion energy.",
+    url: "https://science.org/fusion-2025",
+    author: "Science Magazine",
+    publishedAt: new Date("2025-01-05"),
+    imageUrl: null,
+    isFeatured: false,
+    fetchedAt: new Date(),
   },
   {
-    id: 5, sourceId: "fallback-5", source: "techcrunch", category: "compute",
+    id: 5,
+    sourceId: "fallback-5",
+    source: "techcrunch",
+    category: "compute",
     title: "NVIDIA Unveils Next-Gen AI Accelerator",
-    summary: "New Blackwell Ultra architecture delivers 4x performance for LLM training.",
-    url: "https://techcrunch.com/nvidia-2025", author: "TechCrunch",
-    publishedAt: new Date("2025-01-03"), imageUrl: null, isFeatured: false, fetchedAt: new Date(),
+    summary:
+      "New Blackwell Ultra architecture delivers 4x performance for LLM training.",
+    url: "https://techcrunch.com/nvidia-2025",
+    author: "TechCrunch",
+    publishedAt: new Date("2025-01-03"),
+    imageUrl: null,
+    isFeatured: false,
+    fetchedAt: new Date(),
   },
 ];
 
 const CATEGORY_DOT: Record<string, string> = {
-  ai: 'bg-purple-400',
-  quantum: 'bg-blue-400',
-  robotics: 'bg-orange-400',
-  fusion: 'bg-yellow-400',
-  compute: 'bg-green-400',
-  cybersecurity: 'bg-red-400',
+  ai: "bg-purple-400",
+  quantum: "bg-blue-400",
+  robotics: "bg-orange-400",
+  fusion: "bg-yellow-400",
+  compute: "bg-green-400",
+  cybersecurity: "bg-red-400",
 };
 
 // Duration in ms for the "new" highlight animation
 const NEW_ARTICLE_HIGHLIGHT_MS = 4000;
 
 export function NewsFeed() {
-  const [activeFilter, setActiveFilter] = useState<FilterType>('all');
-  const [timeRange, setTimeRange] = useState<TimeRange>('7d');
-  const [sortBy, setSortBy] = useState<'date' | 'relevance'>('date');
+  const [activeFilter, setActiveFilter] = useState<FilterType>("all");
+  const [timeRange, setTimeRange] = useState<TimeRange>("7d");
+  const [sortBy, setSortBy] = useState<"date" | "relevance">("date");
   const [minRelevance, setMinRelevance] = useState<number>(0);
   const [showFilters, setShowFilters] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -108,14 +190,27 @@ export function NewsFeed() {
   // listKey increments on every filter/sort change to force remount + stagger animation
   const [listKey, setListKey] = useState(0);
   // listPhase: 'entering' = fade-in after data arrives, 'exiting' = fade-out before change
-  const [listPhase, setListPhase] = useState<'entering' | 'exiting' | 'idle'>('idle');
+  const [listPhase, setListPhase] = useState<"entering" | "exiting" | "idle">(
+    "idle"
+  );
   const prevArticleIdsRef = useRef<Set<number>>(new Set());
   const isFirstLoadRef = useRef(true);
   const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { playClickSound, playHoverSound } = useAudioEngine();
 
-  const { data: articles, isLoading, error, refetch } = trpc.news.list.useQuery(
-    { category: activeFilter, limit: 20, hoursAgo: TIME_RANGE_HOURS[timeRange], sortBy, minRelevance },
+  const {
+    data: articles,
+    isLoading,
+    error,
+    refetch,
+  } = trpc.news.list.useQuery(
+    {
+      category: activeFilter,
+      limit: 20,
+      hoursAgo: TIME_RANGE_HOURS[timeRange],
+      sortBy,
+      minRelevance,
+    },
     { refetchInterval: 3 * 60 * 1000, staleTime: 60 * 1000 }
   );
 
@@ -124,8 +219,13 @@ export function NewsFeed() {
   });
 
   const refreshMutation = trpc.news.refresh.useMutation({
-    onSuccess: () => { refetch(); setIsRefreshing(false); },
-    onError: () => { setIsRefreshing(false); },
+    onSuccess: () => {
+      refetch();
+      setIsRefreshing(false);
+    },
+    onError: () => {
+      setIsRefreshing(false);
+    },
   });
 
   // Detect new articles on data change
@@ -174,12 +274,12 @@ export function NewsFeed() {
     if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
 
     // Start exit phase
-    setListPhase('exiting');
+    setListPhase("exiting");
     exitTimerRef.current = setTimeout(() => {
       setListKey(k => k + 1);
-      setListPhase('entering');
+      setListPhase("entering");
       // After enter animation completes, go idle
-      exitTimerRef.current = setTimeout(() => setListPhase('idle'), 400);
+      exitTimerRef.current = setTimeout(() => setListPhase("idle"), 400);
     }, 180); // matches news-list-fade-out duration
 
     return () => {
@@ -205,7 +305,7 @@ export function NewsFeed() {
     setActiveFilter(filter);
   };
 
-  const handleSortChange = (sort: 'date' | 'relevance') => {
+  const handleSortChange = (sort: "date" | "relevance") => {
     if (sort === sortBy) return;
     playClickSound();
     setSortBy(sort);
@@ -215,7 +315,8 @@ export function NewsFeed() {
     setMinRelevance(value);
   };
 
-  const displayArticles = articles && articles.length > 0 ? articles : (error ? FALLBACK_DATA : []);
+  const displayArticles =
+    articles && articles.length > 0 ? articles : error ? FALLBACK_DATA : [];
   const isOnline = !error && articles !== undefined;
 
   const formatTimeAgo = (date: Date | string | null) => {
@@ -232,14 +333,20 @@ export function NewsFeed() {
   };
 
   const formatSource = (source: string) => {
-    return SOURCE_NAMES[source] || source.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+    return (
+      SOURCE_NAMES[source] ||
+      source.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase())
+    );
   };
 
   return (
     <div className="p-3 sm:p-4 h-full flex flex-col relative overflow-hidden">
       {/* Header: status + refresh */}
       <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center gap-1.5 text-[8px] sm:text-[9px] text-cyan-500/50" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+        <div
+          className="flex items-center gap-1.5 text-[8px] sm:text-[9px] text-cyan-500/50"
+          style={{ fontFamily: "Share Tech Mono, monospace" }}
+        >
           {isOnline ? (
             <div className="relative">
               <Wifi size={9} className="text-green-400" />
@@ -257,33 +364,44 @@ export function NewsFeed() {
           {/* Sort toggle: DATE / RELEVANCE */}
           <div className="flex items-center gap-0.5">
             <ArrowUpDown size={7} className="text-cyan-500/25 mr-0.5" />
-            {(['date', 'relevance'] as const).map((s) => (
+            {(["date", "relevance"] as const).map(s => (
               <button
                 key={s}
                 onClick={() => handleSortChange(s)}
                 onMouseEnter={playHoverSound}
                 className={`px-1.5 py-px text-[6px] sm:text-[7px] border transition-all uppercase tracking-wider ${
                   sortBy === s
-                    ? 'border-cyan-400/40 bg-cyan-500/15 text-cyan-300'
-                    : 'border-cyan-500/8 text-cyan-500/25 hover:border-cyan-400/20 hover:text-cyan-400/50'
+                    ? "border-cyan-400/40 bg-cyan-500/15 text-cyan-300"
+                    : "border-cyan-500/8 text-cyan-500/25 hover:border-cyan-400/20 hover:text-cyan-400/50"
                 }`}
-                style={{ fontFamily: 'Share Tech Mono, monospace' }}
-                title={s === 'date' ? 'Sort by publish date' : 'Sort by AI relevance score'}
+                style={{ fontFamily: "Share Tech Mono, monospace" }}
+                title={
+                  s === "date"
+                    ? "Sort by publish date"
+                    : "Sort by AI relevance score"
+                }
               >
-                {s === 'date' ? <Calendar size={7} className="inline" /> : <TrendingUp size={7} className="inline" />}
-                <span className="ml-0.5">{s === 'date' ? 'DATE' : 'REL'}</span>
+                {s === "date" ? (
+                  <Calendar size={7} className="inline" />
+                ) : (
+                  <TrendingUp size={7} className="inline" />
+                )}
+                <span className="ml-0.5">{s === "date" ? "DATE" : "REL"}</span>
               </button>
             ))}
           </div>
 
           {/* Relevance filter toggle */}
           <button
-            onClick={() => { playClickSound(); setShowFilters(f => !f); }}
+            onClick={() => {
+              playClickSound();
+              setShowFilters(f => !f);
+            }}
             onMouseEnter={playHoverSound}
             className={`p-1 rounded transition-colors ${
               showFilters || minRelevance > 0
-                ? 'text-cyan-300 bg-cyan-500/15'
-                : 'text-cyan-500/40 hover:bg-cyan-500/10'
+                ? "text-cyan-300 bg-cyan-500/15"
+                : "text-cyan-500/40 hover:bg-cyan-500/10"
             }`}
             title="Relevance filter"
           >
@@ -293,17 +411,17 @@ export function NewsFeed() {
           {/* Time range selector */}
           <div className="flex items-center gap-0.5">
             <Clock size={8} className="text-cyan-500/30 mr-0.5" />
-            {(['1h', '24h', '7d'] as TimeRange[]).map((range) => (
+            {(["1h", "24h", "7d"] as TimeRange[]).map(range => (
               <button
                 key={range}
                 onClick={() => handleTimeRangeChange(range)}
                 onMouseEnter={playHoverSound}
                 className={`px-1.5 py-px text-[6px] sm:text-[7px] border transition-all uppercase tracking-wider ${
                   timeRange === range
-                    ? 'border-cyan-400/40 bg-cyan-500/15 text-cyan-300'
-                    : 'border-cyan-500/8 text-cyan-500/25 hover:border-cyan-400/20 hover:text-cyan-400/50'
+                    ? "border-cyan-400/40 bg-cyan-500/15 text-cyan-300"
+                    : "border-cyan-500/8 text-cyan-500/25 hover:border-cyan-400/20 hover:text-cyan-400/50"
                 }`}
-                style={{ fontFamily: 'Share Tech Mono, monospace' }}
+                style={{ fontFamily: "Share Tech Mono, monospace" }}
               >
                 {range}
               </button>
@@ -316,32 +434,51 @@ export function NewsFeed() {
             className="p-1 hover:bg-cyan-500/10 rounded transition-colors disabled:opacity-50 text-cyan-500/40"
             title="Refresh"
           >
-            <RefreshCw size={10} className={isRefreshing || refreshMutation.isPending ? "animate-spin" : ""} />
+            <RefreshCw
+              size={10}
+              className={
+                isRefreshing || refreshMutation.isPending ? "animate-spin" : ""
+              }
+            />
           </button>
         </div>
       </div>
 
       {/* Relevance filter panel — collapsible */}
       {showFilters && (
-        <div className="mb-2 px-1 py-2 border border-cyan-500/15 rounded news-filter-panel" style={{ background: 'rgba(0,20,40,0.6)' }}>
+        <div
+          className="mb-2 px-1 py-2 border border-cyan-500/15 rounded news-filter-panel"
+          style={{ background: "rgba(0,20,40,0.6)" }}
+        >
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[7px] text-cyan-400/60 tracking-[0.15em] uppercase" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+            <span
+              className="text-[7px] text-cyan-400/60 tracking-[0.15em] uppercase"
+              style={{ fontFamily: "Share Tech Mono, monospace" }}
+            >
               Min Relevance Score
             </span>
             <div className="flex items-center gap-1.5">
-              <span className={`text-[8px] font-bold font-mono ${
-                minRelevance >= 80 ? 'text-emerald-400' :
-                minRelevance >= 60 ? 'text-cyan-300' :
-                minRelevance >= 40 ? 'text-amber-400/80' :
-                'text-cyan-500/50'
-              }`}>
-                {minRelevance > 0 ? `≥${minRelevance}` : 'ALL'}
+              <span
+                className={`text-[8px] font-bold font-mono ${
+                  minRelevance >= 80
+                    ? "text-emerald-400"
+                    : minRelevance >= 60
+                      ? "text-cyan-300"
+                      : minRelevance >= 40
+                        ? "text-amber-400/80"
+                        : "text-cyan-500/50"
+                }`}
+              >
+                {minRelevance > 0 ? `≥${minRelevance}` : "ALL"}
               </span>
               {minRelevance > 0 && (
                 <button
-                  onClick={() => { playClickSound(); setMinRelevance(0); }}
+                  onClick={() => {
+                    playClickSound();
+                    setMinRelevance(0);
+                  }}
                   className="text-[6px] text-cyan-500/40 hover:text-cyan-300 border border-cyan-500/20 px-1 py-px"
-                  style={{ fontFamily: 'Share Tech Mono, monospace' }}
+                  style={{ fontFamily: "Share Tech Mono, monospace" }}
                 >
                   RESET
                 </button>
@@ -350,20 +487,41 @@ export function NewsFeed() {
           </div>
           {/* Preset threshold buttons */}
           <div className="flex gap-1 mb-2">
-            {[0, 40, 60, 75, 90].map((val) => (
+            {[0, 40, 60, 75, 90].map(val => (
               <button
                 key={val}
-                onClick={() => { playClickSound(); handleMinRelevanceChange(val); }}
+                onClick={() => {
+                  playClickSound();
+                  handleMinRelevanceChange(val);
+                }}
                 onMouseEnter={playHoverSound}
                 className={`flex-1 py-0.5 text-[6px] border transition-all uppercase tracking-wider ${
                   minRelevance === val
-                    ? 'border-cyan-400/50 bg-cyan-500/20 text-cyan-300'
-                    : 'border-cyan-500/10 text-cyan-500/30 hover:border-cyan-400/25 hover:text-cyan-400/60'
+                    ? "border-cyan-400/50 bg-cyan-500/20 text-cyan-300"
+                    : "border-cyan-500/10 text-cyan-500/30 hover:border-cyan-400/25 hover:text-cyan-400/60"
                 }`}
-                style={{ fontFamily: 'Share Tech Mono, monospace' }}
-                title={val === 0 ? 'All articles' : val === 40 ? 'Somewhat relevant' : val === 60 ? 'Relevant' : val === 75 ? 'High relevance' : 'Breakthroughs only'}
+                style={{ fontFamily: "Share Tech Mono, monospace" }}
+                title={
+                  val === 0
+                    ? "All articles"
+                    : val === 40
+                      ? "Somewhat relevant"
+                      : val === 60
+                        ? "Relevant"
+                        : val === 75
+                          ? "High relevance"
+                          : "Breakthroughs only"
+                }
               >
-                {val === 0 ? 'ALL' : val === 40 ? '40+' : val === 60 ? '60+' : val === 75 ? '75+' : '90+'}
+                {val === 0
+                  ? "ALL"
+                  : val === 40
+                    ? "40+"
+                    : val === 60
+                      ? "60+"
+                      : val === 75
+                        ? "75+"
+                        : "90+"}
               </button>
             ))}
           </div>
@@ -374,31 +532,56 @@ export function NewsFeed() {
             max={100}
             step={5}
             value={minRelevance}
-            onChange={(e) => handleMinRelevanceChange(Number(e.target.value))}
+            onChange={e => handleMinRelevanceChange(Number(e.target.value))}
             className="w-full h-1 appearance-none cursor-pointer volume-slider"
-            style={{ accentColor: 'rgba(0,240,255,0.7)' }}
+            style={{ accentColor: "rgba(0,240,255,0.7)" }}
           />
           <div className="flex justify-between mt-0.5">
-            <span className="text-[5px] text-cyan-500/20" style={{ fontFamily: 'Share Tech Mono, monospace' }}>0 — all</span>
-            <span className="text-[5px] text-cyan-500/20" style={{ fontFamily: 'Share Tech Mono, monospace' }}>50 — relevant</span>
-            <span className="text-[5px] text-cyan-500/20" style={{ fontFamily: 'Share Tech Mono, monospace' }}>90+ — breakthroughs</span>
+            <span
+              className="text-[5px] text-cyan-500/20"
+              style={{ fontFamily: "Share Tech Mono, monospace" }}
+            >
+              0 — all
+            </span>
+            <span
+              className="text-[5px] text-cyan-500/20"
+              style={{ fontFamily: "Share Tech Mono, monospace" }}
+            >
+              50 — relevant
+            </span>
+            <span
+              className="text-[5px] text-cyan-500/20"
+              style={{ fontFamily: "Share Tech Mono, monospace" }}
+            >
+              90+ — breakthroughs
+            </span>
           </div>
         </div>
       )}
 
       {/* Filter tabs */}
       <div className="flex gap-1 mb-2.5 overflow-x-auto no-scrollbar border-b border-cyan-500/10 pb-2">
-        {(['all', 'ai', 'quantum', 'robotics', 'fusion', 'compute', 'cybersecurity'] as FilterType[]).map((filter) => (
+        {(
+          [
+            "all",
+            "ai",
+            "quantum",
+            "robotics",
+            "fusion",
+            "compute",
+            "cybersecurity",
+          ] as FilterType[]
+        ).map(filter => (
           <button
             key={filter}
             onClick={() => handleFilterChange(filter)}
             onMouseEnter={playHoverSound}
             className={`px-2 py-0.5 text-[7px] sm:text-[8px] border transition-all whitespace-nowrap uppercase tracking-wider ${
               activeFilter === filter
-                ? 'border-cyan-400/40 bg-cyan-500/10 text-cyan-300'
-                : 'border-cyan-500/8 text-cyan-500/25 hover:border-cyan-400/20 hover:text-cyan-400/50'
+                ? "border-cyan-400/40 bg-cyan-500/10 text-cyan-300"
+                : "border-cyan-500/8 text-cyan-500/25 hover:border-cyan-400/20 hover:text-cyan-400/50"
             }`}
-            style={{ fontFamily: 'Space Grotesk, sans-serif' }}
+            style={{ fontFamily: "Space Grotesk, sans-serif" }}
           >
             {filter}
           </button>
@@ -407,39 +590,76 @@ export function NewsFeed() {
 
       {/* Breaking news ticker */}
       {!isLoading && displayArticles.length > 0 && (
-        <div className="mb-2 overflow-hidden relative" style={{ height: '18px' }}>
-          <div className="absolute inset-y-0 left-0 w-4 z-10" style={{ background: 'linear-gradient(90deg, rgba(5,10,20,1) 0%, transparent 100%)' }} />
-          <div className="absolute inset-y-0 right-0 w-4 z-10" style={{ background: 'linear-gradient(270deg, rgba(5,10,20,1) 0%, transparent 100%)' }} />
-          <div className="flex items-center gap-2 news-ticker-track" style={{ whiteSpace: 'nowrap' }}>
-            <span className="flex items-center gap-1 text-[7px] text-red-400/70 flex-shrink-0" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+        <div
+          className="mb-2 overflow-hidden relative"
+          style={{ height: "18px" }}
+        >
+          <div
+            className="absolute inset-y-0 left-0 w-4 z-10"
+            style={{
+              background:
+                "linear-gradient(90deg, rgba(5,10,20,1) 0%, transparent 100%)",
+            }}
+          />
+          <div
+            className="absolute inset-y-0 right-0 w-4 z-10"
+            style={{
+              background:
+                "linear-gradient(270deg, rgba(5,10,20,1) 0%, transparent 100%)",
+            }}
+          />
+          <div
+            className="flex items-center gap-2 news-ticker-track"
+            style={{ whiteSpace: "nowrap" }}
+          >
+            <span
+              className="flex items-center gap-1 text-[7px] text-red-400/70 flex-shrink-0"
+              style={{ fontFamily: "Share Tech Mono, monospace" }}
+            >
               <Zap size={7} className="text-red-400/70" />
               BREAKING
             </span>
             <span className="text-cyan-500/15 flex-shrink-0">|</span>
             {displayArticles.slice(0, 5).map((article, i) => (
-              <span key={article.id} className="flex items-center gap-2 flex-shrink-0">
+              <span
+                key={article.id}
+                className="flex items-center gap-2 flex-shrink-0"
+              >
                 <span
                   className="text-[7px] sm:text-[8px] text-cyan-400/50 cursor-pointer hover:text-cyan-300/80 transition-colors"
-                  style={{ fontFamily: 'Share Tech Mono, monospace' }}
-                  onClick={() => { playClickSound(); window.open(article.url, '_blank'); }}
+                  style={{ fontFamily: "Share Tech Mono, monospace" }}
+                  onClick={() => {
+                    playClickSound();
+                    window.open(article.url, "_blank");
+                  }}
                 >
                   {article.title}
                 </span>
-                {i < 4 && <span className="text-cyan-500/15 flex-shrink-0">///</span>}
+                {i < 4 && (
+                  <span className="text-cyan-500/15 flex-shrink-0">///</span>
+                )}
               </span>
             ))}
             {/* Duplicate for seamless loop */}
             <span className="text-cyan-500/15 flex-shrink-0">///</span>
             {displayArticles.slice(0, 5).map((article, i) => (
-              <span key={`dup-${article.id}`} className="flex items-center gap-2 flex-shrink-0">
+              <span
+                key={`dup-${article.id}`}
+                className="flex items-center gap-2 flex-shrink-0"
+              >
                 <span
                   className="text-[7px] sm:text-[8px] text-cyan-400/50 cursor-pointer hover:text-cyan-300/80 transition-colors"
-                  style={{ fontFamily: 'Share Tech Mono, monospace' }}
-                  onClick={() => { playClickSound(); window.open(article.url, '_blank'); }}
+                  style={{ fontFamily: "Share Tech Mono, monospace" }}
+                  onClick={() => {
+                    playClickSound();
+                    window.open(article.url, "_blank");
+                  }}
                 >
                   {article.title}
                 </span>
-                {i < 4 && <span className="text-cyan-500/15 flex-shrink-0">///</span>}
+                {i < 4 && (
+                  <span className="text-cyan-500/15 flex-shrink-0">///</span>
+                )}
               </span>
             ))}
           </div>
@@ -452,12 +672,21 @@ export function NewsFeed() {
           /* Skeleton placeholders while loading */
           <div className="space-y-0 pt-1">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="flex items-start gap-2.5 py-2 px-1.5 border-b border-cyan-500/6"
-                style={{ animationDelay: `${i * 80}ms` }}>
+              <div
+                key={i}
+                className="flex items-start gap-2.5 py-2 px-1.5 border-b border-cyan-500/6"
+                style={{ animationDelay: `${i * 80}ms` }}
+              >
                 <div className="news-skeleton w-1.5 h-1.5 rounded-full mt-[5px] flex-shrink-0" />
                 <div className="flex-1 min-w-0 space-y-1">
-                  <div className="news-skeleton h-2 w-full rounded" style={{ animationDelay: `${i * 80 + 40}ms` }} />
-                  <div className="news-skeleton h-2 w-3/4 rounded" style={{ animationDelay: `${i * 80 + 80}ms` }} />
+                  <div
+                    className="news-skeleton h-2 w-full rounded"
+                    style={{ animationDelay: `${i * 80 + 40}ms` }}
+                  />
+                  <div
+                    className="news-skeleton h-2 w-3/4 rounded"
+                    style={{ animationDelay: `${i * 80 + 80}ms` }}
+                  />
                   <div className="flex gap-2 mt-0.5">
                     <div className="news-skeleton h-1.5 w-10 rounded" />
                     <div className="news-skeleton h-1.5 w-6 rounded" />
@@ -470,8 +699,16 @@ export function NewsFeed() {
           <div className="flex items-center justify-center h-full">
             <div className="text-center">
               <Database size={14} className="mx-auto mb-1.5 text-cyan-500/25" />
-              <p className="text-[8px] text-cyan-500/35" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>No articles found</p>
-              <button onClick={handleRefresh} className="mt-1 text-cyan-400/50 hover:text-cyan-300 text-[7px] underline">
+              <p
+                className="text-[8px] text-cyan-500/35"
+                style={{ fontFamily: "Space Grotesk, sans-serif" }}
+              >
+                No articles found
+              </p>
+              <button
+                onClick={handleRefresh}
+                className="mt-1 text-cyan-400/50 hover:text-cyan-300 text-[7px] underline"
+              >
                 Refresh
               </button>
             </div>
@@ -480,8 +717,11 @@ export function NewsFeed() {
           <div
             key={listKey}
             className={`space-y-0 ${
-              listPhase === 'exiting' ? 'news-list-exiting' :
-              listPhase === 'entering' ? 'news-list-entering' : ''
+              listPhase === "exiting"
+                ? "news-list-exiting"
+                : listPhase === "entering"
+                  ? "news-list-entering"
+                  : ""
             }`}
           >
             {displayArticles.slice(0, 10).map((article, idx) => {
@@ -490,81 +730,129 @@ export function NewsFeed() {
                 <div
                   key={article.id}
                   className={`flex items-start gap-2.5 py-2 px-1.5 cursor-pointer group hover:bg-cyan-500/5 transition-colors ${
-                    idx < Math.min(displayArticles.length, 10) - 1 ? 'border-b border-cyan-500/6' : ''
-                  } ${isNew ? 'news-item-new' : 'news-card-enter'}`}
-                  style={!isNew ? { animationDelay: `${idx * 40}ms` } : undefined}
-                  onClick={() => { playClickSound(); window.open(article.url, '_blank'); }}
+                    idx < Math.min(displayArticles.length, 10) - 1
+                      ? "border-b border-cyan-500/6"
+                      : ""
+                  } ${isNew ? "news-item-new" : "news-card-enter"}`}
+                  style={
+                    !isNew ? { animationDelay: `${idx * 40}ms` } : undefined
+                  }
+                  onClick={() => {
+                    playClickSound();
+                    window.open(article.url, "_blank");
+                  }}
                   onMouseEnter={playHoverSound}
                 >
                   {/* Category dot */}
                   <div className="relative flex-shrink-0 mt-[5px]">
-                    <div className={`w-1.5 h-1.5 rounded-full ${CATEGORY_DOT[article.category] || 'bg-cyan-400'}`} style={{ opacity: isNew ? 1 : 0.6 }} />
+                    <div
+                      className={`w-1.5 h-1.5 rounded-full ${CATEGORY_DOT[article.category] || "bg-cyan-400"}`}
+                      style={{ opacity: isNew ? 1 : 0.6 }}
+                    />
                     {isNew && (
-                      <div className={`absolute inset-0 w-1.5 h-1.5 rounded-full ${CATEGORY_DOT[article.category] || 'bg-cyan-400'} animate-ping`} style={{ opacity: 0.4 }} />
+                      <div
+                        className={`absolute inset-0 w-1.5 h-1.5 rounded-full ${CATEGORY_DOT[article.category] || "bg-cyan-400"} animate-ping`}
+                        style={{ opacity: 0.4 }}
+                      />
                     )}
                   </div>
 
                   {/* Content */}
                   <div className="flex-1 min-w-0">
-                    <h4 className={`text-[9px] sm:text-[10px] leading-snug group-hover:text-cyan-100 transition-colors line-clamp-2 ${
-                      isNew ? 'text-cyan-200' : 'text-cyan-300/80'
-                    }`} style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+                    <h4
+                      className={`text-[9px] sm:text-[10px] leading-snug group-hover:text-cyan-100 transition-colors line-clamp-2 ${
+                        isNew ? "text-cyan-200" : "text-cyan-300/80"
+                      }`}
+                      style={{ fontFamily: "Space Grotesk, sans-serif" }}
+                    >
                       {isNew && (
-                        <span className="text-[6px] sm:text-[7px] text-cyan-400 border border-cyan-400/30 px-1 py-px mr-1.5 uppercase tracking-wider inline-block align-middle" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+                        <span
+                          className="text-[6px] sm:text-[7px] text-cyan-400 border border-cyan-400/30 px-1 py-px mr-1.5 uppercase tracking-wider inline-block align-middle"
+                          style={{ fontFamily: "Share Tech Mono, monospace" }}
+                        >
                           new
                         </span>
                       )}
                       {article.title}
-                      <ExternalLink size={7} className="inline-block ml-1 opacity-0 group-hover:opacity-50 transition-opacity align-middle" />
+                      <ExternalLink
+                        size={7}
+                        className="inline-block ml-1 opacity-0 group-hover:opacity-50 transition-opacity align-middle"
+                      />
                     </h4>
                     {/* LLM summary if available */}
                     {article.llmEnriched && article.aiSummary && (
-                      <p className="text-[7px] text-cyan-500/40 mt-0.5 line-clamp-1 italic" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+                      <p
+                        className="text-[7px] text-cyan-500/40 mt-0.5 line-clamp-1 italic"
+                        style={{ fontFamily: "Space Grotesk, sans-serif" }}
+                      >
                         {article.aiSummary}
                       </p>
                     )}
                     <div className="flex items-center gap-1.5 mt-0.5">
-                      <span className="text-[6px] sm:text-[7px] text-cyan-500/30 truncate" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+                      <span
+                        className="text-[6px] sm:text-[7px] text-cyan-500/30 truncate"
+                        style={{ fontFamily: "Share Tech Mono, monospace" }}
+                      >
                         {formatSource(article.source)}
                       </span>
                       <span className="text-[5px] text-cyan-500/15">•</span>
-                      <span className="text-[6px] sm:text-[7px] text-cyan-500/20 flex-shrink-0" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+                      <span
+                        className="text-[6px] sm:text-[7px] text-cyan-500/20 flex-shrink-0"
+                        style={{ fontFamily: "Share Tech Mono, monospace" }}
+                      >
                         {formatTimeAgo(article.publishedAt)}
                       </span>
                       {/* Tier badge */}
-                      {article.sourceTier && article.sourceTier <= 2 && (() => {
-                        const tier = TIER_CONFIG[article.sourceTier];
-                        return tier ? (
-                          <span
-                            className={`text-[5px] sm:text-[6px] border px-1 py-px flex-shrink-0 ${tier.color}`}
-                            style={{ fontFamily: 'Share Tech Mono, monospace' }}
-                            title={tier.title}
-                          >
-                            {tier.label}
-                          </span>
-                        ) : null;
-                      })()}
+                      {article.sourceTier &&
+                        article.sourceTier <= 2 &&
+                        (() => {
+                          const tier = TIER_CONFIG[article.sourceTier];
+                          return tier ? (
+                            <span
+                              className={`text-[5px] sm:text-[6px] border px-1 py-px flex-shrink-0 ${tier.color}`}
+                              style={{
+                                fontFamily: "Share Tech Mono, monospace",
+                              }}
+                              title={tier.title}
+                            >
+                              {tier.label}
+                            </span>
+                          ) : null;
+                        })()}
                       {/* Relevance score badge — color-coded by level */}
-                      {article.llmEnriched && article.relevanceScore !== undefined && article.relevanceScore > 0 && (() => {
-                        const score = article.relevanceScore;
-                        const colorClass = score >= 90 ? 'text-emerald-400/90 border-emerald-400/35' :
-                          score >= 75 ? 'text-amber-400/80 border-amber-400/30' :
-                          score >= 60 ? 'text-cyan-300/70 border-cyan-400/25' :
-                          'text-cyan-500/30 border-cyan-500/15';
-                        return (
-                          <span
-                            className={`text-[5px] sm:text-[6px] border px-1 py-px flex-shrink-0 ${colorClass}`}
-                            style={{ fontFamily: 'Share Tech Mono, monospace' }}
-                            title={`AI Relevance Score: ${score}/100${
-                              score >= 90 ? ' — Breakthrough!' :
-                              score >= 75 ? ' — High relevance' :
-                              score >= 60 ? ' — Relevant' : ' — Low relevance'
-                            }`}
-                          >
-                            {score}
-                          </span>
-                        );
-                      })()}
+                      {article.llmEnriched &&
+                        article.relevanceScore !== undefined &&
+                        article.relevanceScore > 0 &&
+                        (() => {
+                          const score = article.relevanceScore;
+                          const colorClass =
+                            score >= 90
+                              ? "text-emerald-400/90 border-emerald-400/35"
+                              : score >= 75
+                                ? "text-amber-400/80 border-amber-400/30"
+                                : score >= 60
+                                  ? "text-cyan-300/70 border-cyan-400/25"
+                                  : "text-cyan-500/30 border-cyan-500/15";
+                          return (
+                            <span
+                              className={`text-[5px] sm:text-[6px] border px-1 py-px flex-shrink-0 ${colorClass}`}
+                              style={{
+                                fontFamily: "Share Tech Mono, monospace",
+                              }}
+                              title={`AI Relevance Score: ${score}/100${
+                                score >= 90
+                                  ? " — Breakthrough!"
+                                  : score >= 75
+                                    ? " — High relevance"
+                                    : score >= 60
+                                      ? " — Relevant"
+                                      : " — Low relevance"
+                              }`}
+                            >
+                              {score}
+                            </span>
+                          );
+                        })()}
                     </div>
                   </div>
                 </div>
@@ -575,10 +863,13 @@ export function NewsFeed() {
       </div>
 
       {/* Bottom status */}
-      <div className="mt-1.5 pt-1.5 border-t border-cyan-500/8 text-[6px] sm:text-[7px] text-cyan-500/20 flex justify-between items-center" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
+      <div
+        className="mt-1.5 pt-1.5 border-t border-cyan-500/8 text-[6px] sm:text-[7px] text-cyan-500/20 flex justify-between items-center"
+        style={{ fontFamily: "Share Tech Mono, monospace" }}
+      >
         <span>{displayArticles.length} articles</span>
         <div className="flex items-center gap-1.5">
-          {sortBy === 'relevance' && (
+          {sortBy === "relevance" && (
             <span className="text-cyan-400/40 flex items-center gap-0.5">
               <TrendingUp size={6} />
               <span>BY RELEVANCE</span>

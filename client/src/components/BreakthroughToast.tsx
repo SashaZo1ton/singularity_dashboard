@@ -1,7 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
-import { AlertTriangle, X, ExternalLink, Zap, AlertCircle, Info } from "lucide-react";
+import {
+  AlertTriangle,
+  X,
+  ExternalLink,
+  Zap,
+  AlertCircle,
+  Info,
+} from "lucide-react";
 
 interface Alert {
   id: number;
@@ -61,7 +68,9 @@ export function BreakthroughToast() {
   useEffect(() => {
     if (alerts) {
       const newAlerts = alerts.filter(
-        (a) => !dismissedIds.has(a.id) && (a.severity === 'critical' || a.severity === 'high')
+        a =>
+          !dismissedIds.has(a.id) &&
+          (a.severity === "critical" || a.severity === "high")
       );
       setVisibleAlerts(newAlerts.slice(0, 3)); // Show max 3 toasts
     }
@@ -69,13 +78,13 @@ export function BreakthroughToast() {
 
   const handleDismiss = (alertId: number) => {
     playClickSound();
-    setDismissedIds((prev) => new Set(Array.from(prev).concat(alertId)));
+    setDismissedIds(prev => new Set(Array.from(prev).concat(alertId)));
     acknowledgeMutation.mutate({ alertId });
   };
 
   const handleOpenArticle = (url: string, alertId: number) => {
     playClickSound();
-    window.open(url, '_blank');
+    window.open(url, "_blank");
     handleDismiss(alertId);
   };
 
@@ -101,8 +110,13 @@ export function BreakthroughToast() {
             {/* Header */}
             <div className="flex items-start justify-between gap-2 mb-2">
               <div className="flex items-center gap-2">
-                <Icon size={16} className={`sm:w-[18px] sm:h-[18px] ${config.color} animate-pulse`} />
-                <span className={`text-xs font-bold ${config.color} uppercase tracking-wider`}>
+                <Icon
+                  size={16}
+                  className={`sm:w-[18px] sm:h-[18px] ${config.color} animate-pulse`}
+                />
+                <span
+                  className={`text-xs font-bold ${config.color} uppercase tracking-wider`}
+                >
                   {alert.severity} ALERT
                 </span>
                 <span className="text-[10px] text-cyan-500/50 uppercase">
@@ -137,8 +151,8 @@ export function BreakthroughToast() {
 
             {/* Progress bar for auto-dismiss */}
             <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-cyan-900/50 overflow-hidden rounded-b-lg">
-              <div 
-                className={`h-full ${config.borderColor.replace('border', 'bg')} animate-[shrink_10s_linear_forwards]`}
+              <div
+                className={`h-full ${config.borderColor.replace("border", "bg")} animate-[shrink_10s_linear_forwards]`}
                 onAnimationEnd={() => handleDismiss(alert.id)}
               />
             </div>

@@ -41,9 +41,17 @@ vi.mock("./db", () => ({
 }));
 
 // Import after mocks
-import { runDailyUpdate, startAutoRefresh, stopAutoRefresh, getAutoRefreshStatus } from "./dailyUpdate";
+import {
+  runDailyUpdate,
+  startAutoRefresh,
+  stopAutoRefresh,
+  getAutoRefreshStatus,
+} from "./dailyUpdate";
 import { fetchAllNews, getNewsStats } from "./newsParser";
-import { scanForBreakthroughs, sendBreakthroughNotifications } from "./breakthroughDetector";
+import {
+  scanForBreakthroughs,
+  sendBreakthroughNotifications,
+} from "./breakthroughDetector";
 import { notifyOwner } from "./_core/notification";
 
 describe("dailyUpdate", () => {
@@ -107,7 +115,7 @@ describe("dailyUpdate", () => {
 
     it("should generate report with correct title format", async () => {
       await runDailyUpdate(true);
-      
+
       const call = (notifyOwner as any).mock.calls[0][0];
       expect(call.title).toContain("SINGULARITY INDEX");
       expect(call.title).toContain("Ежедневный отчёт");
@@ -115,7 +123,7 @@ describe("dailyUpdate", () => {
 
     it("should include news stats in report content", async () => {
       await runDailyUpdate(true);
-      
+
       const call = (notifyOwner as any).mock.calls[0][0];
       expect(call.content).toContain("Новых статей: 5");
       expect(call.content).toContain("Обновлено: 3");
@@ -124,7 +132,7 @@ describe("dailyUpdate", () => {
 
     it("should include breakthrough stats in report content", async () => {
       await runDailyUpdate(true);
-      
+
       const call = (notifyOwner as any).mock.calls[0][0];
       expect(call.content).toContain("Просканировано: 10");
       expect(call.content).toContain("Обнаружено: 2");
@@ -132,15 +140,17 @@ describe("dailyUpdate", () => {
 
     it("should handle fetchAllNews error gracefully", async () => {
       (fetchAllNews as any).mockRejectedValueOnce(new Error("Network error"));
-      
+
       const result = await runDailyUpdate(false);
       expect(result.news.errors).toBe(1);
       expect(result.news.added).toBe(0);
     });
 
     it("should handle scanForBreakthroughs error gracefully", async () => {
-      (scanForBreakthroughs as any).mockRejectedValueOnce(new Error("Scan error"));
-      
+      (scanForBreakthroughs as any).mockRejectedValueOnce(
+        new Error("Scan error")
+      );
+
       const result = await runDailyUpdate(false);
       expect(result.breakthroughs.scanned).toBe(0);
       expect(result.breakthroughs.found).toBe(0);
@@ -161,10 +171,10 @@ describe("dailyUpdate", () => {
   describe("autoRefresh", () => {
     it("should start and stop auto-refresh", () => {
       expect(getAutoRefreshStatus().isRunning).toBe(false);
-      
+
       startAutoRefresh(60);
       expect(getAutoRefreshStatus().isRunning).toBe(true);
-      
+
       stopAutoRefresh();
       expect(getAutoRefreshStatus().isRunning).toBe(false);
     });
@@ -172,11 +182,11 @@ describe("dailyUpdate", () => {
     it("should report running status correctly", () => {
       const statusBefore = getAutoRefreshStatus();
       expect(statusBefore.isRunning).toBe(false);
-      
+
       startAutoRefresh(60);
       const statusDuring = getAutoRefreshStatus();
       expect(statusDuring.isRunning).toBe(true);
-      
+
       stopAutoRefresh();
       const statusAfter = getAutoRefreshStatus();
       expect(statusAfter.isRunning).toBe(false);
@@ -185,11 +195,11 @@ describe("dailyUpdate", () => {
     it("should restart if already running", () => {
       startAutoRefresh(60);
       expect(getAutoRefreshStatus().isRunning).toBe(true);
-      
+
       // Start again should not throw
       startAutoRefresh(30);
       expect(getAutoRefreshStatus().isRunning).toBe(true);
-      
+
       stopAutoRefresh();
     });
 

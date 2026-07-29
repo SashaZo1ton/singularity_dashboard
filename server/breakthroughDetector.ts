@@ -1,5 +1,10 @@
 import { getDb } from "./db";
-import { newsArticles, breakthroughAlerts, alertSettings, InsertBreakthroughAlert } from "../drizzle/schema";
+import {
+  newsArticles,
+  breakthroughAlerts,
+  alertSettings,
+  InsertBreakthroughAlert,
+} from "../drizzle/schema";
 import { eq, desc, and, gte, isNull, sql } from "drizzle-orm";
 import { notifyOwner } from "./_core/notification";
 
@@ -7,61 +12,125 @@ import { notifyOwner } from "./_core/notification";
 const BREAKTHROUGH_KEYWORDS = {
   // High impact words (weight: 30)
   high: [
-    "breakthrough", "revolutionary", "groundbreaking", "unprecedented", 
-    "world first", "world's first", "historic", "game-changing",
-    "paradigm shift", "milestone", "landmark", "transformative"
+    "breakthrough",
+    "revolutionary",
+    "groundbreaking",
+    "unprecedented",
+    "world first",
+    "world's first",
+    "historic",
+    "game-changing",
+    "paradigm shift",
+    "milestone",
+    "landmark",
+    "transformative",
   ],
   // Medium impact words (weight: 20)
   medium: [
-    "record", "record-breaking", "new record", "surpasses", "exceeds",
-    "achieves", "demonstrates", "proves", "validates", "confirms",
-    "major advance", "significant progress", "key discovery", "important finding"
+    "record",
+    "record-breaking",
+    "new record",
+    "surpasses",
+    "exceeds",
+    "achieves",
+    "demonstrates",
+    "proves",
+    "validates",
+    "confirms",
+    "major advance",
+    "significant progress",
+    "key discovery",
+    "important finding",
   ],
   // Lower impact words (weight: 10)
   low: [
-    "first", "novel", "new", "improved", "enhanced", "advanced",
-    "successful", "promising", "potential", "possible", "could lead to"
+    "first",
+    "novel",
+    "new",
+    "improved",
+    "enhanced",
+    "advanced",
+    "successful",
+    "promising",
+    "potential",
+    "possible",
+    "could lead to",
   ],
   // Category-specific high-impact terms (weight: 25)
   ai: [
-    "agi", "artificial general intelligence", "superhuman", "human-level",
-    "passes turing", "consciousness", "sentient", "self-improving",
-    "100% accuracy", "surpasses human", "beats human"
+    "agi",
+    "artificial general intelligence",
+    "superhuman",
+    "human-level",
+    "passes turing",
+    "consciousness",
+    "sentient",
+    "self-improving",
+    "100% accuracy",
+    "surpasses human",
+    "beats human",
   ],
   quantum: [
-    "quantum supremacy", "quantum advantage", "error-corrected", 
-    "fault-tolerant", "1000 qubits", "logical qubit", "topological"
+    "quantum supremacy",
+    "quantum advantage",
+    "error-corrected",
+    "fault-tolerant",
+    "1000 qubits",
+    "logical qubit",
+    "topological",
   ],
   robotics: [
-    "humanoid", "autonomous", "self-learning", "general purpose robot",
-    "mass production", "commercial deployment", "human-like"
+    "humanoid",
+    "autonomous",
+    "self-learning",
+    "general purpose robot",
+    "mass production",
+    "commercial deployment",
+    "human-like",
   ],
   fusion: [
-    "ignition", "net energy", "q factor", "q-factor", "q>1", "q > 1",
-    "sustained fusion", "commercial fusion", "fusion power plant"
+    "ignition",
+    "net energy",
+    "q factor",
+    "q-factor",
+    "q>1",
+    "q > 1",
+    "sustained fusion",
+    "commercial fusion",
+    "fusion power plant",
   ],
   compute: [
-    "exascale", "zettascale", "yottascale", "petaflop", "exaflop",
-    "moore's law", "quantum computing", "neuromorphic"
-  ]
+    "exascale",
+    "zettascale",
+    "yottascale",
+    "petaflop",
+    "exaflop",
+    "moore's law",
+    "quantum computing",
+    "neuromorphic",
+  ],
 };
 
 // Severity thresholds
 const SEVERITY_THRESHOLDS = {
-  critical: 80,  // Score >= 80
-  high: 60,      // Score >= 60
-  medium: 40,    // Score >= 40
-  low: 20        // Score >= 20
+  critical: 80, // Score >= 80
+  high: 60, // Score >= 60
+  medium: 40, // Score >= 40
+  low: 20, // Score >= 20
 };
 
 /**
  * Calculate breakthrough score for an article
  */
 export function calculateBreakthroughScore(
-  title: string, 
-  summary: string | null, 
+  title: string,
+  summary: string | null,
   category: string
-): { score: number; matchedKeywords: string[]; severity: "low" | "medium" | "high" | "critical" } {
+): {
+  score: number;
+  matchedKeywords: string[];
+  severity: "low" | "medium" | "high" | "critical";
+} {
   const text = `${title} ${summary || ""}`.toLowerCase();
   let score = 0;
   const matchedKeywords: string[] = [];
@@ -91,7 +160,8 @@ export function calculateBreakthroughScore(
   }
 
   // Check category-specific keywords (25 points each)
-  const categoryKeywords = BREAKTHROUGH_KEYWORDS[category as keyof typeof BREAKTHROUGH_KEYWORDS];
+  const categoryKeywords =
+    BREAKTHROUGH_KEYWORDS[category as keyof typeof BREAKTHROUGH_KEYWORDS];
   if (categoryKeywords && Array.isArray(categoryKeywords)) {
     for (const keyword of categoryKeywords) {
       if (text.includes(keyword.toLowerCase())) {
@@ -138,7 +208,14 @@ export async function analyzeArticle(article: {
     const alert: InsertBreakthroughAlert = {
       articleId: article.id,
       severity,
-      category: article.category as "ai" | "quantum" | "robotics" | "fusion" | "compute" | "cybersecurity" | "general",
+      category: article.category as
+        | "ai"
+        | "quantum"
+        | "robotics"
+        | "fusion"
+        | "compute"
+        | "cybersecurity"
+        | "general",
       matchedKeywords,
       score,
       title: article.title,
@@ -189,7 +266,11 @@ export async function scanForBreakthroughs(): Promise<{
     });
 
     // Update article with breakthrough score
-    const { score } = calculateBreakthroughScore(article.title, article.summary, article.category);
+    const { score } = calculateBreakthroughScore(
+      article.title,
+      article.summary,
+      article.category
+    );
     await db
       .update(newsArticles)
       .set({
@@ -264,7 +345,7 @@ export async function sendBreakthroughNotifications(): Promise<{
         critical: "🚨",
         high: "⚠️",
         medium: "📢",
-        low: "ℹ️"
+        low: "ℹ️",
       };
 
       const title = `${severityEmoji[alert.severity]} SINGULARITY ALERT: ${alert.category.toUpperCase()}`;
@@ -315,7 +396,14 @@ export async function getAlertSettings(): Promise<{
     return {
       notificationsEnabled: true,
       minSeverityForNotification: "high",
-      categories: ["ai", "quantum", "robotics", "fusion", "compute", "cybersecurity"],
+      categories: [
+        "ai",
+        "quantum",
+        "robotics",
+        "fusion",
+        "compute",
+        "cybersecurity",
+      ],
       customKeywords: [],
     };
   }
@@ -328,9 +416,22 @@ export async function getAlertSettings(): Promise<{
     }
 
     return {
-      notificationsEnabled: (settingsMap["notificationsEnabled"] as boolean) ?? true,
-      minSeverityForNotification: (settingsMap["minSeverityForNotification"] as "low" | "medium" | "high" | "critical") ?? "high",
-      categories: (settingsMap["categories"] as string[]) ?? ["ai", "quantum", "robotics", "fusion", "compute", "cybersecurity"],
+      notificationsEnabled:
+        (settingsMap["notificationsEnabled"] as boolean) ?? true,
+      minSeverityForNotification:
+        (settingsMap["minSeverityForNotification"] as
+          | "low"
+          | "medium"
+          | "high"
+          | "critical") ?? "high",
+      categories: (settingsMap["categories"] as string[]) ?? [
+        "ai",
+        "quantum",
+        "robotics",
+        "fusion",
+        "compute",
+        "cybersecurity",
+      ],
       customKeywords: (settingsMap["customKeywords"] as string[]) ?? [],
     };
   } catch (e) {
@@ -338,7 +439,14 @@ export async function getAlertSettings(): Promise<{
     return {
       notificationsEnabled: true,
       minSeverityForNotification: "high",
-      categories: ["ai", "quantum", "robotics", "fusion", "compute", "cybersecurity"],
+      categories: [
+        "ai",
+        "quantum",
+        "robotics",
+        "fusion",
+        "compute",
+        "cybersecurity",
+      ],
       customKeywords: [],
     };
   }
@@ -388,16 +496,38 @@ export async function getRecentAlerts(options: {
     return [];
   }
 
-  const { limit = 20, category, severity, unacknowledgedOnly = false } = options;
+  const {
+    limit = 20,
+    category,
+    severity,
+    unacknowledgedOnly = false,
+  } = options;
 
   const conditions = [];
 
   if (category && category !== "all") {
-    conditions.push(eq(breakthroughAlerts.category, category as "ai" | "quantum" | "robotics" | "fusion" | "compute" | "cybersecurity" | "general"));
+    conditions.push(
+      eq(
+        breakthroughAlerts.category,
+        category as
+          | "ai"
+          | "quantum"
+          | "robotics"
+          | "fusion"
+          | "compute"
+          | "cybersecurity"
+          | "general"
+      )
+    );
   }
 
   if (severity) {
-    conditions.push(eq(breakthroughAlerts.severity, severity as "low" | "medium" | "high" | "critical"));
+    conditions.push(
+      eq(
+        breakthroughAlerts.severity,
+        severity as "low" | "medium" | "high" | "critical"
+      )
+    );
   }
 
   if (unacknowledgedOnly) {

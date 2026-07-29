@@ -49,9 +49,15 @@ const HISTORICAL_POINTS = [
  * Generate forecast points from current date to singularity date for a scenario.
  * Uses logistic growth model.
  */
-function generateForecast(scenario: ScenarioType, currentSRI: number): { date: string; sri: number }[] {
+function generateForecast(
+  scenario: ScenarioType,
+  currentSRI: number
+): { date: string; sri: number }[] {
   const config = SCENARIOS[scenario];
-  const singularityDate = extrapolateSingularityDateForScenario(scenario, currentSRI);
+  const singularityDate = extrapolateSingularityDateForScenario(
+    scenario,
+    currentSRI
+  );
   const now = new Date("2026-03-14");
   const points: { date: string; sri: number }[] = [];
 
@@ -68,9 +74,14 @@ function generateForecast(scenario: ScenarioType, currentSRI: number): { date: s
 
   const firstPt = historicalPoints[0];
   const lastPt = historicalPoints[historicalPoints.length - 1];
-  const logit = (s: number) => Math.log(Math.max(0.001, Math.min(99.999, s)) / (100 - Math.max(0.001, Math.min(99.999, s))));
+  const logit = (s: number) =>
+    Math.log(
+      Math.max(0.001, Math.min(99.999, s)) /
+        (100 - Math.max(0.001, Math.min(99.999, s)))
+    );
 
-  const kBase = (logit(lastPt.sri) - logit(firstPt.sri)) / (lastPt.t - firstPt.t);
+  const kBase =
+    (logit(lastPt.sri) - logit(firstPt.sri)) / (lastPt.t - firstPt.t);
   const k = kBase * config.growthMultiplier;
   const t_mid = lastPt.t - logit(lastPt.sri) / k;
 
@@ -80,7 +91,10 @@ function generateForecast(scenario: ScenarioType, currentSRI: number): { date: s
   while (current <= maxDate) {
     const t = (current.getTime() - t0) / (1000 * 60 * 60 * 24);
     const logisticSRI = 100 / (1 + Math.exp(-k * (t - t_mid)));
-    const clampedSRI = Math.min(config.targetSRI + 2, Math.max(currentSRI, logisticSRI));
+    const clampedSRI = Math.min(
+      config.targetSRI + 2,
+      Math.max(currentSRI, logisticSRI)
+    );
 
     const label = `${current.getFullYear()}-${String(current.getMonth() + 1).padStart(2, "0")}`;
     points.push({ date: label, sri: Math.round(clampedSRI * 10) / 10 });
@@ -95,7 +109,21 @@ function generateForecast(scenario: ScenarioType, currentSRI: number): { date: s
 // Format date label for X axis
 function formatDateLabel(dateStr: string): string {
   const [year, month] = dateStr.split("-");
-  const months = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const months = [
+    "",
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+  ];
   const m = parseInt(month);
   if (m === 1 || m === 6 || m === 12) return `${months[m]}'${year.slice(2)}`;
   return "";
@@ -107,7 +135,11 @@ interface SRIHistoryChartProps {
   currentSRI?: number;
 }
 
-export function SRIHistoryChart({ activeScenario = "base", compact = false, currentSRI: propSRI }: SRIHistoryChartProps) {
+export function SRIHistoryChart({
+  activeScenario = "base",
+  compact = false,
+  currentSRI: propSRI,
+}: SRIHistoryChartProps) {
   const calculatedSRI = useMemo(() => calculateSRI(), []);
   const currentSRI = propSRI ?? calculatedSRI;
 
@@ -134,7 +166,9 @@ export function SRIHistoryChart({ activeScenario = "base", compact = false, curr
 
     // Build map for historical
     const histMap: Record<string, number> = {};
-    historicalWithCurrent.forEach(p => { histMap[p.date] = p.sri; });
+    historicalWithCurrent.forEach(p => {
+      histMap[p.date] = p.sri;
+    });
 
     // Build maps for forecasts
     const forecastMaps: Record<ScenarioType, Record<string, number>> = {
@@ -143,7 +177,9 @@ export function SRIHistoryChart({ activeScenario = "base", compact = false, curr
       conservative: {},
     };
     SCENARIO_LIST.forEach(s => {
-      forecasts[s].forEach(p => { forecastMaps[s][p.date] = p.sri; });
+      forecasts[s].forEach(p => {
+        forecastMaps[s][p.date] = p.sri;
+      });
     });
 
     // Merge into single array
@@ -172,18 +208,39 @@ export function SRIHistoryChart({ activeScenario = "base", compact = false, curr
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (!active || !payload?.length) return null;
     const [year, month] = (label as string).split("-");
-    const months = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const months = [
+      "",
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec",
+    ];
     return (
       <div className="bg-[#050A14]/95 border border-cyan-500/30 rounded px-2 py-1.5 text-[10px] font-mono">
-        <div className="text-cyan-400/70 mb-1">{months[parseInt(month)]} {year}</div>
-        {payload.map((entry: any) => (
-          entry.value !== null && (
-            <div key={entry.dataKey} style={{ color: entry.color }} className="flex gap-2">
-              <span className="capitalize">{entry.dataKey}:</span>
-              <span className="font-bold">{entry.value}%</span>
-            </div>
-          )
-        ))}
+        <div className="text-cyan-400/70 mb-1">
+          {months[parseInt(month)]} {year}
+        </div>
+        {payload.map(
+          (entry: any) =>
+            entry.value !== null && (
+              <div
+                key={entry.dataKey}
+                style={{ color: entry.color }}
+                className="flex gap-2"
+              >
+                <span className="capitalize">{entry.dataKey}:</span>
+                <span className="font-bold">{entry.value}%</span>
+              </div>
+            )
+        )}
       </div>
     );
   };
@@ -205,17 +262,25 @@ export function SRIHistoryChart({ activeScenario = "base", compact = false, curr
           <XAxis
             dataKey="date"
             tickFormatter={xTickFormatter}
-            tick={{ fill: "rgba(34,211,238,0.45)", fontSize: 8, fontFamily: "monospace" }}
+            tick={{
+              fill: "rgba(34,211,238,0.45)",
+              fontSize: 8,
+              fontFamily: "monospace",
+            }}
             axisLine={{ stroke: "rgba(34,211,238,0.15)" }}
             tickLine={false}
             interval="preserveStartEnd"
           />
           <YAxis
             domain={[10, 100]}
-            tick={{ fill: "rgba(34,211,238,0.45)", fontSize: 8, fontFamily: "monospace" }}
+            tick={{
+              fill: "rgba(34,211,238,0.45)",
+              fontSize: 8,
+              fontFamily: "monospace",
+            }}
             axisLine={false}
             tickLine={false}
-            tickFormatter={(v) => `${v}%`}
+            tickFormatter={v => `${v}%`}
             ticks={[20, 40, 60, 80, 100]}
           />
           <Tooltip content={<CustomTooltip />} />

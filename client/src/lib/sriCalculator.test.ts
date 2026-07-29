@@ -22,8 +22,20 @@ describe("SRI Calculator", () => {
           name: "Test Domain",
           weight: 1.0,
           metrics: [
-            { name: "Test", current: 100, threshold: 100, unit: "%", description: "Test" },
-            { name: "Test2", current: 50, threshold: 50, unit: "units", description: "Test2" },
+            {
+              name: "Test",
+              current: 100,
+              threshold: 100,
+              unit: "%",
+              description: "Test",
+            },
+            {
+              name: "Test2",
+              current: 50,
+              threshold: 50,
+              unit: "units",
+              description: "Test2",
+            },
           ],
         },
       ];
@@ -37,7 +49,13 @@ describe("SRI Calculator", () => {
           name: "Test Domain",
           weight: 1.0,
           metrics: [
-            { name: "Test", current: 50, threshold: 100, unit: "%", description: "Test" },
+            {
+              name: "Test",
+              current: 50,
+              threshold: 100,
+              unit: "%",
+              description: "Test",
+            },
           ],
         },
       ];
@@ -73,14 +91,26 @@ describe("SRI Calculator", () => {
           name: "High Weight",
           weight: 0.9,
           metrics: [
-            { name: "Test", current: 100, threshold: 100, unit: "%", description: "Test" },
+            {
+              name: "Test",
+              current: 100,
+              threshold: 100,
+              unit: "%",
+              description: "Test",
+            },
           ],
         },
         {
           name: "Low Weight",
           weight: 0.1,
           metrics: [
-            { name: "Test", current: 0, threshold: 100, unit: "%", description: "Test" },
+            {
+              name: "Test",
+              current: 0,
+              threshold: 100,
+              unit: "%",
+              description: "Test",
+            },
           ],
         },
       ];
@@ -94,7 +124,13 @@ describe("SRI Calculator", () => {
           name: "Test Domain",
           weight: 1.0,
           metrics: [
-            { name: "Test", current: 200, threshold: 100, unit: "%", description: "Test" },
+            {
+              name: "Test",
+              current: 200,
+              threshold: 100,
+              unit: "%",
+              description: "Test",
+            },
           ],
         },
       ];
@@ -111,7 +147,7 @@ describe("SRI Calculator", () => {
 
     it("should include domain names", () => {
       const breakdown = getSRIBreakdown();
-      const names = breakdown.map((d) => d.name);
+      const names = breakdown.map(d => d.name);
       expect(names).toContain("Artificial Intelligence");
       expect(names).toContain("Compute Infrastructure");
       expect(names).toContain("Robotics & Automation");
@@ -193,15 +229,23 @@ describe("SRI Calculator", () => {
 
   describe("SINGULARITY_THRESHOLDS configuration", () => {
     it("should have correct weights: AI 30%, Compute 30%, Robotics 20%, Quantum 10%, Fusion 10%", () => {
-      const weights = SINGULARITY_THRESHOLDS.map((d) => ({
+      const weights = SINGULARITY_THRESHOLDS.map(d => ({
         name: d.name,
         weight: d.weight,
       }));
-      expect(weights.find((w) => w.name === "Artificial Intelligence")?.weight).toBe(0.3);
-      expect(weights.find((w) => w.name === "Compute Infrastructure")?.weight).toBe(0.3);
-      expect(weights.find((w) => w.name === "Robotics & Automation")?.weight).toBe(0.2);
-      expect(weights.find((w) => w.name === "Quantum Computing")?.weight).toBe(0.1);
-      expect(weights.find((w) => w.name === "Nuclear Fusion")?.weight).toBe(0.1);
+      expect(
+        weights.find(w => w.name === "Artificial Intelligence")?.weight
+      ).toBe(0.3);
+      expect(
+        weights.find(w => w.name === "Compute Infrastructure")?.weight
+      ).toBe(0.3);
+      expect(
+        weights.find(w => w.name === "Robotics & Automation")?.weight
+      ).toBe(0.2);
+      expect(weights.find(w => w.name === "Quantum Computing")?.weight).toBe(
+        0.1
+      );
+      expect(weights.find(w => w.name === "Nuclear Fusion")?.weight).toBe(0.1);
     });
 
     it("all metrics should have positive thresholds", () => {

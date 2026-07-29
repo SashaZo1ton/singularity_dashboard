@@ -1,6 +1,6 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback } from "react";
 
-export type RecordingState = 'idle' | 'recording' | 'processing';
+export type RecordingState = "idle" | "recording" | "processing";
 
 export interface UseVoiceRecorderReturn {
   state: RecordingState;
@@ -12,7 +12,7 @@ export interface UseVoiceRecorderReturn {
 }
 
 export function useVoiceRecorder(): UseVoiceRecorderReturn {
-  const [state, setState] = useState<RecordingState>('idle');
+  const [state, setState] = useState<RecordingState>("idle");
   const [audioLevel, setAudioLevel] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,7 +34,7 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
     const normalizedLevel = Math.min(100, (average / 128) * 100);
     setAudioLevel(normalizedLevel);
 
-    if (state === 'recording') {
+    if (state === "recording") {
       animationFrameRef.current = requestAnimationFrame(monitorAudioLevel);
     }
   }, [state]);
@@ -45,12 +45,12 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
       audioChunksRef.current = [];
 
       // Request microphone access
-      const stream = await navigator.mediaDevices.getUserMedia({ 
+      const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
           echoCancellation: true,
           noiseSuppression: true,
           sampleRate: 44100,
-        } 
+        },
       });
       streamRef.current = stream;
 
@@ -63,42 +63,42 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
       analyserRef.current = analyser;
 
       // Determine best supported format
-      const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
-        ? 'audio/webm;codecs=opus'
-        : MediaRecorder.isTypeSupported('audio/webm')
-          ? 'audio/webm'
-          : 'audio/mp4';
+      const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+        ? "audio/webm;codecs=opus"
+        : MediaRecorder.isTypeSupported("audio/webm")
+          ? "audio/webm"
+          : "audio/mp4";
 
       const mediaRecorder = new MediaRecorder(stream, { mimeType });
       mediaRecorderRef.current = mediaRecorder;
 
-      mediaRecorder.ondataavailable = (event) => {
+      mediaRecorder.ondataavailable = event => {
         if (event.data.size > 0) {
           audioChunksRef.current.push(event.data);
         }
       };
 
       mediaRecorder.start(100); // Collect data every 100ms
-      setState('recording');
+      setState("recording");
 
       // Start monitoring audio levels
       monitorAudioLevel();
-
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to access microphone';
+      const message =
+        err instanceof Error ? err.message : "Failed to access microphone";
       setError(message);
-      setState('idle');
+      setState("idle");
     }
   }, [monitorAudioLevel]);
 
   const stopRecording = useCallback(async (): Promise<string | null> => {
-    return new Promise((resolve) => {
-      if (!mediaRecorderRef.current || state !== 'recording') {
+    return new Promise(resolve => {
+      if (!mediaRecorderRef.current || state !== "recording") {
         resolve(null);
         return;
       }
 
-      setState('processing');
+      setState("processing");
 
       // Stop audio level monitoring
       if (animationFrameRef.current) {
@@ -115,8 +115,8 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
         }
 
         // Combine chunks into a single blob
-        const audioBlob = new Blob(audioChunksRef.current, { 
-          type: mediaRecorderRef.current?.mimeType || 'audio/webm' 
+        const audioBlob = new Blob(audioChunksRef.current, {
+          type: mediaRecorderRef.current?.mimeType || "audio/webm",
         });
 
         // Convert to base64
@@ -124,13 +124,13 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
         reader.onloadend = () => {
           const base64 = reader.result as string;
           // Remove data URL prefix (e.g., "data:audio/webm;base64,")
-          const base64Data = base64.split(',')[1];
-          setState('idle');
+          const base64Data = base64.split(",")[1];
+          setState("idle");
           resolve(base64Data);
         };
         reader.onerror = () => {
-          setError('Failed to process audio');
-          setState('idle');
+          setError("Failed to process audio");
+          setState("idle");
           resolve(null);
         };
         reader.readAsDataURL(audioBlob);
@@ -149,7 +149,7 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
     setAudioLevel(0);
 
     // Stop recording
-    if (mediaRecorderRef.current && state === 'recording') {
+    if (mediaRecorderRef.current && state === "recording") {
       mediaRecorderRef.current.stop();
     }
 
@@ -160,7 +160,7 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
     }
 
     audioChunksRef.current = [];
-    setState('idle');
+    setState("idle");
   }, [state]);
 
   return {

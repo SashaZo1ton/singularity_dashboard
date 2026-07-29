@@ -8,14 +8,17 @@ vi.mock("./_core/llm", () => ({
     id: "test-id",
     created: Date.now(),
     model: "gemini-2.5-flash",
-    choices: [{
-      index: 0,
-      message: {
-        role: "assistant",
-        content: "The Singularity Readiness Index is currently at 72.4%, indicating significant progress toward technological singularity. Key metrics show AI capabilities at 92.5% MMLU, compute infrastructure growing exponentially, and fusion research achieving Q-factor of 1.8.",
+    choices: [
+      {
+        index: 0,
+        message: {
+          role: "assistant",
+          content:
+            "The Singularity Readiness Index is currently at 72.4%, indicating significant progress toward technological singularity. Key metrics show AI capabilities at 92.5% MMLU, compute infrastructure growing exponentially, and fusion research achieving Q-factor of 1.8.",
+        },
+        finish_reason: "stop",
       },
-      finish_reason: "stop",
-    }],
+    ],
   }),
 }));
 
@@ -52,9 +55,7 @@ describe("jarvis.askText", () => {
     const ctx = createTestContext();
     const caller = appRouter.createCaller(ctx);
 
-    await expect(
-      caller.jarvis.askText({ question: "" })
-    ).rejects.toThrow();
+    await expect(caller.jarvis.askText({ question: "" })).rejects.toThrow();
   });
 
   it("rejects questions exceeding max length", async () => {
@@ -62,7 +63,7 @@ describe("jarvis.askText", () => {
     const caller = appRouter.createCaller(ctx);
 
     const longQuestion = "a".repeat(1001);
-    
+
     await expect(
       caller.jarvis.askText({ question: longQuestion })
     ).rejects.toThrow();
@@ -73,8 +74,10 @@ describe("jarvis router structure", () => {
   it("has jarvis procedures defined", () => {
     // Check that jarvis procedures exist in the router (nested format)
     const procedures = Object.keys(appRouter._def.procedures);
-    const hasJarvisAskText = procedures.some(p => p.includes('jarvis.askText'));
-    const hasJarvisProcessVoice = procedures.some(p => p.includes('jarvis.processVoice'));
+    const hasJarvisAskText = procedures.some(p => p.includes("jarvis.askText"));
+    const hasJarvisProcessVoice = procedures.some(p =>
+      p.includes("jarvis.processVoice")
+    );
     expect(hasJarvisAskText).toBe(true);
     expect(hasJarvisProcessVoice).toBe(true);
   });

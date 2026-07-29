@@ -50,17 +50,13 @@
       "compositePrimaryKeys": {
         "alert_settings_id": {
           "name": "alert_settings_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {
         "alert_settings_key_unique": {
           "name": "alert_settings_key_unique",
-          "columns": [
-            "key"
-          ]
+          "columns": ["key"]
         }
       },
       "checkConstraint": {}
@@ -172,9 +168,7 @@
       "compositePrimaryKeys": {
         "breakthrough_alerts_id": {
           "name": "breakthrough_alerts_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -340,17 +334,13 @@
       "compositePrimaryKeys": {
         "news_articles_id": {
           "name": "news_articles_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {
         "news_articles_sourceId_unique": {
           "name": "news_articles_sourceId_unique",
-          "columns": [
-            "sourceId"
-          ]
+          "columns": ["sourceId"]
         }
       },
       "checkConstraint": {}
@@ -432,17 +422,13 @@
       "compositePrimaryKeys": {
         "users_id": {
           "name": "users_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {
         "users_openId_unique": {
           "name": "users_openId_unique",
-          "columns": [
-            "openId"
-          ]
+          "columns": ["openId"]
         }
       },
       "checkConstraint": {}

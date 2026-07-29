@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap");
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
@@ -45,45 +45,45 @@
 
 :root {
   /* Iron Man JARVIS HUD Palette — Enhanced */
-  --color-cyan-glow: #00F0FF;
-  --color-cyan-bright: #22D3EE;
-  --color-blue-deep: #00BFFF;
+  --color-cyan-glow: #00f0ff;
+  --color-cyan-bright: #22d3ee;
+  --color-blue-deep: #00bfff;
   --color-dark-bg: #030810;
-  --color-dark-panel: #060D1A;
-  --color-alert: #FFBF00;
-  --color-alert-red: #FF3366;
-  --color-success: #00FF88;
-  
+  --color-dark-panel: #060d1a;
+  --color-alert: #ffbf00;
+  --color-alert-red: #ff3366;
+  --color-success: #00ff88;
+
   --primary: oklch(0.85 0.15 200);
   --primary-foreground: oklch(0.15 0.05 260);
-  
+
   --background: oklch(0.08 0.02 260);
   --foreground: oklch(0.9 0.05 200);
-  
+
   --card: oklch(0.1 0.03 260);
   --card-foreground: oklch(0.9 0.05 200);
-  
+
   --popover: oklch(0.1 0.03 260);
   --popover-foreground: oklch(0.9 0.05 200);
-  
+
   --secondary: oklch(0.18 0.05 260);
   --secondary-foreground: oklch(0.9 0.05 200);
-  
+
   --muted: oklch(0.18 0.02 260);
   --muted-foreground: oklch(0.6 0.05 200);
-  
+
   --accent: oklch(0.22 0.1 200);
   --accent-foreground: oklch(0.95 0.05 200);
-  
+
   --destructive: oklch(0.6 0.2 30);
   --destructive-foreground: oklch(0.98 0 0);
-  
+
   --border: oklch(0.25 0.08 200);
   --input: oklch(0.18 0.05 260);
   --ring: oklch(0.85 0.15 200);
-  
+
   --radius: 0.15rem;
-  
+
   --chart-1: oklch(0.85 0.15 200);
   --chart-2: oklch(0.7 0.15 220);
   --chart-3: oklch(0.6 0.15 240);
@@ -107,7 +107,7 @@
   --muted: oklch(0.274 0.006 286.033);
   --muted-foreground: oklch(0.705 0.015 286.067);
   --accent: oklch(0.274 0.006 286.033);
-  --accent-foreground:  oklch(0.92 0.005 65);
+  --accent-foreground: oklch(0.92 0.005 65);
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.985 0 0);
   --border: oklch(1 0 0 / 10%);
@@ -121,7 +121,7 @@
   --sidebar: oklch(0.21 0.006 285.885);
   --sidebar-foreground: oklch(0.85 0.005 65);
   --sidebar-accent: oklch(0.274 0.006 286.033);
-  --sidebar-accent-foreground:  oklch(0.985 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.488 0.243 264.376);
 }
@@ -132,16 +132,21 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-family: 'Space Grotesk', 'Inter', sans-serif;
+    font-family: "Space Grotesk", "Inter", sans-serif;
     background-color: #030810;
-    background-image: url('https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/cIeUZwxOtWpkEKIs.jpg');
+    background-image: url("https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/cIeUZwxOtWpkEKIs.jpg");
     background-size: cover;
     background-position: center;
     background-blend-mode: overlay;
   }
-  
-  h1, h2, h3, h4, h5, h6 {
-    font-family: 'Orbitron', sans-serif;
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: "Orbitron", sans-serif;
     text-transform: uppercase;
     letter-spacing: 0.1em;
   }
@@ -151,31 +156,40 @@
      ═══════════════════════════════════════════════ */
   .hud-panel {
     @apply relative;
-    background: linear-gradient(135deg, rgba(0, 240, 255, 0.03) 0%, rgba(3, 8, 16, 0.85) 30%, rgba(6, 13, 26, 0.9) 100%);
+    background: linear-gradient(
+      135deg,
+      rgba(0, 240, 255, 0.03) 0%,
+      rgba(3, 8, 16, 0.85) 30%,
+      rgba(6, 13, 26, 0.9) 100%
+    );
     border: 1px solid rgba(0, 240, 255, 0.15);
     backdrop-filter: blur(12px);
-    box-shadow: 
+    box-shadow:
       0 0 20px rgba(0, 240, 255, 0.05),
       inset 0 1px 0 rgba(0, 240, 255, 0.08),
       inset 0 0 30px rgba(0, 240, 255, 0.02);
   }
 
   .hud-panel::before {
-    content: '';
+    content: "";
     position: absolute;
-    top: -1px; left: -1px;
-    width: 16px; height: 16px;
+    top: -1px;
+    left: -1px;
+    width: 16px;
+    height: 16px;
     border-top: 2px solid rgba(0, 240, 255, 0.7);
     border-left: 2px solid rgba(0, 240, 255, 0.7);
     z-index: 10;
     filter: drop-shadow(0 0 4px rgba(0, 240, 255, 0.5));
   }
-  
+
   .hud-panel::after {
-    content: '';
+    content: "";
     position: absolute;
-    bottom: -1px; right: -1px;
-    width: 16px; height: 16px;
+    bottom: -1px;
+    right: -1px;
+    width: 16px;
+    height: 16px;
     border-bottom: 2px solid rgba(0, 240, 255, 0.7);
     border-right: 2px solid rgba(0, 240, 255, 0.7);
     z-index: 10;
@@ -184,20 +198,24 @@
 
   /* Additional corner brackets via child pseudo-elements */
   .hud-panel-corners::before {
-    content: '';
+    content: "";
     position: absolute;
-    top: -1px; right: -1px;
-    width: 16px; height: 16px;
+    top: -1px;
+    right: -1px;
+    width: 16px;
+    height: 16px;
     border-top: 2px solid rgba(0, 240, 255, 0.4);
     border-right: 2px solid rgba(0, 240, 255, 0.4);
     z-index: 10;
   }
-  
+
   .hud-panel-corners::after {
-    content: '';
+    content: "";
     position: absolute;
-    bottom: -1px; left: -1px;
-    width: 16px; height: 16px;
+    bottom: -1px;
+    left: -1px;
+    width: 16px;
+    height: 16px;
     border-bottom: 2px solid rgba(0, 240, 255, 0.4);
     border-left: 2px solid rgba(0, 240, 255, 0.4);
     z-index: 10;
@@ -207,20 +225,20 @@
      TEXT GLOW EFFECTS
      ═══════════════════════════════════════════════ */
   .hud-text-glow {
-    text-shadow: 
+    text-shadow:
       0 0 7px rgba(0, 240, 255, 0.8),
       0 0 20px rgba(0, 240, 255, 0.4),
       0 0 40px rgba(0, 240, 255, 0.15);
   }
 
   .hud-text-glow-subtle {
-    text-shadow: 
+    text-shadow:
       0 0 5px rgba(0, 240, 255, 0.5),
       0 0 15px rgba(0, 240, 255, 0.2);
   }
 
   .hud-text-glow-amber {
-    text-shadow: 
+    text-shadow:
       0 0 7px rgba(255, 191, 0, 0.8),
       0 0 20px rgba(255, 191, 0, 0.4);
   }
@@ -229,14 +247,13 @@
      SCAN LINE EFFECT
      ═══════════════════════════════════════════════ */
   .hud-scanlines {
-    background-image: 
-      repeating-linear-gradient(
-        0deg,
-        transparent,
-        transparent 2px,
-        rgba(0, 240, 255, 0.015) 2px,
-        rgba(0, 240, 255, 0.015) 4px
-      );
+    background-image: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0, 240, 255, 0.015) 2px,
+      rgba(0, 240, 255, 0.015) 4px
+    );
     pointer-events: none;
   }
 
@@ -244,14 +261,14 @@
      ANIMATED GRID BACKGROUND
      ═══════════════════════════════════════════════ */
   .hud-grid {
-    background-image: 
+    background-image:
       linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
       linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
     background-size: 40px 40px;
   }
 
   .hud-grid-dense {
-    background-image: 
+    background-image:
       linear-gradient(rgba(0, 240, 255, 0.04) 1px, transparent 1px),
       linear-gradient(90deg, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
     background-size: 20px 20px;
@@ -267,12 +284,18 @@
 
   .hud-progress-bar {
     @apply h-full rounded-full relative;
-    background: linear-gradient(90deg, rgba(0, 240, 255, 0.6), rgba(0, 191, 255, 0.9));
-    box-shadow: 0 0 10px rgba(0, 240, 255, 0.5), 0 0 3px rgba(0, 240, 255, 0.8);
+    background: linear-gradient(
+      90deg,
+      rgba(0, 240, 255, 0.6),
+      rgba(0, 191, 255, 0.9)
+    );
+    box-shadow:
+      0 0 10px rgba(0, 240, 255, 0.5),
+      0 0 3px rgba(0, 240, 255, 0.8);
   }
 
   .hud-progress-bar::after {
-    content: '';
+    content: "";
     position: absolute;
     top: 0;
     right: 0;
@@ -283,13 +306,22 @@
   }
 
   @keyframes progress-shimmer {
-    0%, 100% { opacity: 0; }
-    50% { opacity: 1; }
+    0%,
+    100% {
+      opacity: 0;
+    }
+    50% {
+      opacity: 1;
+    }
   }
 
   @keyframes shimmer {
-    0% { transform: translateX(-100%); }
-    100% { transform: translateX(200%); }
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(200%);
+    }
   }
 
   /* ═══════════════════════════════════════════════
@@ -297,15 +329,21 @@
      ═══════════════════════════════════════════════ */
   .hud-metric {
     @apply relative p-2.5 sm:p-3;
-    background: linear-gradient(135deg, rgba(0, 240, 255, 0.04), rgba(3, 8, 16, 0.6));
+    background: linear-gradient(
+      135deg,
+      rgba(0, 240, 255, 0.04),
+      rgba(3, 8, 16, 0.6)
+    );
     border: 1px solid rgba(0, 240, 255, 0.1);
   }
 
   .hud-metric::before {
-    content: '';
+    content: "";
     position: absolute;
-    top: 0; left: 0;
-    width: 3px; height: 100%;
+    top: 0;
+    left: 0;
+    width: 3px;
+    height: 100%;
     background: linear-gradient(180deg, rgba(0, 240, 255, 0.6), transparent);
   }
 
@@ -313,28 +351,58 @@
      PULSE RING ANIMATION
      ═══════════════════════════════════════════════ */
   @keyframes pulse-ring {
-    0% { transform: scale(0.95); opacity: 0.7; }
-    50% { transform: scale(1.05); opacity: 0.3; }
-    100% { transform: scale(0.95); opacity: 0.7; }
+    0% {
+      transform: scale(0.95);
+      opacity: 0.7;
+    }
+    50% {
+      transform: scale(1.05);
+      opacity: 0.3;
+    }
+    100% {
+      transform: scale(0.95);
+      opacity: 0.7;
+    }
   }
 
   @keyframes hud-flicker {
-    0%, 100% { opacity: 1; }
-    92% { opacity: 1; }
-    93% { opacity: 0.7; }
-    94% { opacity: 1; }
-    96% { opacity: 0.8; }
-    97% { opacity: 1; }
+    0%,
+    100% {
+      opacity: 1;
+    }
+    92% {
+      opacity: 1;
+    }
+    93% {
+      opacity: 0.7;
+    }
+    94% {
+      opacity: 1;
+    }
+    96% {
+      opacity: 0.8;
+    }
+    97% {
+      opacity: 1;
+    }
   }
 
   @keyframes data-stream {
-    0% { transform: translateY(0); }
-    100% { transform: translateY(-50%); }
+    0% {
+      transform: translateY(0);
+    }
+    100% {
+      transform: translateY(-50%);
+    }
   }
 
   @keyframes border-trace {
-    0% { background-position: 0% 0%; }
-    100% { background-position: 200% 0%; }
+    0% {
+      background-position: 0% 0%;
+    }
+    100% {
+      background-position: 200% 0%;
+    }
   }
 
   .animate-pulse-ring {
@@ -376,7 +444,9 @@
   }
 
   .news-item-new {
-    animation: news-slide-in 0.5s ease-out forwards, news-glow-fade 3s ease-out 0.5s forwards;
+    animation:
+      news-slide-in 0.5s ease-out forwards,
+      news-glow-fade 3s ease-out 0.5s forwards;
     border-left: 2px solid rgba(0, 240, 255, 0.5);
     background-color: rgba(0, 240, 255, 0.08);
   }
@@ -436,7 +506,11 @@
 
   .volume-slider::-webkit-slider-runnable-track {
     height: 3px;
-    background: linear-gradient(90deg, rgba(0, 240, 255, 0.15), rgba(0, 240, 255, 0.25));
+    background: linear-gradient(
+      90deg,
+      rgba(0, 240, 255, 0.15),
+      rgba(0, 240, 255, 0.25)
+    );
     border-radius: 2px;
     box-shadow: 0 0 4px rgba(0, 240, 255, 0.1);
   }
@@ -449,20 +523,28 @@
     border-radius: 50%;
     background: rgba(0, 240, 255, 0.8);
     border: 1px solid rgba(0, 240, 255, 0.5);
-    box-shadow: 0 0 6px rgba(0, 240, 255, 0.6), 0 0 12px rgba(0, 240, 255, 0.2);
+    box-shadow:
+      0 0 6px rgba(0, 240, 255, 0.6),
+      0 0 12px rgba(0, 240, 255, 0.2);
     margin-top: -3.5px;
     cursor: pointer;
     transition: box-shadow 0.2s ease;
   }
 
   .volume-slider::-webkit-slider-thumb:hover {
-    box-shadow: 0 0 10px rgba(0, 240, 255, 0.9), 0 0 20px rgba(0, 240, 255, 0.4);
+    box-shadow:
+      0 0 10px rgba(0, 240, 255, 0.9),
+      0 0 20px rgba(0, 240, 255, 0.4);
     background: rgba(0, 240, 255, 1);
   }
 
   .volume-slider::-moz-range-track {
     height: 3px;
-    background: linear-gradient(90deg, rgba(0, 240, 255, 0.15), rgba(0, 240, 255, 0.25));
+    background: linear-gradient(
+      90deg,
+      rgba(0, 240, 255, 0.15),
+      rgba(0, 240, 255, 0.25)
+    );
     border-radius: 2px;
     box-shadow: 0 0 4px rgba(0, 240, 255, 0.1);
     border: none;
@@ -473,7 +555,9 @@
     border-radius: 50%;
     background: rgba(0, 240, 255, 0.8);
     border: 1px solid rgba(0, 240, 255, 0.5);
-    box-shadow: 0 0 6px rgba(0, 240, 255, 0.6), 0 0 12px rgba(0, 240, 255, 0.2);
+    box-shadow:
+      0 0 6px rgba(0, 240, 255, 0.6),
+      0 0 12px rgba(0, 240, 255, 0.2);
     cursor: pointer;
   }
 
@@ -514,26 +598,51 @@
 
   /* Whole list fade-out before reload */
   @keyframes news-list-fade-out {
-    0%   { opacity: 1; transform: translateY(0); }
-    100% { opacity: 0; transform: translateY(-4px); }
+    0% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
   }
 
   /* Whole list fade-in after reload */
   @keyframes news-list-fade-in {
-    0%   { opacity: 0; transform: translateY(6px); }
-    100% { opacity: 1; transform: translateY(0); }
+    0% {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 
   /* Filter panel slide-down */
   @keyframes filter-panel-open {
-    0%   { opacity: 0; transform: translateY(-8px) scaleY(0.85); transform-origin: top; }
-    100% { opacity: 1; transform: translateY(0) scaleY(1); transform-origin: top; }
+    0% {
+      opacity: 0;
+      transform: translateY(-8px) scaleY(0.85);
+      transform-origin: top;
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scaleY(1);
+      transform-origin: top;
+    }
   }
 
   /* Skeleton shimmer for loading placeholders */
   @keyframes news-skeleton-pulse {
-    0%, 100% { opacity: 0.25; }
-    50%       { opacity: 0.55; }
+    0%,
+    100% {
+      opacity: 0.25;
+    }
+    50% {
+      opacity: 0.55;
+    }
   }
 
   /* Utility classes */
@@ -562,7 +671,9 @@
   }
 
   .volume-slider::-moz-range-thumb:hover {
-    box-shadow: 0 0 10px rgba(0, 240, 255, 0.9), 0 0 20px rgba(0, 240, 255, 0.4);
+    box-shadow:
+      0 0 10px rgba(0, 240, 255, 0.9),
+      0 0 20px rgba(0, 240, 255, 0.4);
     background: rgba(0, 240, 255, 1);
   }
 
@@ -575,17 +686,21 @@
     }
     .hud-panel::before,
     .hud-panel::after {
-      width: 10px; height: 10px;
+      width: 10px;
+      height: 10px;
     }
     .hud-panel-corners::before,
     .hud-panel-corners::after {
-      width: 10px; height: 10px;
+      width: 10px;
+      height: 10px;
     }
   }
 
   /* Touch-friendly tap targets */
   @media (pointer: coarse) {
-    button, [role="button"], a[href] {
+    button,
+    [role="button"],
+    a[href] {
       min-height: 36px;
       min-width: 36px;
     }
@@ -648,32 +763,87 @@
 
 /* Keyframes: ring vibration on hover */
 @keyframes arc-vibrate {
-  0%   { transform: rotate(var(--arc-base-angle, 0deg)) translateX(0px); }
-  10%  { transform: rotate(var(--arc-base-angle, 0deg)) translateX(-1.5px) translateY(0.8px); }
-  20%  { transform: rotate(var(--arc-base-angle, 0deg)) translateX(1.2px) translateY(-1px); }
-  30%  { transform: rotate(var(--arc-base-angle, 0deg)) translateX(-0.8px) translateY(1.2px); }
-  40%  { transform: rotate(var(--arc-base-angle, 0deg)) translateX(1.5px) translateY(-0.5px); }
-  50%  { transform: rotate(var(--arc-base-angle, 0deg)) translateX(-1px) translateY(0.6px); }
-  60%  { transform: rotate(var(--arc-base-angle, 0deg)) translateX(0.7px) translateY(-1.3px); }
-  70%  { transform: rotate(var(--arc-base-angle, 0deg)) translateX(-1.2px) translateY(0.9px); }
-  80%  { transform: rotate(var(--arc-base-angle, 0deg)) translateX(0.9px) translateY(-0.7px); }
-  90%  { transform: rotate(var(--arc-base-angle, 0deg)) translateX(-0.5px) translateY(1px); }
-  100% { transform: rotate(var(--arc-base-angle, 0deg)) translateX(0px); }
+  0% {
+    transform: rotate(var(--arc-base-angle, 0deg)) translateX(0px);
+  }
+  10% {
+    transform: rotate(var(--arc-base-angle, 0deg)) translateX(-1.5px)
+      translateY(0.8px);
+  }
+  20% {
+    transform: rotate(var(--arc-base-angle, 0deg)) translateX(1.2px)
+      translateY(-1px);
+  }
+  30% {
+    transform: rotate(var(--arc-base-angle, 0deg)) translateX(-0.8px)
+      translateY(1.2px);
+  }
+  40% {
+    transform: rotate(var(--arc-base-angle, 0deg)) translateX(1.5px)
+      translateY(-0.5px);
+  }
+  50% {
+    transform: rotate(var(--arc-base-angle, 0deg)) translateX(-1px)
+      translateY(0.6px);
+  }
+  60% {
+    transform: rotate(var(--arc-base-angle, 0deg)) translateX(0.7px)
+      translateY(-1.3px);
+  }
+  70% {
+    transform: rotate(var(--arc-base-angle, 0deg)) translateX(-1.2px)
+      translateY(0.9px);
+  }
+  80% {
+    transform: rotate(var(--arc-base-angle, 0deg)) translateX(0.9px)
+      translateY(-0.7px);
+  }
+  90% {
+    transform: rotate(var(--arc-base-angle, 0deg)) translateX(-0.5px)
+      translateY(1px);
+  }
+  100% {
+    transform: rotate(var(--arc-base-angle, 0deg)) translateX(0px);
+  }
 }
 
 /* Keyframes: core energy surge on hover */
 @keyframes arc-core-surge {
-  0%   { opacity: 0.85; filter: brightness(1); }
-  25%  { opacity: 1;    filter: brightness(1.6) drop-shadow(0 0 12px rgba(0,220,255,0.9)); }
-  50%  { opacity: 0.9;  filter: brightness(1.2); }
-  75%  { opacity: 1;    filter: brightness(1.8) drop-shadow(0 0 18px rgba(0,220,255,1)); }
-  100% { opacity: 0.85; filter: brightness(1); }
+  0% {
+    opacity: 0.85;
+    filter: brightness(1);
+  }
+  25% {
+    opacity: 1;
+    filter: brightness(1.6) drop-shadow(0 0 12px rgba(0, 220, 255, 0.9));
+  }
+  50% {
+    opacity: 0.9;
+    filter: brightness(1.2);
+  }
+  75% {
+    opacity: 1;
+    filter: brightness(1.8) drop-shadow(0 0 18px rgba(0, 220, 255, 1));
+  }
+  100% {
+    opacity: 0.85;
+    filter: brightness(1);
+  }
 }
 
 /* Keyframes: outer glow pulse on hover */
 @keyframes arc-outer-glow {
-  0%, 100% { box-shadow: 0 0 20px rgba(0,200,255,0.15), inset 0 0 20px rgba(0,200,255,0.05); }
-  50%       { box-shadow: 0 0 50px rgba(0,200,255,0.45), inset 0 0 40px rgba(0,200,255,0.15); }
+  0%,
+  100% {
+    box-shadow:
+      0 0 20px rgba(0, 200, 255, 0.15),
+      inset 0 0 20px rgba(0, 200, 255, 0.05);
+  }
+  50% {
+    box-shadow:
+      0 0 50px rgba(0, 200, 255, 0.45),
+      inset 0 0 40px rgba(0, 200, 255, 0.15);
+  }
 }
 
 /* Wrapper: triggers hover state for all children */
@@ -693,7 +863,7 @@
   transform-origin: center;
 }
 .arc-reactor-container:hover .arc-ring-2 {
-  animation: arc-vibrate 0.10s linear infinite;
+  animation: arc-vibrate 0.1s linear infinite;
   animation-delay: 0.02s;
   transform-origin: center;
 }

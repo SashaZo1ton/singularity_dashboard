@@ -5,13 +5,13 @@ import crypto from "crypto";
 
 /**
  * NEWS SOURCES — Curated first-party and authoritative industry sources
- * 
+ *
  * Selection criteria:
  * 1. Primary sources (lab blogs, official announcements) over aggregators
  * 2. Category-specific feeds over general tech news
  * 3. Verified RSS availability (tested Jul 2026)
  * 4. No consumer gadget/lifestyle content
- * 
+ *
  * Categories: ai, quantum, robotics, fusion, compute
  */
 const NEWS_SOURCES = {
@@ -37,14 +37,20 @@ const NEWS_SOURCES = {
   mit_tech_review: {
     name: "MIT Technology Review",
     feeds: [
-      { url: "https://www.technologyreview.com/topic/artificial-intelligence/feed/", category: "ai" as const },
+      {
+        url: "https://www.technologyreview.com/topic/artificial-intelligence/feed/",
+        category: "ai" as const,
+      },
     ],
   },
   // TechCrunch AI — industry news, funding, product launches
   techcrunch: {
     name: "TechCrunch",
     feeds: [
-      { url: "https://techcrunch.com/category/artificial-intelligence/feed/", category: "ai" as const },
+      {
+        url: "https://techcrunch.com/category/artificial-intelligence/feed/",
+        category: "ai" as const,
+      },
     ],
   },
   // MarkTechPost — rapid AI paper and release summaries
@@ -58,15 +64,16 @@ const NEWS_SOURCES = {
   the_verge_ai: {
     name: "The Verge AI",
     feeds: [
-      { url: "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", category: "ai" as const },
+      {
+        url: "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml",
+        category: "ai" as const,
+      },
     ],
   },
   // Last Week in AI — curated weekly roundup
   lastweekinai: {
     name: "Last Week in AI",
-    feeds: [
-      { url: "https://lastweekin.ai/feed", category: "ai" as const },
-    ],
+    feeds: [{ url: "https://lastweekin.ai/feed", category: "ai" as const }],
   },
   // arXiv cs.AI — primary research (limited to 10 items to avoid flood)
   arxiv_ai: {
@@ -84,14 +91,20 @@ const NEWS_SOURCES = {
   quantum_insider: {
     name: "The Quantum Insider",
     feeds: [
-      { url: "https://thequantuminsider.com/feed/", category: "quantum" as const },
+      {
+        url: "https://thequantuminsider.com/feed/",
+        category: "quantum" as const,
+      },
     ],
   },
   // arXiv quant-ph — primary quantum physics research
   arxiv_quantum: {
     name: "arXiv Quantum",
     feeds: [
-      { url: "https://rss.arxiv.org/rss/quant-ph", category: "quantum" as const },
+      {
+        url: "https://rss.arxiv.org/rss/quant-ph",
+        category: "quantum" as const,
+      },
     ],
   },
   // Nature Physics — top journal
@@ -110,14 +123,20 @@ const NEWS_SOURCES = {
   robot_report: {
     name: "The Robot Report",
     feeds: [
-      { url: "https://www.therobotreport.com/feed/", category: "robotics" as const },
+      {
+        url: "https://www.therobotreport.com/feed/",
+        category: "robotics" as const,
+      },
     ],
   },
   // IEEE Spectrum Robotics — authoritative engineering coverage
   ieee_robotics: {
     name: "IEEE Spectrum Robotics",
     feeds: [
-      { url: "https://spectrum.ieee.org/feeds/topic/robotics.rss", category: "robotics" as const },
+      {
+        url: "https://spectrum.ieee.org/feeds/topic/robotics.rss",
+        category: "robotics" as const,
+      },
     ],
   },
   // arXiv cs.RO — primary robotics research
@@ -143,14 +162,20 @@ const NEWS_SOURCES = {
   world_nuclear_news: {
     name: "World Nuclear News",
     feeds: [
-      { url: "https://www.world-nuclear-news.org/rss", category: "fusion" as const },
+      {
+        url: "https://www.world-nuclear-news.org/rss",
+        category: "fusion" as const,
+      },
     ],
   },
   // Nature Energy — top energy research journal
   nature_energy: {
     name: "Nature Energy",
     feeds: [
-      { url: "https://www.nature.com/nenergy.rss", category: "fusion" as const },
+      {
+        url: "https://www.nature.com/nenergy.rss",
+        category: "fusion" as const,
+      },
     ],
   },
 
@@ -162,14 +187,20 @@ const NEWS_SOURCES = {
   next_platform: {
     name: "The Next Platform",
     feeds: [
-      { url: "https://www.nextplatform.com/feed/", category: "compute" as const },
+      {
+        url: "https://www.nextplatform.com/feed/",
+        category: "compute" as const,
+      },
     ],
   },
   // Tom's Hardware — semiconductor/chip news
   toms_hardware: {
     name: "Tom's Hardware",
     feeds: [
-      { url: "https://www.tomshardware.com/feeds/all", category: "compute" as const },
+      {
+        url: "https://www.tomshardware.com/feeds/all",
+        category: "compute" as const,
+      },
     ],
   },
   // EE Times — semiconductor industry
@@ -190,7 +221,10 @@ const NEWS_SOURCES = {
   ars_technica_tech: {
     name: "Ars Technica Tech",
     feeds: [
-      { url: "https://feeds.arstechnica.com/arstechnica/technology-lab", category: "compute" as const },
+      {
+        url: "https://feeds.arstechnica.com/arstechnica/technology-lab",
+        category: "compute" as const,
+      },
     ],
   },
 
@@ -202,21 +236,30 @@ const NEWS_SOURCES = {
   science: {
     name: "Science",
     feeds: [
-      { url: "https://www.science.org/rss/news_current.xml", category: "general" as const },
+      {
+        url: "https://www.science.org/rss/news_current.xml",
+        category: "general" as const,
+      },
     ],
   },
   // IEEE Spectrum — general engineering/technology
   ieee_spectrum: {
     name: "IEEE Spectrum",
     feeds: [
-      { url: "https://spectrum.ieee.org/feeds/feed.rss", category: "general" as const },
+      {
+        url: "https://spectrum.ieee.org/feeds/feed.rss",
+        category: "general" as const,
+      },
     ],
   },
   // Ars Technica Science
   ars_technica_science: {
     name: "Ars Technica Science",
     feeds: [
-      { url: "https://feeds.arstechnica.com/arstechnica/science", category: "general" as const },
+      {
+        url: "https://feeds.arstechnica.com/arstechnica/science",
+        category: "general" as const,
+      },
     ],
   },
 
@@ -228,35 +271,50 @@ const NEWS_SOURCES = {
   the_hacker_news: {
     name: "The Hacker News",
     feeds: [
-      { url: "https://thehackernews.com/feeds/posts/default", category: "cybersecurity" as const },
+      {
+        url: "https://thehackernews.com/feeds/posts/default",
+        category: "cybersecurity" as const,
+      },
     ],
   },
   // SecurityWeek — enterprise security, AI security incidents
   securityweek: {
     name: "SecurityWeek",
     feeds: [
-      { url: "https://www.securityweek.com/feed/", category: "cybersecurity" as const },
+      {
+        url: "https://www.securityweek.com/feed/",
+        category: "cybersecurity" as const,
+      },
     ],
   },
   // BleepingComputer — malware, breaches, AI exploits
   bleepingcomputer: {
     name: "BleepingComputer",
     feeds: [
-      { url: "https://www.bleepingcomputer.com/feed/", category: "cybersecurity" as const },
+      {
+        url: "https://www.bleepingcomputer.com/feed/",
+        category: "cybersecurity" as const,
+      },
     ],
   },
   // Dark Reading — AI security, cloud threats, robot vulnerabilities
   dark_reading: {
     name: "Dark Reading",
     feeds: [
-      { url: "https://www.darkreading.com/rss.xml", category: "cybersecurity" as const },
+      {
+        url: "https://www.darkreading.com/rss.xml",
+        category: "cybersecurity" as const,
+      },
     ],
   },
   // Schneier on Security — expert analysis on AI/crypto/surveillance security
   schneier: {
     name: "Schneier on Security",
     feeds: [
-      { url: "https://www.schneier.com/feed/atom/", category: "cybersecurity" as const },
+      {
+        url: "https://www.schneier.com/feed/atom/",
+        category: "cybersecurity" as const,
+      },
     ],
   },
 };
@@ -267,54 +325,160 @@ const NEWS_SOURCES = {
 
 const CATEGORY_KEYWORDS = {
   ai: [
-    "artificial intelligence", "machine learning", "deep learning", "neural network",
-    "llm", "large language model", "gpt", "claude", "gemini", "transformer",
-    "chatbot", "language model", "ai model", "openai", "anthropic", "deepmind",
-    "meta ai", "foundation model", "generative ai", "ai agent", "agi",
-    "reinforcement learning", "computer vision", "natural language processing",
+    "artificial intelligence",
+    "machine learning",
+    "deep learning",
+    "neural network",
+    "llm",
+    "large language model",
+    "gpt",
+    "claude",
+    "gemini",
+    "transformer",
+    "chatbot",
+    "language model",
+    "ai model",
+    "openai",
+    "anthropic",
+    "deepmind",
+    "meta ai",
+    "foundation model",
+    "generative ai",
+    "ai agent",
+    "agi",
+    "reinforcement learning",
+    "computer vision",
+    "natural language processing",
   ],
   quantum: [
-    "quantum computer", "quantum computing", "qubit", "superposition",
-    "entanglement", "quantum processor", "ibm quantum", "google quantum",
-    "quantinuum", "ionq", "d-wave", "quantum error correction",
-    "quantum supremacy", "quantum advantage", "topological qubit",
-    "quantum algorithm", "quantum network", "quantum internet",
+    "quantum computer",
+    "quantum computing",
+    "qubit",
+    "superposition",
+    "entanglement",
+    "quantum processor",
+    "ibm quantum",
+    "google quantum",
+    "quantinuum",
+    "ionq",
+    "d-wave",
+    "quantum error correction",
+    "quantum supremacy",
+    "quantum advantage",
+    "topological qubit",
+    "quantum algorithm",
+    "quantum network",
+    "quantum internet",
   ],
   robotics: [
-    "humanoid robot", "boston dynamics", "tesla bot", "optimus robot",
-    "figure ai", "unitree", "autonomous robot", "robotic arm",
-    "robot manipulation", "legged robot", "drone swarm",
-    "surgical robot", "warehouse robot", "cobot",
-    "robot learning", "embodied ai",
+    "humanoid robot",
+    "boston dynamics",
+    "tesla bot",
+    "optimus robot",
+    "figure ai",
+    "unitree",
+    "autonomous robot",
+    "robotic arm",
+    "robot manipulation",
+    "legged robot",
+    "drone swarm",
+    "surgical robot",
+    "warehouse robot",
+    "cobot",
+    "robot learning",
+    "embodied ai",
   ],
   fusion: [
-    "nuclear fusion", "fusion reactor", "tokamak", "iter",
-    "nif", "national ignition facility", "stellarator", "plasma confinement",
-    "q-factor", "fusion ignition", "helion", "commonwealth fusion",
-    "fusion energy", "magnetic confinement", "inertial confinement",
-    "tritium", "deuterium", "fusion power plant", "net energy gain",
-    "nuclear energy", "small modular reactor", "smr", "fission",
+    "nuclear fusion",
+    "fusion reactor",
+    "tokamak",
+    "iter",
+    "nif",
+    "national ignition facility",
+    "stellarator",
+    "plasma confinement",
+    "q-factor",
+    "fusion ignition",
+    "helion",
+    "commonwealth fusion",
+    "fusion energy",
+    "magnetic confinement",
+    "inertial confinement",
+    "tritium",
+    "deuterium",
+    "fusion power plant",
+    "net energy gain",
+    "nuclear energy",
+    "small modular reactor",
+    "smr",
+    "fission",
   ],
   compute: [
-    "gpu", "nvidia", "amd", "intel", "semiconductor", "chip",
-    "datacenter", "data center", "flops", "exaflop",
-    "blackwell", "h100", "h200", "b200", "tpu", "accelerator",
-    "hpc", "supercomputer", "wafer", "tsmc", "asml",
-    "ai infrastructure", "ai chip", "neuromorphic",
+    "gpu",
+    "nvidia",
+    "amd",
+    "intel",
+    "semiconductor",
+    "chip",
+    "datacenter",
+    "data center",
+    "flops",
+    "exaflop",
+    "blackwell",
+    "h100",
+    "h200",
+    "b200",
+    "tpu",
+    "accelerator",
+    "hpc",
+    "supercomputer",
+    "wafer",
+    "tsmc",
+    "asml",
+    "ai infrastructure",
+    "ai chip",
+    "neuromorphic",
   ],
   cybersecurity: [
-    "ai breach", "ai hack", "ai jailbreak", "adversarial attack",
-    "prompt injection", "model poisoning", "data poisoning",
-    "ai vulnerability", "ai exploit", "ai escape", "ai sandbox escape",
-    "robot hack", "robot vulnerability", "robot exploit", "robot security",
-    "drone hack", "autonomous vehicle hack", "self-driving hack",
-    "deepfake attack", "synthetic identity", "ai fraud",
-    "llm attack", "llm vulnerability", "chatbot exploit",
-    "ai safety incident", "ai misalignment", "ai alignment failure",
-    "machine learning attack", "model extraction", "model inversion",
-    "neural network attack", "backdoor attack", "trojan model",
-    "ai supply chain", "ai malware", "ai-powered attack",
-    "cybersecurity ai", "ai threat", "ai risk",
+    "ai breach",
+    "ai hack",
+    "ai jailbreak",
+    "adversarial attack",
+    "prompt injection",
+    "model poisoning",
+    "data poisoning",
+    "ai vulnerability",
+    "ai exploit",
+    "ai escape",
+    "ai sandbox escape",
+    "robot hack",
+    "robot vulnerability",
+    "robot exploit",
+    "robot security",
+    "drone hack",
+    "autonomous vehicle hack",
+    "self-driving hack",
+    "deepfake attack",
+    "synthetic identity",
+    "ai fraud",
+    "llm attack",
+    "llm vulnerability",
+    "chatbot exploit",
+    "ai safety incident",
+    "ai misalignment",
+    "ai alignment failure",
+    "machine learning attack",
+    "model extraction",
+    "model inversion",
+    "neural network attack",
+    "backdoor attack",
+    "trojan model",
+    "ai supply chain",
+    "ai malware",
+    "ai-powered attack",
+    "cybersecurity ai",
+    "ai threat",
+    "ai risk",
   ],
 };
 
@@ -324,27 +488,66 @@ const CATEGORY_KEYWORDS = {
 
 const NOISE_KEYWORDS = [
   // Shopping / deals
-  "coupon", "promo code", "discount code", "deal of the day",
-  "best gifts", "gift guide", "buying guide", "back-to-school",
-  "save $", "score this", "just $", "starting from $",
-  "pre-order", "on sale",
+  "coupon",
+  "promo code",
+  "discount code",
+  "deal of the day",
+  "best gifts",
+  "gift guide",
+  "buying guide",
+  "back-to-school",
+  "save $",
+  "score this",
+  "just $",
+  "starting from $",
+  "pre-order",
+  "on sale",
   // Consumer gadgets
-  "review:", "hands-on:", "unboxing",
-  "apple watch", "iphone", "galaxy s", "pixel phone",
-  "gaming headset", "gaming mouse", "gaming keyboard",
-  "gaming pc", "gaming laptop", "gaming monitor",
-  "retro console", "neo geo", "playstation", "xbox",
-  "smart home", "robot vacuum", "air purifier",
+  "review:",
+  "hands-on:",
+  "unboxing",
+  "apple watch",
+  "iphone",
+  "galaxy s",
+  "pixel phone",
+  "gaming headset",
+  "gaming mouse",
+  "gaming keyboard",
+  "gaming pc",
+  "gaming laptop",
+  "gaming monitor",
+  "retro console",
+  "neo geo",
+  "playstation",
+  "xbox",
+  "smart home",
+  "robot vacuum",
+  "air purifier",
   // Software/services
-  "vpn", "antivirus", "password manager",
-  "streaming service", "netflix", "disney+",
+  "vpn",
+  "antivirus",
+  "password manager",
+  "streaming service",
+  "netflix",
+  "disney+",
   // Lifestyle
-  "recipe", "cookbook", "fashion",
-  "celebrity", "entertainment", "movie review",
-  "sports", "nfl", "nba", "mlb",
+  "recipe",
+  "cookbook",
+  "fashion",
+  "celebrity",
+  "entertainment",
+  "movie review",
+  "sports",
+  "nfl",
+  "nba",
+  "mlb",
   // Hardware noise (consumer-only)
-  "motherboard vrm", "external storage", "testing old drives",
-  "oled laptop", "affordable laptop", "budget laptop",
+  "motherboard vrm",
+  "external storage",
+  "testing old drives",
+  "oled laptop",
+  "affordable laptop",
+  "budget laptop",
 ];
 
 /**
@@ -365,11 +568,28 @@ function generateSourceId(url: string): string {
 /**
  * Detect category based on title and summary
  */
-function detectCategory(title: string, summary: string): "ai" | "quantum" | "robotics" | "fusion" | "compute" | "cybersecurity" | "general" {
+function detectCategory(
+  title: string,
+  summary: string
+):
+  | "ai"
+  | "quantum"
+  | "robotics"
+  | "fusion"
+  | "compute"
+  | "cybersecurity"
+  | "general" {
   const text = `${title} ${summary}`.toLowerCase();
 
   // Score each category by number of keyword matches
-  const scores: Record<string, number> = { ai: 0, quantum: 0, robotics: 0, fusion: 0, compute: 0, cybersecurity: 0 };
+  const scores: Record<string, number> = {
+    ai: 0,
+    quantum: 0,
+    robotics: 0,
+    fusion: 0,
+    compute: 0,
+    cybersecurity: 0,
+  };
 
   for (const [category, keywords] of Object.entries(CATEGORY_KEYWORDS)) {
     for (const keyword of keywords) {
@@ -383,14 +603,35 @@ function detectCategory(title: string, summary: string): "ai" | "quantum" | "rob
   const maxScore = Math.max(...Object.values(scores));
   if (maxScore === 0) return "general";
 
-  const topCategory = Object.entries(scores).find(([_, score]) => score === maxScore)?.[0];
-  return (topCategory as "ai" | "quantum" | "robotics" | "fusion" | "compute" | "cybersecurity") || "general";
+  const topCategory = Object.entries(scores).find(
+    ([_, score]) => score === maxScore
+  )?.[0];
+  return (
+    (topCategory as
+      | "ai"
+      | "quantum"
+      | "robotics"
+      | "fusion"
+      | "compute"
+      | "cybersecurity") || "general"
+  );
 }
 
 /**
  * Parse RSS XML and extract articles
  */
-function parseRSSXML(xml: string, sourceName: string, defaultCategory: "ai" | "quantum" | "robotics" | "fusion" | "compute" | "cybersecurity" | "general"): Omit<InsertNewsArticle, "id">[] {
+function parseRSSXML(
+  xml: string,
+  sourceName: string,
+  defaultCategory:
+    | "ai"
+    | "quantum"
+    | "robotics"
+    | "fusion"
+    | "compute"
+    | "cybersecurity"
+    | "general"
+): Omit<InsertNewsArticle, "id">[] {
   const articles: Omit<InsertNewsArticle, "id">[] = [];
 
   // Simple XML parsing for RSS items
@@ -406,38 +647,70 @@ function parseRSSXML(xml: string, sourceName: string, defaultCategory: "ai" | "q
   for (const item of items.slice(0, maxItems)) {
     try {
       // Extract title
-      const titleMatch = item.match(/<title[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/i);
-      const title = titleMatch?.[1]?.trim().replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&#8217;/g, "'").replace(/&#8211;/g, "–") || "";
+      const titleMatch = item.match(
+        /<title[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/i
+      );
+      const title =
+        titleMatch?.[1]
+          ?.trim()
+          .replace(/<[^>]+>/g, "")
+          .replace(/&amp;/g, "&")
+          .replace(/&#8217;/g, "'")
+          .replace(/&#8211;/g, "–") || "";
 
       // Extract link
-      const linkMatch = item.match(/<link[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/link>/i) ||
-                        item.match(/<link[^>]*href="([^"]+)"/i) ||
-                        item.match(/<id[^>]*>([\s\S]*?)<\/id>/i);
+      const linkMatch =
+        item.match(
+          /<link[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/link>/i
+        ) ||
+        item.match(/<link[^>]*href="([^"]+)"/i) ||
+        item.match(/<id[^>]*>([\s\S]*?)<\/id>/i);
       const url = linkMatch?.[1]?.trim() || "";
 
       // Extract description/summary
-      const descMatch = item.match(/<description[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/description>/i) ||
-                        item.match(/<summary[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/summary>/i) ||
-                        item.match(/<content[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/content>/i);
-      let summary = descMatch?.[1]?.trim().replace(/<[^>]+>/g, "").substring(0, 500) || "";
+      const descMatch =
+        item.match(
+          /<description[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/description>/i
+        ) ||
+        item.match(
+          /<summary[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/summary>/i
+        ) ||
+        item.match(
+          /<content[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/content>/i
+        );
+      let summary =
+        descMatch?.[1]
+          ?.trim()
+          .replace(/<[^>]+>/g, "")
+          .substring(0, 500) || "";
 
       // Extract published date
-      const dateMatch = item.match(/<pubDate[^>]*>([\s\S]*?)<\/pubDate>/i) ||
-                        item.match(/<published[^>]*>([\s\S]*?)<\/published>/i) ||
-                        item.match(/<updated[^>]*>([\s\S]*?)<\/updated>/i) ||
-                        item.match(/<dc:date[^>]*>([\s\S]*?)<\/dc:date>/i);
-      const publishedAt = dateMatch?.[1] ? new Date(dateMatch[1].trim()) : new Date();
+      const dateMatch =
+        item.match(/<pubDate[^>]*>([\s\S]*?)<\/pubDate>/i) ||
+        item.match(/<published[^>]*>([\s\S]*?)<\/published>/i) ||
+        item.match(/<updated[^>]*>([\s\S]*?)<\/updated>/i) ||
+        item.match(/<dc:date[^>]*>([\s\S]*?)<\/dc:date>/i);
+      const publishedAt = dateMatch?.[1]
+        ? new Date(dateMatch[1].trim())
+        : new Date();
 
       // Extract author
-      const authorMatch = item.match(/<author[^>]*>(?:<name>)?([\s\S]*?)(?:<\/name>)?<\/author>/i) ||
-                          item.match(/<dc:creator[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/dc:creator>/i);
-      const authorRaw = authorMatch?.[1]?.trim().replace(/<[^>]+>/g, "") || null;
+      const authorMatch =
+        item.match(
+          /<author[^>]*>(?:<name>)?([\s\S]*?)(?:<\/name>)?<\/author>/i
+        ) ||
+        item.match(
+          /<dc:creator[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/dc:creator>/i
+        );
+      const authorRaw =
+        authorMatch?.[1]?.trim().replace(/<[^>]+>/g, "") || null;
       const author = authorRaw ? authorRaw.substring(0, 500) : null;
 
       // Extract image
-      const imageMatch = item.match(/<media:thumbnail[^>]*url="([^"]+)"/i) ||
-                         item.match(/<enclosure[^>]*url="([^"]+)"[^>]*type="image/i) ||
-                         item.match(/<media:content[^>]*url="([^"]+)"/i);
+      const imageMatch =
+        item.match(/<media:thumbnail[^>]*url="([^"]+)"/i) ||
+        item.match(/<enclosure[^>]*url="([^"]+)"[^>]*type="image/i) ||
+        item.match(/<media:content[^>]*url="([^"]+)"/i);
       const imageUrl = imageMatch?.[1] || null;
 
       if (title && url) {
@@ -448,17 +721,31 @@ function parseRSSXML(xml: string, sourceName: string, defaultCategory: "ai" | "q
 
         // For category-specific feeds, trust the feed's category unless detection strongly disagrees
         // For general feeds, use keyword detection
-        let category: "ai" | "quantum" | "robotics" | "fusion" | "compute" | "cybersecurity" | "general";
+        let category:
+          | "ai"
+          | "quantum"
+          | "robotics"
+          | "fusion"
+          | "compute"
+          | "cybersecurity"
+          | "general";
         if (defaultCategory !== "general") {
           // Category-specific feed: use feed category, but allow re-categorization if detection is strong
           const detectedCategory = detectCategory(title, summary);
           category = defaultCategory;
           // Only override if detection found a DIFFERENT specific category with high confidence
-          if (detectedCategory !== "general" && detectedCategory !== defaultCategory) {
+          if (
+            detectedCategory !== "general" &&
+            detectedCategory !== defaultCategory
+          ) {
             // Count matches for detected vs default
             const text = `${title} ${summary}`.toLowerCase();
-            const detectedScore = CATEGORY_KEYWORDS[detectedCategory]?.filter(k => text.includes(k)).length || 0;
-            const defaultScore = CATEGORY_KEYWORDS[defaultCategory]?.filter(k => text.includes(k)).length || 0;
+            const detectedScore =
+              CATEGORY_KEYWORDS[detectedCategory]?.filter(k => text.includes(k))
+                .length || 0;
+            const defaultScore =
+              CATEGORY_KEYWORDS[defaultCategory]?.filter(k => text.includes(k))
+                .length || 0;
             if (detectedScore >= 2 && detectedScore > defaultScore) {
               category = detectedCategory;
             }
@@ -494,25 +781,42 @@ function parseRSSXML(xml: string, sourceName: string, defaultCategory: "ai" | "q
 /**
  * Fetch and parse a single RSS feed
  */
-async function fetchFeed(feedUrl: string, sourceName: string, defaultCategory: "ai" | "quantum" | "robotics" | "fusion" | "compute" | "cybersecurity" | "general"): Promise<Omit<InsertNewsArticle, "id">[]> {
+async function fetchFeed(
+  feedUrl: string,
+  sourceName: string,
+  defaultCategory:
+    | "ai"
+    | "quantum"
+    | "robotics"
+    | "fusion"
+    | "compute"
+    | "cybersecurity"
+    | "general"
+): Promise<Omit<InsertNewsArticle, "id">[]> {
   try {
     const response = await fetch(feedUrl, {
       headers: {
         "User-Agent": "SingularityDashboard/2.0 (Research News Aggregator)",
-        "Accept": "application/rss+xml, application/xml, text/xml, application/atom+xml, */*",
+        Accept:
+          "application/rss+xml, application/xml, text/xml, application/atom+xml, */*",
       },
       signal: AbortSignal.timeout(15000), // 15s timeout (some feeds are slow)
     });
 
     if (!response.ok) {
-      console.warn(`[${new Date().toLocaleTimeString()}] Failed to fetch ${feedUrl}: ${response.status}`);
+      console.warn(
+        `[${new Date().toLocaleTimeString()}] Failed to fetch ${feedUrl}: ${response.status}`
+      );
       return [];
     }
 
     const xml = await response.text();
     return parseRSSXML(xml, sourceName, defaultCategory);
   } catch (error: any) {
-    console.warn(`[${new Date().toLocaleTimeString()}] Error fetching ${feedUrl}:`, error?.message || error);
+    console.warn(
+      `[${new Date().toLocaleTimeString()}] Error fetching ${feedUrl}:`,
+      error?.message || error
+    );
     return [];
   }
 }
@@ -520,7 +824,11 @@ async function fetchFeed(feedUrl: string, sourceName: string, defaultCategory: "
 /**
  * Fetch all news from all sources and save to database
  */
-export async function fetchAllNews(): Promise<{ added: number; updated: number; errors: number }> {
+export async function fetchAllNews(): Promise<{
+  added: number;
+  updated: number;
+  errors: number;
+}> {
   const db = await getDb();
   if (!db) {
     console.warn("[NewsParser] Database not available");
@@ -534,7 +842,11 @@ export async function fetchAllNews(): Promise<{ added: number; updated: number; 
   for (const [sourceKey, sourceConfig] of Object.entries(NEWS_SOURCES)) {
     for (const feed of sourceConfig.feeds) {
       try {
-        const articles = await fetchFeed(feed.url, sourceConfig.name, feed.category);
+        const articles = await fetchFeed(
+          feed.url,
+          sourceConfig.name,
+          feed.category
+        );
 
         for (const article of articles) {
           try {
@@ -580,7 +892,15 @@ export async function fetchAllNews(): Promise<{ added: number; updated: number; 
  * Get news articles with optional filtering
  */
 export async function getNews(options: {
-  category?: "ai" | "quantum" | "robotics" | "fusion" | "compute" | "cybersecurity" | "general" | "all";
+  category?:
+    | "ai"
+    | "quantum"
+    | "robotics"
+    | "fusion"
+    | "compute"
+    | "cybersecurity"
+    | "general"
+    | "all";
   source?: string;
   limit?: number;
   offset?: number;
@@ -594,7 +914,15 @@ export async function getNews(options: {
     return [];
   }
 
-  const { category = "all", source, limit = 50, offset = 0, hoursAgo = 168, sortBy = "date", minRelevance = 0 } = options;
+  const {
+    category = "all",
+    source,
+    limit = 50,
+    offset = 0,
+    hoursAgo = 168,
+    sortBy = "date",
+    minRelevance = 0,
+  } = options;
 
   const conditions = [];
 
@@ -619,9 +947,10 @@ export async function getNews(options: {
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
   // Choose sort order
-  const orderClause = sortBy === "relevance"
-    ? [desc(newsArticles.relevanceScore), desc(newsArticles.publishedAt)]
-    : [desc(newsArticles.publishedAt)];
+  const orderClause =
+    sortBy === "relevance"
+      ? [desc(newsArticles.relevanceScore), desc(newsArticles.publishedAt)]
+      : [desc(newsArticles.publishedAt)];
 
   const articles = await db
     .select()

@@ -6,8 +6,12 @@ import path from "path";
 import { defineConfig } from "vite";
 import { vitePluginManusRuntime } from "vite-plugin-manus-runtime";
 
-
-const plugins = [react(), tailwindcss(), jsxLocPlugin(), vitePluginManusRuntime()];
+const plugins = [
+  react(),
+  tailwindcss(),
+  jsxLocPlugin(),
+  vitePluginManusRuntime(),
+];
 
 export default defineConfig({
   plugins,
@@ -26,17 +30,23 @@ export default defineConfig({
     emptyOutDir: true,
     rollupOptions: {
       output: {
-        manualChunks: (id) => {
+        manualChunks: id => {
           // Three.js ecosystem — largest chunk, load only when needed
-          if (id.includes('three') || id.includes('@react-three')) return 'three';
+          if (id.includes("three") || id.includes("@react-three"))
+            return "three";
           // Chart libraries
-          if (id.includes('chart.js') || id.includes('recharts')) return 'charts';
+          if (id.includes("chart.js") || id.includes("recharts"))
+            return "charts";
           // Animation
-          if (id.includes('framer-motion')) return 'motion';
+          if (id.includes("framer-motion")) return "motion";
           // React core
-          if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) return 'react';
+          if (
+            id.includes("node_modules/react") ||
+            id.includes("node_modules/react-dom")
+          )
+            return "react";
           // All other vendor deps
-          if (id.includes('node_modules')) return 'vendor';
+          if (id.includes("node_modules")) return "vendor";
         },
       },
     },

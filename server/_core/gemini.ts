@@ -1,5 +1,13 @@
 import { ENV } from "./env";
-import type { InvokeParams, InvokeResult, Message, MessageContent, TextContent, ImageContent, FileContent } from "./llm";
+import type {
+  InvokeParams,
+  InvokeResult,
+  Message,
+  MessageContent,
+  TextContent,
+  ImageContent,
+  FileContent,
+} from "./llm";
 
 const ensureArray = (
   value: MessageContent | MessageContent[]
@@ -76,7 +84,9 @@ const assertApiKey = () => {
  * Invoke Gemini 3 Flash model via Manus Forge API
  * Uses gemini-3.0-flash-latest for optimal performance
  */
-export async function invokeGemini(params: InvokeParams): Promise<InvokeResult> {
+export async function invokeGemini(
+  params: InvokeParams
+): Promise<InvokeResult> {
   assertApiKey();
 
   const { messages } = params;

@@ -1,4 +1,13 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean, json } from "drizzle-orm/mysql-core";
+import {
+  int,
+  mysqlEnum,
+  mysqlTable,
+  text,
+  timestamp,
+  varchar,
+  boolean,
+  json,
+} from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -35,7 +44,17 @@ export const newsArticles = mysqlTable("news_articles", {
   /** Source name: nature, science, arxiv, mit_tech_review, ieee, reuters, wired */
   source: varchar("source", { length: 64 }).notNull(),
   /** Category: ai, quantum, robotics, fusion, compute, general */
-  category: mysqlEnum("category", ["ai", "quantum", "robotics", "fusion", "compute", "cybersecurity", "general"]).default("general").notNull(),
+  category: mysqlEnum("category", [
+    "ai",
+    "quantum",
+    "robotics",
+    "fusion",
+    "compute",
+    "cybersecurity",
+    "general",
+  ])
+    .default("general")
+    .notNull(),
   /** Article title */
   title: varchar("title", { length: 512 }).notNull(),
   /** Article summary/description */
@@ -79,9 +98,21 @@ export const breakthroughAlerts = mysqlTable("breakthrough_alerts", {
   /** Reference to the news article */
   articleId: int("articleId").notNull(),
   /** Alert severity: low, medium, high, critical */
-  severity: mysqlEnum("severity", ["low", "medium", "high", "critical"]).default("medium").notNull(),
+  severity: mysqlEnum("severity", ["low", "medium", "high", "critical"])
+    .default("medium")
+    .notNull(),
   /** Category of the breakthrough */
-  category: mysqlEnum("category", ["ai", "quantum", "robotics", "fusion", "compute", "cybersecurity", "general"]).default("general").notNull(),
+  category: mysqlEnum("category", [
+    "ai",
+    "quantum",
+    "robotics",
+    "fusion",
+    "compute",
+    "cybersecurity",
+    "general",
+  ])
+    .default("general")
+    .notNull(),
   /** Matched keywords that triggered the alert */
   matchedKeywords: json("matchedKeywords").$type<string[]>().notNull(),
   /** Breakthrough score (0-100) */

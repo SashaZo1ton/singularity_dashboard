@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { useAudioEngine } from '@/hooks/useAudioEngine';
+import { useEffect, useRef } from "react";
+import { useAudioEngine } from "@/hooks/useAudioEngine";
 
 export function AudioVisualizer() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -15,14 +15,14 @@ export function AudioVisualizer() {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
     const render = () => {
       const dataArray = getAudioData();
       const width = canvas.width;
       const height = canvas.height;
-      
+
       ctx.clearRect(0, 0, width, height);
 
       // Draw frequency bars with glow effect
@@ -34,12 +34,17 @@ export function AudioVisualizer() {
 
         // Glow layer
         ctx.shadowBlur = 6;
-        ctx.shadowColor = 'rgba(0, 240, 255, 0.5)';
+        ctx.shadowColor = "rgba(0, 240, 255, 0.5)";
 
-        const gradient = ctx.createLinearGradient(0, height, 0, height - barHeight);
-        gradient.addColorStop(0, 'rgba(0, 240, 255, 0.1)');
-        gradient.addColorStop(0.5, 'rgba(0, 240, 255, 0.4)');
-        gradient.addColorStop(1, 'rgba(0, 240, 255, 0.9)');
+        const gradient = ctx.createLinearGradient(
+          0,
+          height,
+          0,
+          height - barHeight
+        );
+        gradient.addColorStop(0, "rgba(0, 240, 255, 0.1)");
+        gradient.addColorStop(0.5, "rgba(0, 240, 255, 0.4)");
+        gradient.addColorStop(1, "rgba(0, 240, 255, 0.9)");
 
         ctx.fillStyle = gradient;
         ctx.fillRect(x, height - barHeight, barWidth, barHeight);
@@ -51,7 +56,7 @@ export function AudioVisualizer() {
       }
 
       // Draw center line
-      ctx.strokeStyle = 'rgba(0, 240, 255, 0.15)';
+      ctx.strokeStyle = "rgba(0, 240, 255, 0.15)";
       ctx.lineWidth = 0.5;
       ctx.beginPath();
       ctx.moveTo(0, height / 2);
@@ -72,10 +77,10 @@ export function AudioVisualizer() {
 
   return (
     <div className="w-full h-full flex items-center justify-center">
-      <canvas 
-        ref={canvasRef} 
-        width={200} 
-        height={40} 
+      <canvas
+        ref={canvasRef}
+        width={200}
+        height={40}
         className="w-full h-full opacity-90"
       />
     </div>

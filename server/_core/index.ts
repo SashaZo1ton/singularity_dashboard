@@ -60,10 +60,12 @@ async function startServer() {
 
   server.listen(port, () => {
     console.log(`Server running on http://localhost:${port}/`);
-    
+
     // Start auto-refresh for news every 60 minutes
     startAutoRefresh(60);
-    console.log('[DailyUpdate] Auto-refresh started: news will be updated every 60 minutes');
+    console.log(
+      "[DailyUpdate] Auto-refresh started: news will be updated every 60 minutes"
+    );
   });
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback } from "react";
 
 export function useAudioEngine() {
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -6,7 +6,8 @@ export function useAudioEngine() {
   const analyserRef = useRef<AnalyserNode | null>(null);
   const musicAudioRef = useRef<HTMLAudioElement | null>(null);
 
-  const MUSIC_URL = 'https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/RuUdXOvWwggXGNUY.mp3';
+  const MUSIC_URL =
+    "https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/RuUdXOvWwggXGNUY.mp3";
   const MUSIC_VOLUME = 0.3;
   const DUCK_VOLUME = 0.08;
 
@@ -20,11 +21,12 @@ export function useAudioEngine() {
   const initAudio = useCallback(() => {
     if (audioContextRef.current) return;
 
-    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+    const AudioContextClass =
+      window.AudioContext || (window as any).webkitAudioContext;
     const ctx = new AudioContextClass();
     audioContextRef.current = ctx;
 
-    if (ctx.state === 'suspended') {
+    if (ctx.state === "suspended") {
       ctx.resume();
     }
 
@@ -55,7 +57,7 @@ export function useAudioEngine() {
     const ctx = audioContextRef.current;
 
     const osc = ctx.createOscillator();
-    osc.type = 'sine';
+    osc.type = "sine";
     osc.frequency.setValueAtTime(800, ctx.currentTime);
     osc.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime + 0.05);
 
@@ -88,14 +90,17 @@ export function useAudioEngine() {
   }, []);
 
   // Set music volume from slider
-  const setMusicVolume = useCallback((vol: number) => {
-    const clamped = Math.max(0, Math.min(1, vol));
-    musicVolumeRef.current = clamped;
-    setMusicVolumeState(clamped);
-    if (musicAudioRef.current && !isMuted) {
-      musicAudioRef.current.volume = clamped;
-    }
-  }, [isMuted]);
+  const setMusicVolume = useCallback(
+    (vol: number) => {
+      const clamped = Math.max(0, Math.min(1, vol));
+      musicVolumeRef.current = clamped;
+      setMusicVolumeState(clamped);
+      if (musicAudioRef.current && !isMuted) {
+        musicAudioRef.current.volume = clamped;
+      }
+    },
+    [isMuted]
+  );
 
   // Restore music volume
   const restoreMusic = useCallback(() => {
@@ -113,56 +118,74 @@ export function useAudioEngine() {
     }, stepTime);
   }, []);
 
-  const speakTime = useCallback((years: number, days: number, hours: number, minutes: number) => {
-    if (isMuted) return;
+  const speakTime = useCallback(
+    (years: number, days: number, hours: number, minutes: number) => {
+      if (isMuted) return;
 
-    duckMusic();
+      duckMusic();
 
-    const text = `Time remaining to Singularity: ${years} years, ${days} days, ${hours} hours, and ${minutes} minutes.`;
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = 0.9;
-    utterance.pitch = 0.8;
-    utterance.volume = 1.0;
-    
-    const voices = window.speechSynthesis.getVoices();
-    const roboticVoice = voices.find(v => v.name.includes('Google US English') || v.name.includes('Samantha') || v.name.includes('Daniel'));
-    if (roboticVoice) utterance.voice = roboticVoice;
+      const text = `Time remaining to Singularity: ${years} years, ${days} days, ${hours} hours, and ${minutes} minutes.`;
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 0.9;
+      utterance.pitch = 0.8;
+      utterance.volume = 1.0;
 
-    utterance.onend = () => restoreMusic();
-    utterance.onerror = () => restoreMusic();
+      const voices = window.speechSynthesis.getVoices();
+      const roboticVoice = voices.find(
+        v =>
+          v.name.includes("Google US English") ||
+          v.name.includes("Samantha") ||
+          v.name.includes("Daniel")
+      );
+      if (roboticVoice) utterance.voice = roboticVoice;
 
-    window.speechSynthesis.speak(utterance);
-  }, [isMuted, duckMusic, restoreMusic]);
+      utterance.onend = () => restoreMusic();
+      utterance.onerror = () => restoreMusic();
 
-  const speakMetrics = useCallback((title: string, metrics: { label: string; value: string }[]) => {
-    if (isMuted) return;
+      window.speechSynthesis.speak(utterance);
+    },
+    [isMuted, duckMusic, restoreMusic]
+  );
 
-    duckMusic();
+  const speakMetrics = useCallback(
+    (title: string, metrics: { label: string; value: string }[]) => {
+      if (isMuted) return;
 
-    const metricsText = metrics.map(m => `${m.label} is ${m.value}`).join('. ');
-    const text = `Analyzing ${title}. ${metricsText}`;
-    
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = 0.95;
-    utterance.pitch = 0.9;
-    utterance.volume = 1.0;
-    
-    const voices = window.speechSynthesis.getVoices();
-    const roboticVoice = voices.find(v => v.name.includes('Google US English') || v.name.includes('Samantha') || v.name.includes('Daniel'));
-    if (roboticVoice) utterance.voice = roboticVoice;
+      duckMusic();
 
-    utterance.onend = () => restoreMusic();
-    utterance.onerror = () => restoreMusic();
+      const metricsText = metrics
+        .map(m => `${m.label} is ${m.value}`)
+        .join(". ");
+      const text = `Analyzing ${title}. ${metricsText}`;
 
-    window.speechSynthesis.speak(utterance);
-  }, [isMuted, duckMusic, restoreMusic]);
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 0.95;
+      utterance.pitch = 0.9;
+      utterance.volume = 1.0;
+
+      const voices = window.speechSynthesis.getVoices();
+      const roboticVoice = voices.find(
+        v =>
+          v.name.includes("Google US English") ||
+          v.name.includes("Samantha") ||
+          v.name.includes("Daniel")
+      );
+      if (roboticVoice) utterance.voice = roboticVoice;
+
+      utterance.onend = () => restoreMusic();
+      utterance.onerror = () => restoreMusic();
+
+      window.speechSynthesis.speak(utterance);
+    },
+    [isMuted, duckMusic, restoreMusic]
+  );
 
   const playTickSound = useCallback(() => {
     if (!audioContextRef.current || !analyserRef.current || isMuted) return;
     const ctx = audioContextRef.current;
 
     const osc = ctx.createOscillator();
-    osc.type = 'triangle';
+    osc.type = "triangle";
     osc.frequency.setValueAtTime(1200, ctx.currentTime);
     osc.frequency.exponentialRampToValueAtTime(800, ctx.currentTime + 0.02);
 
@@ -182,7 +205,7 @@ export function useAudioEngine() {
     const ctx = audioContextRef.current;
 
     const osc = ctx.createOscillator();
-    osc.type = 'square';
+    osc.type = "square";
     osc.frequency.setValueAtTime(2000, ctx.currentTime);
     osc.frequency.exponentialRampToValueAtTime(500, ctx.currentTime + 0.1);
 
@@ -202,19 +225,19 @@ export function useAudioEngine() {
     const ctx = audioContextRef.current;
 
     const osc1 = ctx.createOscillator();
-    osc1.type = 'sine';
+    osc1.type = "sine";
     osc1.frequency.setValueAtTime(100, ctx.currentTime);
     osc1.frequency.exponentialRampToValueAtTime(400, ctx.currentTime + 0.3);
-    
+
     const gain1 = ctx.createGain();
     gain1.gain.setValueAtTime(0.2, ctx.currentTime);
     gain1.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
 
     const osc2 = ctx.createOscillator();
-    osc2.type = 'triangle';
+    osc2.type = "triangle";
     osc2.frequency.setValueAtTime(2000, ctx.currentTime);
     osc2.frequency.linearRampToValueAtTime(4000, ctx.currentTime + 0.2);
-    
+
     const gain2 = ctx.createGain();
     gain2.gain.setValueAtTime(0.05, ctx.currentTime);
     gain2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
@@ -235,10 +258,10 @@ export function useAudioEngine() {
     const ctx = audioContextRef.current;
 
     const osc = ctx.createOscillator();
-    osc.type = 'sine';
+    osc.type = "sine";
     osc.frequency.setValueAtTime(400, ctx.currentTime);
     osc.frequency.exponentialRampToValueAtTime(100, ctx.currentTime + 0.2);
-    
+
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.15, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
@@ -259,40 +282,52 @@ export function useAudioEngine() {
       // Without crossOrigin, browser loads audio normally without CORS preflight
       music.loop = true;
       music.volume = musicVolumeRef.current;
-      music.preload = 'auto';
+      music.preload = "auto";
       musicAudioRef.current = music;
 
       // Set src after configuring — triggers load
       music.src = MUSIC_URL;
 
-      music.addEventListener('canplaythrough', () => {
-        console.log('[Audio] Music ready to play');
-      }, { once: true });
+      music.addEventListener(
+        "canplaythrough",
+        () => {
+          console.log("[Audio] Music ready to play");
+        },
+        { once: true }
+      );
 
-      music.addEventListener('error', (e) => {
-        console.warn('[Audio] Music load error:', music.error?.message || 'unknown');
+      music.addEventListener("error", e => {
+        console.warn(
+          "[Audio] Music load error:",
+          music.error?.message || "unknown"
+        );
         musicAudioRef.current = null;
       });
 
       const playPromise = music.play();
       if (playPromise) {
-        playPromise.then(() => {
-          console.log('[Audio] Music playing successfully');
-        }).catch(e => {
-          console.warn('[Audio] Music autoplay blocked, will retry on interaction:', e.message);
-          // Don't null out the ref — we'll retry on next interaction
-        });
+        playPromise
+          .then(() => {
+            console.log("[Audio] Music playing successfully");
+          })
+          .catch(e => {
+            console.warn(
+              "[Audio] Music autoplay blocked, will retry on interaction:",
+              e.message
+            );
+            // Don't null out the ref — we'll retry on next interaction
+          });
       }
     } else if (musicAudioRef.current.paused) {
       musicAudioRef.current.play().catch(e => {
-        console.warn('[Audio] Music resume failed:', e.message);
+        console.warn("[Audio] Music resume failed:", e.message);
       });
     }
   }, []);
 
   const playSystemVoice = useCallback(() => {
     if (isMuted) return;
-    
+
     // Start background music
     startMusic();
 
@@ -300,55 +335,59 @@ export function useAudioEngine() {
     duckMusic();
 
     // Play JARVIS system init voice
-    const audio = new Audio('/audio/system_init.wav');
+    const audio = new Audio("/audio/system_init.wav");
     audio.volume = 0.8;
-    
+
     audio.onended = () => restoreMusic();
     audio.onerror = () => {
-      console.warn('[Audio] system_init.wav not found, restoring music');
+      console.warn("[Audio] system_init.wav not found, restoring music");
       restoreMusic();
     };
 
     audio.play().catch(e => {
-      console.warn('[Audio] Voice play failed:', e.message);
+      console.warn("[Audio] Voice play failed:", e.message);
       restoreMusic();
     });
   }, [isMuted, startMusic, duckMusic, restoreMusic]);
 
-  const speakText = useCallback((text: string) => {
-    if (isMuted) return;
+  const speakText = useCallback(
+    (text: string) => {
+      if (isMuted) return;
 
-    window.speechSynthesis.cancel();
-    duckMusic();
+      window.speechSynthesis.cancel();
+      duckMusic();
 
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = 0.95;
-    utterance.pitch = 0.85;
-    utterance.volume = 1.0;
-    
-    const voices = window.speechSynthesis.getVoices();
-    const roboticVoice = voices.find(v => 
-      v.name.includes('Google US English') || 
-      v.name.includes('Samantha') || 
-      v.name.includes('Daniel') ||
-      v.name.includes('Alex')
-    );
-    if (roboticVoice) utterance.voice = roboticVoice;
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 0.95;
+      utterance.pitch = 0.85;
+      utterance.volume = 1.0;
 
-    utterance.onstart = () => setIsSpeaking(true);
-    
-    utterance.onend = () => {
-      setIsSpeaking(false);
-      restoreMusic();
-    };
+      const voices = window.speechSynthesis.getVoices();
+      const roboticVoice = voices.find(
+        v =>
+          v.name.includes("Google US English") ||
+          v.name.includes("Samantha") ||
+          v.name.includes("Daniel") ||
+          v.name.includes("Alex")
+      );
+      if (roboticVoice) utterance.voice = roboticVoice;
 
-    utterance.onerror = () => {
-      setIsSpeaking(false);
-      restoreMusic();
-    };
+      utterance.onstart = () => setIsSpeaking(true);
 
-    window.speechSynthesis.speak(utterance);
-  }, [isMuted, duckMusic, restoreMusic]);
+      utterance.onend = () => {
+        setIsSpeaking(false);
+        restoreMusic();
+      };
+
+      utterance.onerror = () => {
+        setIsSpeaking(false);
+        restoreMusic();
+      };
+
+      window.speechSynthesis.speak(utterance);
+    },
+    [isMuted, duckMusic, restoreMusic]
+  );
 
   const stopSpeaking = useCallback(() => {
     window.speechSynthesis.cancel();
@@ -364,19 +403,19 @@ export function useAudioEngine() {
       setTimeout(() => startMusic(), 100);
       return;
     }
-    
-    if (audioContextRef.current.state === 'suspended') {
+
+    if (audioContextRef.current.state === "suspended") {
       audioContextRef.current.resume();
     }
 
     const newMutedState = !isMuted;
     setIsMuted(newMutedState);
-    
+
     // Mute/unmute synth sounds via Web Audio API
     if (masterGainRef.current) {
       masterGainRef.current.gain.setTargetAtTime(
-        newMutedState ? 0 : 0.3, 
-        audioContextRef.current.currentTime, 
+        newMutedState ? 0 : 0.3,
+        audioContextRef.current.currentTime,
         0.1
       );
     }
@@ -388,7 +427,9 @@ export function useAudioEngine() {
       }
     } else {
       if (musicAudioRef.current && musicAudioRef.current.paused) {
-        musicAudioRef.current.play().catch(e => console.warn('[Audio] Resume failed:', e.message));
+        musicAudioRef.current
+          .play()
+          .catch(e => console.warn("[Audio] Resume failed:", e.message));
       } else if (!musicAudioRef.current) {
         startMusic();
       }
@@ -400,10 +441,13 @@ export function useAudioEngine() {
     return () => {
       if (musicAudioRef.current) {
         musicAudioRef.current.pause();
-        musicAudioRef.current.src = '';
+        musicAudioRef.current.src = "";
         musicAudioRef.current = null;
       }
-      if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+      if (
+        audioContextRef.current &&
+        audioContextRef.current.state !== "closed"
+      ) {
         audioContextRef.current.close();
       }
     };
@@ -427,6 +471,6 @@ export function useAudioEngine() {
     toggleMute,
     getAudioData,
     isMuted,
-    isInitialized
+    isInitialized,
   };
 }

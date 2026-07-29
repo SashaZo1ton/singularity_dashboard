@@ -2,7 +2,11 @@ import { getDb } from "./db";
 import { newsArticles, breakthroughAlerts } from "../drizzle/schema";
 import { desc, sql, gte, and, eq } from "drizzle-orm";
 import { fetchAllNews, getNewsStats } from "./newsParser";
-import { scanForBreakthroughs, sendBreakthroughNotifications, getAlertStats } from "./breakthroughDetector";
+import {
+  scanForBreakthroughs,
+  sendBreakthroughNotifications,
+  getAlertStats,
+} from "./breakthroughDetector";
 import { notifyOwner } from "./_core/notification";
 import { enrichNewArticles, backfillSourceTiers } from "./newsEnricher";
 
@@ -45,7 +49,9 @@ export interface DailyUpdateResult {
  * 3. Send notifications for high-priority breakthroughs
  * 4. Generate and send daily report via notifyOwner
  */
-export async function runDailyUpdate(sendReport: boolean = true): Promise<DailyUpdateResult> {
+export async function runDailyUpdate(
+  sendReport: boolean = true
+): Promise<DailyUpdateResult> {
   const startTime = Date.now();
   const timestamp = new Date().toISOString();
 
@@ -56,7 +62,9 @@ export async function runDailyUpdate(sendReport: boolean = true): Promise<DailyU
   let newsResult = { added: 0, updated: 0, errors: 0 };
   try {
     newsResult = await fetchAllNews();
-    console.log(`[DailyUpdate] News fetched: ${newsResult.added} new, ${newsResult.updated} updated, ${newsResult.errors} errors`);
+    console.log(
+      `[DailyUpdate] News fetched: ${newsResult.added} new, ${newsResult.updated} updated, ${newsResult.errors} errors`
+    );
   } catch (error) {
     console.error("[DailyUpdate] Error fetching news:", error);
     newsResult.errors = 1;
@@ -64,10 +72,16 @@ export async function runDailyUpdate(sendReport: boolean = true): Promise<DailyU
 
   // Step 2: Scan for breakthroughs
   console.log("[DailyUpdate] Step 2: Scanning for breakthroughs...");
-  let breakthroughResult = { scanned: 0, breakthroughs: 0, alerts: [] as any[] };
+  let breakthroughResult = {
+    scanned: 0,
+    breakthroughs: 0,
+    alerts: [] as any[],
+  };
   try {
     breakthroughResult = await scanForBreakthroughs();
-    console.log(`[DailyUpdate] Scanned ${breakthroughResult.scanned} articles, found ${breakthroughResult.breakthroughs} breakthroughs`);
+    console.log(
+      `[DailyUpdate] Scanned ${breakthroughResult.scanned} articles, found ${breakthroughResult.breakthroughs} breakthroughs`
+    );
   } catch (error) {
     console.error("[DailyUpdate] Error scanning breakthroughs:", error);
   }
@@ -77,7 +91,9 @@ export async function runDailyUpdate(sendReport: boolean = true): Promise<DailyU
   let notificationResult = { sent: 0, failed: 0 };
   try {
     notificationResult = await sendBreakthroughNotifications();
-    console.log(`[DailyUpdate] Notifications: ${notificationResult.sent} sent, ${notificationResult.failed} failed`);
+    console.log(
+      `[DailyUpdate] Notifications: ${notificationResult.sent} sent, ${notificationResult.failed} failed`
+    );
   } catch (error) {
     console.error("[DailyUpdate] Error sending notifications:", error);
   }
@@ -85,8 +101,13 @@ export async function runDailyUpdate(sendReport: boolean = true): Promise<DailyU
   // Step 4: Gather statistics
   console.log("[DailyUpdate] Step 4: Gathering statistics...");
   let newsStats = { total: 0, byCategory: [] as any[], bySource: [] as any[] };
-  let recentBreakthroughs: { title: string; severity: string; score: number; category: string }[] = [];
-  
+  let recentBreakthroughs: {
+    title: string;
+    severity: string;
+    score: number;
+    category: string;
+  }[] = [];
+
   try {
     newsStats = await getNewsStats();
   } catch (error) {
@@ -109,7 +130,7 @@ export async function runDailyUpdate(sendReport: boolean = true): Promise<DailyU
         .where(gte(breakthroughAlerts.triggeredAt, cutoff))
         .orderBy(desc(breakthroughAlerts.score))
         .limit(10);
-      
+
       recentBreakthroughs = recent;
     }
   } catch (error) {
@@ -132,13 +153,15 @@ export async function runDailyUpdate(sendReport: boolean = true): Promise<DailyU
         newsStats,
         recentBreakthroughs,
       });
-      
+
       reportSent = await notifyOwner({
         title: report.title,
         content: report.content,
       });
-      
-      console.log(`[DailyUpdate] Report ${reportSent ? "sent successfully" : "failed to send"}`);
+
+      console.log(
+        `[DailyUpdate] Report ${reportSent ? "sent successfully" : "failed to send"}`
+      );
     } catch (error) {
       console.error("[DailyUpdate] Error sending report:", error);
     }
@@ -179,10 +202,18 @@ interface ReportData {
   breakthroughResult: { scanned: number; found: number };
   notificationResult: { sent: number; failed: number };
   newsStats: { total: number; byCategory: any[]; bySource: any[] };
-  recentBreakthroughs: { title: string; severity: string; score: number; category: string }[];
+  recentBreakthroughs: {
+    title: string;
+    severity: string;
+    score: number;
+    category: string;
+  }[];
 }
 
-function generateDailyReport(data: ReportData): { title: string; content: string } {
+function generateDailyReport(data: ReportData): {
+  title: string;
+  content: string;
+} {
   const date = new Date(data.timestamp);
   const dateStr = date.toLocaleDateString("ru-RU", {
     year: "numeric",
@@ -214,7 +245,10 @@ function generateDailyReport(data: ReportData): { title: string; content: string
 
   // Build category stats
   const categoryLines = data.newsStats.byCategory
-    .map((c: any) => `  ${categoryEmoji[c.category] || "📄"} ${c.category}: ${c.count}`)
+    .map(
+      (c: any) =>
+        `  ${categoryEmoji[c.category] || "📄"} ${c.category}: ${c.count}`
+    )
     .join("\n");
 
   // Build source stats
@@ -229,7 +263,7 @@ function generateDailyReport(data: ReportData): { title: string; content: string
   if (data.recentBreakthroughs.length > 0) {
     const breakthroughLines = data.recentBreakthroughs
       .map(
-        (b) =>
+        b =>
           `  ${severityEmoji[b.severity] || "📄"} [${b.severity.toUpperCase()}] ${categoryEmoji[b.category] || ""} ${b.title.substring(0, 100)}${b.title.length > 100 ? "..." : ""} (Score: ${b.score})`
       )
       .join("\n");
@@ -285,17 +319,19 @@ export function startAutoRefresh(intervalMinutes: number = 60): void {
     stopAutoRefresh();
   }
 
-  console.log(`[DailyUpdate] Starting auto-refresh every ${intervalMinutes} minutes`);
+  console.log(
+    `[DailyUpdate] Starting auto-refresh every ${intervalMinutes} minutes`
+  );
 
   // Run immediately on start
-  runQuickRefresh().catch((err) =>
+  runQuickRefresh().catch(err =>
     console.error("[DailyUpdate] Initial refresh error:", err)
   );
 
   // Then run on interval
   autoRefreshInterval = setInterval(
     () => {
-      runQuickRefresh().catch((err) =>
+      runQuickRefresh().catch(err =>
         console.error("[DailyUpdate] Auto-refresh error:", err)
       );
     },
@@ -321,20 +357,29 @@ async function runQuickRefresh(): Promise<void> {
   console.log("[DailyUpdate] Running quick refresh...");
   try {
     const newsResult = await fetchAllNews();
-    console.log(`[DailyUpdate] Quick refresh: ${newsResult.added} new articles`);
+    console.log(
+      `[DailyUpdate] Quick refresh: ${newsResult.added} new articles`
+    );
 
     if (newsResult.added > 0) {
       // LLM enrichment: classify and score new articles
       try {
         const enrichResult = await enrichNewArticles(30);
-        console.log(`[DailyUpdate] LLM enrichment: ${enrichResult.enriched} articles enriched`);
+        console.log(
+          `[DailyUpdate] LLM enrichment: ${enrichResult.enriched} articles enriched`
+        );
       } catch (enrichError) {
-        console.error("[DailyUpdate] LLM enrichment error (non-fatal):", enrichError);
+        console.error(
+          "[DailyUpdate] LLM enrichment error (non-fatal):",
+          enrichError
+        );
       }
 
       const breakthroughResult = await scanForBreakthroughs();
       if (breakthroughResult.breakthroughs > 0) {
-        console.log(`[DailyUpdate] Found ${breakthroughResult.breakthroughs} new breakthroughs`);
+        console.log(
+          `[DailyUpdate] Found ${breakthroughResult.breakthroughs} new breakthroughs`
+        );
         await sendBreakthroughNotifications();
       }
     }
