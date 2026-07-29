@@ -189,7 +189,7 @@ export function CountdownTimer() {
 
         {/* Big digits — years */}
         <text
-          x={CX - 10} y={196}
+          x={CX - 30} y={196}
           textAnchor="end"
           fill="white"
           fontSize="36"
@@ -202,7 +202,7 @@ export function CountdownTimer() {
 
         {/* Colon separator */}
         <text
-          x={CX} y={194}
+          x={CX - 18} y={194}
           textAnchor="middle"
           fill="rgba(0,200,255,0.40)"
           fontSize="22"
@@ -214,7 +214,7 @@ export function CountdownTimer() {
 
         {/* Big digits — days */}
         <text
-          x={CX + 10} y={196}
+          x={CX - 6} y={196}
           textAnchor="start"
           fill="white"
           fontSize="36"
@@ -226,10 +226,10 @@ export function CountdownTimer() {
         </text>
 
         {/* Sub-labels YRS / DAYS */}
-        <text x={CX - 10} y={208} textAnchor="end"
+        <text x={CX - 30} y={208} textAnchor="end"
           fill="rgba(0,220,255,0.45)" fontSize="7.5"
           fontFamily="Orbitron, monospace" letterSpacing="2">YRS</text>
-        <text x={CX + 10} y={208} textAnchor="start"
+        <text x={CX - 6} y={208} textAnchor="start"
           fill="rgba(0,220,255,0.45)" fontSize="7.5"
           fontFamily="Orbitron, monospace" letterSpacing="2">DAYS</text>
 
