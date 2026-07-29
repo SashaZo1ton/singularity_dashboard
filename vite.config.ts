@@ -39,13 +39,7 @@ export default defineConfig({
             return "charts";
           // Animation
           if (id.includes("framer-motion")) return "motion";
-          // React core
-          if (
-            id.includes("node_modules/react") ||
-            id.includes("node_modules/react-dom")
-          )
-            return "react";
-          // All other vendor deps
+          // React + all vendor deps in one chunk to avoid circular ESM issues
           if (id.includes("node_modules")) return "vendor";
         },
       },
