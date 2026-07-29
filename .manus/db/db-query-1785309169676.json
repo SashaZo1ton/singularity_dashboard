@@ -1,0 +1,160 @@
+{
+  "query": "\n(SELECT title, source, category, publishedAt FROM news_articles WHERE category = 'ai' ORDER BY publishedAt DESC LIMIT 5)\nUNION ALL\n(SELECT title, source, category, publishedAt FROM news_articles WHERE category = 'fusion' ORDER BY publishedAt DESC LIMIT 5)\nUNION ALL\n(SELECT title, source, category, publishedAt FROM news_articles WHERE category = 'robotics' ORDER BY publishedAt DESC LIMIT 5)\nUNION ALL\n(SELECT title, source, category, publishedAt FROM news_articles WHERE category = 'compute' ORDER BY publishedAt DESC LIMIT 5)\nUNION ALL\n(SELECT title, source, category, publishedAt FROM news_articles WHERE category = 'quantum' ORDER BY publishedAt DESC LIMIT 5);\n",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 42YoEbsT3UvpaBL.root --database hADcW8Q5XGrUqJxbwPzevx --execute \n(SELECT title, source, category, publishedAt FROM news_articles WHERE category = 'ai' ORDER BY publishedAt DESC LIMIT 5)\nUNION ALL\n(SELECT title, source, category, publishedAt FROM news_articles WHERE category = 'fusion' ORDER BY publishedAt DESC LIMIT 5)\nUNION ALL\n(SELECT title, source, category, publishedAt FROM news_articles WHERE category = 'robotics' ORDER BY publishedAt DESC LIMIT 5)\nUNION ALL\n(SELECT title, source, category, publishedAt FROM news_articles WHERE category = 'compute' ORDER BY publishedAt DESC LIMIT 5)\nUNION ALL\n(SELECT title, source, category, publishedAt FROM news_articles WHERE category = 'quantum' ORDER BY publishedAt DESC LIMIT 5);\n",
+  "rows": [
+    {
+      "title": "Amortising Trajectory Optimisation for Residual MPC via Implicit Contact Differentiation",
+      "source": "arxiv_robotics",
+      "category": "fusion",
+      "publishedAt": "2026-07-29 04:00:00"
+    },
+    {
+      "title": "Wendelstein 7-X designing 2-MW gyrotrons to upgrade heating system",
+      "source": "ans_nuclear_newswire",
+      "category": "fusion",
+      "publishedAt": "2026-07-28 20:45:47"
+    },
+    {
+      "title": "Five states named Nuclear Lifecycle Innovation Campus finalists",
+      "source": "ans_nuclear_newswire",
+      "category": "fusion",
+      "publishedAt": "2026-07-28 17:46:58"
+    },
+    {
+      "title": "New frontiers",
+      "source": "ans_nuclear_newswire",
+      "category": "fusion",
+      "publishedAt": "2026-07-28 16:29:46"
+    },
+    {
+      "title": "EDF teams up with Technip Energies for EPR2 delivery",
+      "source": "world_nuclear_news",
+      "category": "fusion",
+      "publishedAt": "2026-07-28 14:23:30"
+    },
+    {
+      "title": "Right-sizing Recommendations (RSR): Cloud Workload Conformal Prediction for Virtual Machines in Data Center Operations",
+      "source": "arxiv",
+      "category": "compute",
+      "publishedAt": "2026-07-29 04:00:00"
+    },
+    {
+      "title": "SpecPrefetch: Parameter-Efficient Expert Prefetching for Sparse MoE Foundation Models",
+      "source": "arxiv",
+      "category": "compute",
+      "publishedAt": "2026-07-29 04:00:00"
+    },
+    {
+      "title": "The Rackscale AI System Roadmaps That AMD Is Using To Chase Money",
+      "source": "the_next_platform",
+      "category": "compute",
+      "publishedAt": "2026-07-29 01:01:41"
+    },
+    {
+      "title": "Microchip Acquires Edge AI Chip Startup Hailo",
+      "source": "ee_times",
+      "category": "compute",
+      "publishedAt": "2026-07-28 17:04:30"
+    },
+    {
+      "title": "Mystery reviewer 'finds' Nvidia RTX Spark prototype laptop and puts it through its paces — Microsoft Surface Laptop Ultra with Nvidia N1X chip shows promise, though prototype warts are still quite visible",
+      "source": "tom's_hardware",
+      "category": "compute",
+      "publishedAt": "2026-07-28 16:03:23"
+    },
+    {
+      "title": "Unitary designs from perturbed time evolutions of a chaotic Hamiltonian",
+      "source": "arxiv",
+      "category": "quantum",
+      "publishedAt": "2026-07-29 04:00:00"
+    },
+    {
+      "title": "Can a quantum circuit detect the Unruh effect?",
+      "source": "arxiv",
+      "category": "quantum",
+      "publishedAt": "2026-07-29 04:00:00"
+    },
+    {
+      "title": "Closed-Form Expectation Values of the Damped Kerr Oscillator",
+      "source": "arxiv",
+      "category": "quantum",
+      "publishedAt": "2026-07-29 04:00:00"
+    },
+    {
+      "title": "A Difference Operator Approach to Quantum Random Walks: Parseval Identity, Krawtchouk Matrices, and Hermite Limits",
+      "source": "arxiv",
+      "category": "quantum",
+      "publishedAt": "2026-07-29 04:00:00"
+    },
+    {
+      "title": "Wave-functional formulation of dissipative CSL models",
+      "source": "arxiv",
+      "category": "quantum",
+      "publishedAt": "2026-07-29 04:00:00"
+    },
+    {
+      "title": "FIRMGrasp: A Friction-Informed Risk Margin for Robust Grasp Synthesis",
+      "source": "arxiv",
+      "category": "robotics",
+      "publishedAt": "2026-07-29 04:00:00"
+    },
+    {
+      "title": "Motion Generation With Environmental Constraints",
+      "source": "arxiv",
+      "category": "robotics",
+      "publishedAt": "2026-07-29 04:00:00"
+    },
+    {
+      "title": "Egocentric Station Holding of Robotic Fish in Unknown Turbulent Background Flow",
+      "source": "arxiv",
+      "category": "robotics",
+      "publishedAt": "2026-07-29 04:00:00"
+    },
+    {
+      "title": "Steeringless Drifting: Differential-Torque Control of a Four-Wheel Independently Driven Vehicle",
+      "source": "arxiv",
+      "category": "robotics",
+      "publishedAt": "2026-07-29 04:00:00"
+    },
+    {
+      "title": "Input Shaping for Point-to-Point Motion with a Continuum Robot Arm",
+      "source": "arxiv",
+      "category": "robotics",
+      "publishedAt": "2026-07-29 04:00:00"
+    },
+    {
+      "title": "CaRE Compute-aware Remasking Evaluation Protocol for Masked Diffusion Language Models",
+      "source": "arxiv",
+      "category": "ai",
+      "publishedAt": "2026-07-29 04:00:00"
+    },
+    {
+      "title": "Do Models Fake Alignment Without Clear Consequences?",
+      "source": "arxiv",
+      "category": "ai",
+      "publishedAt": "2026-07-29 04:00:00"
+    },
+    {
+      "title": "Kernel Forge: An Agent Harness for LLM-based Generation and Optimization of CUDA Kernels",
+      "source": "arxiv",
+      "category": "ai",
+      "publishedAt": "2026-07-29 04:00:00"
+    },
+    {
+      "title": "Beyond Memory: A Templated Substrate for Heterogeneous Collaborative Knowledge Work with LLM Agents",
+      "source": "arxiv",
+      "category": "ai",
+      "publishedAt": "2026-07-29 04:00:00"
+    },
+    {
+      "title": "GrocLM: Grocery Category Recommendation in E-Commerce with Large Language Models",
+      "source": "arxiv",
+      "category": "ai",
+      "publishedAt": "2026-07-29 04:00:00"
+    }
+  ],
+  "messages": [],
+  "stdout": "title\tsource\tcategory\tpublishedAt\nAmortising Trajectory Optimisation for Residual MPC via Implicit Contact Differentiation\tarxiv_robotics\tfusion\t2026-07-29 04:00:00\nWendelstein 7-X designing 2-MW gyrotrons to upgrade heating system\tans_nuclear_newswire\tfusion\t2026-07-28 20:45:47\nFive states named Nuclear Lifecycle Innovation Campus finalists\tans_nuclear_newswire\tfusion\t2026-07-28 17:46:58\nNew frontiers\tans_nuclear_newswire\tfusion\t2026-07-28 16:29:46\nEDF teams up with Technip Energies for EPR2 delivery\tworld_nuclear_news\tfusion\t2026-07-28 14:23:30\nRight-sizing Recommendations (RSR): Cloud Workload Conformal Prediction for Virtual Machines in Data Center Operations\tarxiv\tcompute\t2026-07-29 04:00:00\nSpecPrefetch: Parameter-Efficient Expert Prefetching for Sparse MoE Foundation Models\tarxiv\tcompute\t2026-07-29 04:00:00\nThe Rackscale AI System Roadmaps That AMD Is Using To Chase Money\tthe_next_platform\tcompute\t2026-07-29 01:01:41\nMicrochip Acquires Edge AI Chip Startup Hailo\tee_times\tcompute\t2026-07-28 17:04:30\nMystery reviewer 'finds' Nvidia RTX Spark prototype laptop and puts it through its paces — Microsoft Surface Laptop Ultra with Nvidia N1X chip shows promise, though prototype warts are still quite visible\ttom's_hardware\tcompute\t2026-07-28 16:03:23\nUnitary designs from perturbed time evolutions of a chaotic Hamiltonian\tarxiv\tquantum\t2026-07-29 04:00:00\nCan a quantum circuit detect the Unruh effect?\tarxiv\tquantum\t2026-07-29 04:00:00\nClosed-Form Expectation Values of the Damped Kerr Oscillator\tarxiv\tquantum\t2026-07-29 04:00:00\nA Difference Operator Approach to Quantum Random Walks: Parseval Identity, Krawtchouk Matrices, and Hermite Limits\tarxiv\tquantum\t2026-07-29 04:00:00\nWave-functional formulation of dissipative CSL models\tarxiv\tquantum\t2026-07-29 04:00:00\nFIRMGrasp: A Friction-Informed Risk Margin for Robust Grasp Synthesis\tarxiv\trobotics\t2026-07-29 04:00:00\nMotion Generation With Environmental Constraints\tarxiv\trobotics\t2026-07-29 04:00:00\nEgocentric Station Holding of Robotic Fish in Unknown Turbulent Background Flow\tarxiv\trobotics\t2026-07-29 04:00:00\nSteeringless Drifting: Differential-Torque Control of a Four-Wheel Independently Driven Vehicle\tarxiv\trobotics\t2026-07-29 04:00:00\nInput Shaping for Point-to-Point Motion with a Continuum Robot Arm\tarxiv\trobotics\t2026-07-29 04:00:00\nCaRE Compute-aware Remasking Evaluation Protocol for Masked Diffusion Language Models\tarxiv\tai\t2026-07-29 04:00:00\nDo Models Fake Alignment Without Clear Consequences?\tarxiv\tai\t2026-07-29 04:00:00\nKernel Forge: An Agent Harness for LLM-based Generation and Optimization of CUDA Kernels\tarxiv\tai\t2026-07-29 04:00:00\nBeyond Memory: A Templated Substrate for Heterogeneous Collaborative Knowledge Work with LLM Agents\tarxiv\tai\t2026-07-29 04:00:00\nGrocLM: Grocery Category Recommendation in E-Commerce with Large Language Models\tarxiv\tai\t2026-07-29 04:00:00\n",
+  "stderr": "",
+  "execution_time_ms": 1821
+}

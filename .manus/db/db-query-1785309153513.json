@@ -1,0 +1,9 @@
+{
+  "query": "\nDELETE FROM news_articles WHERE source = 'tom''s_hardware' AND (\n  title LIKE '%affordable OLED laptop%' OR\n  title LIKE '%back-to-school%' OR\n  title LIKE '%Neo Geo%' OR\n  title LIKE '%retro console%' OR\n  title LIKE '%gaming PC%' OR\n  title LIKE '%Save $%' OR\n  title LIKE '%score this%' OR\n  title LIKE '%Motherboard VRM%' OR\n  title LIKE '%Testing old drives%' OR\n  title LIKE '%pre-order%'\n);\n",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 42YoEbsT3UvpaBL.root --database hADcW8Q5XGrUqJxbwPzevx --execute \nDELETE FROM news_articles WHERE source = 'tom''s_hardware' AND (\n  title LIKE '%affordable OLED laptop%' OR\n  title LIKE '%back-to-school%' OR\n  title LIKE '%Neo Geo%' OR\n  title LIKE '%retro console%' OR\n  title LIKE '%gaming PC%' OR\n  title LIKE '%Save $%' OR\n  title LIKE '%score this%' OR\n  title LIKE '%Motherboard VRM%' OR\n  title LIKE '%Testing old drives%' OR\n  title LIKE '%pre-order%'\n);\n",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 1807
+}

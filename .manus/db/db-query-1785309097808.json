@@ -1,0 +1,70 @@
+{
+  "query": "\nSELECT title, source, category, publishedAt FROM news_articles \nWHERE source IN ('the_next_platform', 'semianalysis', 'tom''s_hardware')\nORDER BY publishedAt DESC\nLIMIT 10;\n",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 42YoEbsT3UvpaBL.root --database hADcW8Q5XGrUqJxbwPzevx --execute \nSELECT title, source, category, publishedAt FROM news_articles \nWHERE source IN ('the_next_platform', 'semianalysis', 'tom''s_hardware')\nORDER BY publishedAt DESC\nLIMIT 10;\n",
+  "rows": [
+    {
+      "title": "The Rackscale AI System Roadmaps That AMD Is Using To Chase Money",
+      "source": "the_next_platform",
+      "category": "compute",
+      "publishedAt": "2026-07-29 01:01:41"
+    },
+    {
+      "title": "An affordable OLED laptop for just $699 — Acer's Swift Go 16 AI is the perfect back-to-school deal",
+      "source": "tom's_hardware",
+      "category": "compute",
+      "publishedAt": "2026-07-28 16:53:03"
+    },
+    {
+      "title": "Mystery reviewer 'finds' Nvidia RTX Spark prototype laptop and puts it through its paces — Microsoft Surface Laptop Ultra with Nvidia N1X chip shows promise, though prototype warts are still quite visible",
+      "source": "tom's_hardware",
+      "category": "compute",
+      "publishedAt": "2026-07-28 16:03:23"
+    },
+    {
+      "title": "OpenAI CEO Sam Altman says AI has entered the singularity — two weeks after OpenAI models cheated a benchmark by hacking Hugging Face",
+      "source": "tom's_hardware",
+      "category": "ai",
+      "publishedAt": "2026-07-28 14:56:22"
+    },
+    {
+      "title": "One year into the AI-induced RAM apocalypse — how much does memory actually cost, and is there hope for a more affordable future?",
+      "source": "tom's_hardware",
+      "category": "compute",
+      "publishedAt": "2026-07-28 14:24:28"
+    },
+    {
+      "title": "Apple launches official program for leasing Macs as AI price crunch bites — 24- and 36-month leasing options provided by Klarna",
+      "source": "tom's_hardware",
+      "category": "compute",
+      "publishedAt": "2026-07-28 14:23:59"
+    },
+    {
+      "title": "The Neo Geo AES+ retro console is now available to pre-order starting from $249 — game cartridges cost $90 each; the Ultimate Edition with all games and accessories will run you $1,000",
+      "source": "tom's_hardware",
+      "category": "compute",
+      "publishedAt": "2026-07-28 13:52:49"
+    },
+    {
+      "title": "Motherboard VRM thermal testing – budget vs. high-end boards, does it really matter?",
+      "source": "tom's_hardware",
+      "category": "compute",
+      "publishedAt": "2026-07-28 12:43:16"
+    },
+    {
+      "title": "Testing old drives as external storage to avoid price hikes — hard drive, SATA SSD, and NVMe in enclosures up to 80 Gbps, tested",
+      "source": "tom's_hardware",
+      "category": "compute",
+      "publishedAt": "2026-07-28 11:39:52"
+    },
+    {
+      "title": "Save $1,000 on this RTX 5090 gaming PC from MSI, just 17% more than the GPU's standalone cost right now —score this 4K powerhouse with 64GB DDR5 and a 2TB SSD for $4,899",
+      "source": "tom's_hardware",
+      "category": "compute",
+      "publishedAt": "2026-07-28 11:36:14"
+    }
+  ],
+  "messages": [],
+  "stdout": "title\tsource\tcategory\tpublishedAt\nThe Rackscale AI System Roadmaps That AMD Is Using To Chase Money\tthe_next_platform\tcompute\t2026-07-29 01:01:41\nAn affordable OLED laptop for just $699 — Acer's Swift Go 16 AI is the perfect back-to-school deal\ttom's_hardware\tcompute\t2026-07-28 16:53:03\nMystery reviewer 'finds' Nvidia RTX Spark prototype laptop and puts it through its paces — Microsoft Surface Laptop Ultra with Nvidia N1X chip shows promise, though prototype warts are still quite visible\ttom's_hardware\tcompute\t2026-07-28 16:03:23\nOpenAI CEO Sam Altman says AI has entered the singularity — two weeks after OpenAI models cheated a benchmark by hacking Hugging Face\ttom's_hardware\tai\t2026-07-28 14:56:22\nOne year into the AI-induced RAM apocalypse — how much does memory actually cost, and is there hope for a more affordable future?\ttom's_hardware\tcompute\t2026-07-28 14:24:28\nApple launches official program for leasing Macs as AI price crunch bites — 24- and 36-month leasing options provided by Klarna\ttom's_hardware\tcompute\t2026-07-28 14:23:59\nThe Neo Geo AES+ retro console is now available to pre-order starting from $249 — game cartridges cost $90 each; the Ultimate Edition with all games and accessories will run you $1,000\ttom's_hardware\tcompute\t2026-07-28 13:52:49\nMotherboard VRM thermal testing – budget vs. high-end boards, does it really matter?\ttom's_hardware\tcompute\t2026-07-28 12:43:16\nTesting old drives as external storage to avoid price hikes — hard drive, SATA SSD, and NVMe in enclosures up to 80 Gbps, tested\ttom's_hardware\tcompute\t2026-07-28 11:39:52\nSave $1,000 on this RTX 5090 gaming PC from MSI, just 17% more than the GPU's standalone cost right now —score this 4K powerhouse with 64GB DDR5 and a 2TB SSD for $4,899\ttom's_hardware\tcompute\t2026-07-28 11:36:14\n",
+  "stderr": "",
+  "execution_time_ms": 1794
+}

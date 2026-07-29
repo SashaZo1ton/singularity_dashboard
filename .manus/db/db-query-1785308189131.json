@@ -1,0 +1,110 @@
+{
+  "query": "\nSELECT source, category, COUNT(*) as cnt\nFROM news_articles \nGROUP BY source, category \nORDER BY cnt DESC\nLIMIT 20;\n",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 42YoEbsT3UvpaBL.root --database hADcW8Q5XGrUqJxbwPzevx --execute \nSELECT source, category, COUNT(*) as cnt\nFROM news_articles \nGROUP BY source, category \nORDER BY cnt DESC\nLIMIT 20;\n",
+  "rows": [
+    {
+      "source": "arxiv",
+      "category": "ai",
+      "cnt": "2362"
+    },
+    {
+      "source": "arxiv",
+      "category": "quantum",
+      "cnt": "1163"
+    },
+    {
+      "source": "arxiv",
+      "category": "robotics",
+      "cnt": "1108"
+    },
+    {
+      "source": "nature",
+      "category": "general",
+      "cnt": "932"
+    },
+    {
+      "source": "techcrunch",
+      "category": "ai",
+      "cnt": "836"
+    },
+    {
+      "source": "nature",
+      "category": "quantum",
+      "cnt": "353"
+    },
+    {
+      "source": "science",
+      "category": "general",
+      "cnt": "343"
+    },
+    {
+      "source": "the_robot_report",
+      "category": "robotics",
+      "cnt": "338"
+    },
+    {
+      "source": "ars_technica",
+      "category": "general",
+      "cnt": "329"
+    },
+    {
+      "source": "ee_times",
+      "category": "compute",
+      "cnt": "251"
+    },
+    {
+      "source": "arxiv",
+      "category": "fusion",
+      "cnt": "239"
+    },
+    {
+      "source": "openai",
+      "category": "ai",
+      "cnt": "238"
+    },
+    {
+      "source": "mit_technology_review",
+      "category": "general",
+      "cnt": "208"
+    },
+    {
+      "source": "ieee_spectrum",
+      "category": "general",
+      "cnt": "144"
+    },
+    {
+      "source": "the_verge",
+      "category": "ai",
+      "cnt": "125"
+    },
+    {
+      "source": "wired",
+      "category": "ai",
+      "cnt": "119"
+    },
+    {
+      "source": "nvidia_blog",
+      "category": "compute",
+      "cnt": "99"
+    },
+    {
+      "source": "mit_technology_review",
+      "category": "ai",
+      "cnt": "98"
+    },
+    {
+      "source": "ars_technica_tech",
+      "category": "compute",
+      "cnt": "89"
+    },
+    {
+      "source": "techcrunch",
+      "category": "compute",
+      "cnt": "86"
+    }
+  ],
+  "messages": [],
+  "stdout": "source\tcategory\tcnt\narxiv\tai\t2362\narxiv\tquantum\t1163\narxiv\trobotics\t1108\nnature\tgeneral\t932\ntechcrunch\tai\t836\nnature\tquantum\t353\nscience\tgeneral\t343\nthe_robot_report\trobotics\t338\nars_technica\tgeneral\t329\nee_times\tcompute\t251\narxiv\tfusion\t239\nopenai\tai\t238\nmit_technology_review\tgeneral\t208\nieee_spectrum\tgeneral\t144\nthe_verge\tai\t125\nwired\tai\t119\nnvidia_blog\tcompute\t99\nmit_technology_review\tai\t98\nars_technica_tech\tcompute\t89\ntechcrunch\tcompute\t86\n",
+  "stderr": "",
+  "execution_time_ms": 1883
+}

@@ -35,17 +35,17 @@ describe('News Parser', () => {
       }
     });
 
-    it('should include Nature as a source', () => {
+    it('should include Nature Physics as a source', () => {
       const sources = getNewsSources();
-      const nature = sources.find(s => s.name === 'Nature');
+      const nature = sources.find(s => s.name === 'Nature Physics');
       
       expect(nature).toBeDefined();
       expect(nature?.feedCount).toBeGreaterThan(0);
     });
 
-    it('should include arXiv as a source', () => {
+    it('should include arXiv AI as a source', () => {
       const sources = getNewsSources();
-      const arxiv = sources.find(s => s.name === 'arXiv');
+      const arxiv = sources.find(s => s.name === 'arXiv AI');
       
       expect(arxiv).toBeDefined();
       expect(arxiv?.feedCount).toBeGreaterThan(0);
