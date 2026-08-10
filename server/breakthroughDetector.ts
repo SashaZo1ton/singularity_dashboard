@@ -7,6 +7,7 @@ import {
 } from "../drizzle/schema";
 import { eq, desc, and, gte, sql } from "drizzle-orm";
 import { notifyOwner } from "./_core/notification";
+import type { AlertSeverity, NewsCategory } from "@shared/categories";
 
 // Breakthrough detection keywords with weights
 const BREAKTHROUGH_KEYWORDS = {
@@ -125,11 +126,11 @@ const SEVERITY_THRESHOLDS = {
 export function calculateBreakthroughScore(
   title: string,
   summary: string | null,
-  category: string
+  category: NewsCategory
 ): {
   score: number;
   matchedKeywords: string[];
-  severity: "low" | "medium" | "high" | "critical";
+  severity: AlertSeverity;
 } {
   const text = `${title} ${summary || ""}`.toLowerCase();
   let score = 0;
@@ -175,7 +176,7 @@ export function calculateBreakthroughScore(
   score = Math.min(score, 100);
 
   // Determine severity
-  let severity: "low" | "medium" | "high" | "critical" = "low";
+  let severity: AlertSeverity = "low";
   if (score >= SEVERITY_THRESHOLDS.critical) {
     severity = "critical";
   } else if (score >= SEVERITY_THRESHOLDS.high) {
@@ -188,34 +189,37 @@ export function calculateBreakthroughScore(
 }
 
 /**
- * Analyze a single article for breakthrough potential
+ * Score one article and, if it clears the alert floor, build the alert row.
+ * Pure: no database access, so it is directly unit testable.
  */
-export async function analyzeArticle(article: {
+export function analyzeArticle(article: {
   id: number;
   title: string;
   summary: string | null;
-  category: string;
+  category: NewsCategory;
   url: string;
-}): Promise<{ isBreakthrough: boolean; alert?: InsertBreakthroughAlert }> {
+}): {
+  score: number;
+  isBreakthrough: boolean;
+  alert?: InsertBreakthroughAlert;
+} {
   const { score, matchedKeywords, severity } = calculateBreakthroughScore(
     article.title,
     article.summary,
     article.category
   );
 
-  // Only create alert if score is above minimum threshold
-  if (score >= SEVERITY_THRESHOLDS.low) {
-    const alert: InsertBreakthroughAlert = {
+  if (score < SEVERITY_THRESHOLDS.low) {
+    return { score, isBreakthrough: false };
+  }
+
+  return {
+    score,
+    isBreakthrough: true,
+    alert: {
       articleId: article.id,
       severity,
-      category: article.category as
-        | "ai"
-        | "quantum"
-        | "robotics"
-        | "fusion"
-        | "compute"
-        | "cybersecurity"
-        | "general",
+      category: article.category,
       matchedKeywords,
       score,
       title: article.title,
@@ -224,16 +228,22 @@ export async function analyzeArticle(article: {
       notificationSent: false,
       isAcknowledged: false,
       triggeredAt: new Date(),
-    };
-
-    return { isBreakthrough: true, alert };
-  }
-
-  return { isBreakthrough: false };
+    },
+  };
 }
 
+/** How many articles one scan pass will examine. */
+const SCAN_BATCH_SIZE = 100;
+
 /**
- * Scan all unanalyzed articles for breakthroughs
+ * Score the next batch of unexamined articles.
+ *
+ * Selection is driven by the `isAnalyzed` flag rather than by
+ * `breakthroughScore = 0`. Under the old predicate an article that legitimately
+ * scored 0 was written back with score 0 and therefore stayed in the queue
+ * permanently; with a large archive the scanner re-processed the same rows on
+ * every run and never reached new articles. Ordering by id makes progress
+ * deterministic instead of dependent on whatever order the engine returns.
  */
 export async function scanForBreakthroughs(): Promise<{
   scanned: number;
@@ -246,18 +256,17 @@ export async function scanForBreakthroughs(): Promise<{
     return { scanned: 0, breakthroughs: 0, alerts: [] };
   }
 
-  // Get articles that haven't been analyzed yet (breakthroughScore = 0)
-  const unanalyzedArticles = await db
+  const pending = await db
     .select()
     .from(newsArticles)
-    .where(eq(newsArticles.breakthroughScore, 0))
-    .limit(100);
+    .where(eq(newsArticles.isAnalyzed, false))
+    .orderBy(newsArticles.id)
+    .limit(SCAN_BATCH_SIZE);
 
   const alerts: InsertBreakthroughAlert[] = [];
-  let breakthroughs = 0;
 
-  for (const article of unanalyzedArticles) {
-    const result = await analyzeArticle({
+  for (const article of pending) {
+    const result = analyzeArticle({
       id: article.id,
       title: article.title,
       summary: article.summary,
@@ -265,38 +274,36 @@ export async function scanForBreakthroughs(): Promise<{
       url: article.url,
     });
 
-    // Update article with breakthrough score
-    const { score } = calculateBreakthroughScore(
-      article.title,
-      article.summary,
-      article.category
-    );
-    await db
-      .update(newsArticles)
-      .set({
-        breakthroughScore: score,
-        isBreakthrough: result.isBreakthrough,
-      })
-      .where(eq(newsArticles.id, article.id));
-
-    if (result.isBreakthrough && result.alert) {
-      alerts.push(result.alert);
-      breakthroughs++;
+    try {
+      await db
+        .update(newsArticles)
+        .set({
+          breakthroughScore: result.score,
+          isBreakthrough: result.isBreakthrough,
+          isAnalyzed: true,
+        })
+        .where(eq(newsArticles.id, article.id));
+    } catch (error) {
+      console.error("[BreakthroughDetector] Failed to mark article:", error);
+      // Leave isAnalyzed false so the article is retried next pass.
+      continue;
     }
-  }
 
-  // Save alerts to database
-  if (alerts.length > 0) {
-    for (const alert of alerts) {
+    if (result.alert) {
       try {
-        await db.insert(breakthroughAlerts).values(alert);
-      } catch (e) {
-        console.error("[BreakthroughDetector] Error saving alert:", e);
+        await db.insert(breakthroughAlerts).values(result.alert);
+        alerts.push(result.alert);
+      } catch (error) {
+        console.error("[BreakthroughDetector] Failed to save alert:", error);
       }
     }
   }
 
-  return { scanned: unanalyzedArticles.length, breakthroughs, alerts };
+  return {
+    scanned: pending.length,
+    breakthroughs: alerts.length,
+    alerts,
+  };
 }
 
 /**

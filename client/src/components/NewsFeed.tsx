@@ -3,6 +3,11 @@ import { useAudioEngine } from "@/hooks/useAudioEngine";
 import { useSession } from "@/hooks/useSession";
 import { trpc } from "@/lib/trpc";
 import {
+  getSourceName,
+  TIER_LABELS,
+  type SourceTier,
+} from "@shared/newsSources";
+import {
   RefreshCw,
   ExternalLink,
   Database,
@@ -50,44 +55,21 @@ interface NewsArticle {
   sourceTier?: number;
 }
 
-// Tier badge config
-const TIER_CONFIG: Record<
-  number,
-  { label: string; color: string; title: string }
-> = {
-  1: {
-    label: "T1",
-    color: "text-emerald-400/80 border-emerald-400/30",
-    title: "Tier 1: Lab blogs & peer-reviewed journals (highest credibility)",
-  },
-  2: {
-    label: "T2",
-    color: "text-cyan-400/70 border-cyan-400/25",
-    title: "Tier 2: Specialized science journalism",
-  },
-  3: {
-    label: "T3",
-    color: "text-cyan-500/40 border-cyan-500/15",
-    title: "Tier 3: Tech media",
-  },
-  4: {
-    label: "T4",
-    color: "text-cyan-500/25 border-cyan-500/10",
-    title: "Tier 4: General tech blogs",
-  },
+/**
+ * Tier badge styling. Labels and tier assignment come from the shared source
+ * registry so the badge cannot disagree with what the server stored.
+ */
+const TIER_STYLES: Record<SourceTier, string> = {
+  1: "text-emerald-400/80 border-emerald-400/30",
+  2: "text-cyan-400/70 border-cyan-400/25",
+  3: "text-cyan-500/40 border-cyan-500/15",
+  4: "text-cyan-500/25 border-cyan-500/10",
 };
 
-const SOURCE_NAMES: Record<string, string> = {
-  nature: "Nature",
-  science: "Science",
-  arxiv: "arXiv",
-  mit_technology_review: "MIT Tech Review",
-  ieee: "IEEE Spectrum",
-  wired: "Wired",
-  ars_technica: "Ars Technica",
-  the_verge: "The Verge",
-  techcrunch: "TechCrunch",
-};
+/** Narrows an arbitrary stored tier to the 1-2 range worth badging. */
+function isHighTier(tier: number | undefined): tier is 1 | 2 {
+  return tier === 1 || tier === 2;
+}
 
 const FALLBACK_DATA: NewsArticle[] = [
   {
@@ -348,12 +330,7 @@ export function NewsFeed() {
     return `${diffDays}d`;
   };
 
-  const formatSource = (source: string) => {
-    return (
-      SOURCE_NAMES[source] ||
-      source.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase())
-    );
-  };
+  const formatSource = (source: string) => getSourceName(source);
 
   return (
     <div className="p-3 sm:p-4 h-full flex flex-col relative overflow-hidden">
@@ -740,23 +717,16 @@ export function NewsFeed() {
                       >
                         {formatTimeAgo(article.publishedAt)}
                       </span>
-                      {/* Tier badge */}
-                      {article.sourceTier &&
-                        article.sourceTier <= 2 &&
-                        (() => {
-                          const tier = TIER_CONFIG[article.sourceTier];
-                          return tier ? (
-                            <span
-                              className={`text-[5px] sm:text-[6px] border px-1 py-px flex-shrink-0 ${tier.color}`}
-                              style={{
-                                fontFamily: "Share Tech Mono, monospace",
-                              }}
-                              title={tier.title}
-                            >
-                              {tier.label}
-                            </span>
-                          ) : null;
-                        })()}
+                      {/* Credibility badge — only worth surfacing for tier 1-2 */}
+                      {isHighTier(article.sourceTier) && (
+                        <span
+                          className={`text-[5px] sm:text-[6px] border px-1 py-px flex-shrink-0 ${TIER_STYLES[article.sourceTier]}`}
+                          style={{ fontFamily: "Share Tech Mono, monospace" }}
+                          title={TIER_LABELS[article.sourceTier]}
+                        >
+                          T{article.sourceTier}
+                        </span>
+                      )}
                       {/* Relevance score badge — color-coded by level */}
                       {article.llmEnriched &&
                         article.relevanceScore !== undefined &&

@@ -73,6 +73,16 @@ export const newsArticles = mysqlTable("news_articles", {
   isBreakthrough: boolean("isBreakthrough").default(false).notNull(),
   /** Breakthrough score (0-100) based on keyword matching */
   breakthroughScore: int("breakthroughScore").default(0).notNull(),
+  /**
+   * Whether the breakthrough detector has examined this article.
+   *
+   * Kept separate from `breakthroughScore` deliberately: the scanner used to
+   * treat score = 0 as "not yet analysed", but an article that scores 0 is
+   * written back with score 0 and so stayed in the queue forever. With tens of
+   * thousands of such rows the scanner re-processed the same batch on every run
+   * and newly fetched articles were never reached.
+   */
+  isAnalyzed: boolean("isAnalyzed").default(false).notNull(),
   /** LLM-assigned relevance score (0-100): how relevant to singularity topics */
   relevanceScore: int("relevanceScore").default(0).notNull(),
   /** LLM-generated one-sentence summary in English */

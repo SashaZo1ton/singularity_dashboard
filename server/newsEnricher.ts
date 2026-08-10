@@ -2,63 +2,18 @@ import { getDb } from "./db";
 import { newsArticles } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
 import { invokeLLM } from "./_core/llm";
-
-/**
- * Source tier mapping — credibility level per source key
- * Tier 1: Official lab blogs, top peer-reviewed journals
- * Tier 2: High-quality science journalism, specialized industry
- * Tier 3: Tech media, general science news
- * Tier 4: General tech blogs
- */
-const SOURCE_TIERS: Record<string, number> = {
-  // Tier 1 — Lab blogs & top journals
-  nature: 1,
-  science: 1,
-  openai: 1,
-  deepmind: 1,
-  google_ai: 1,
-  microsoft_research: 1,
-  // Tier 2 — High-quality science journalism
-  arxiv: 2,
-  quanta: 2,
-  science_news: 2,
-  mit_tech_review: 2,
-  ieee: 2,
-  sciencedaily: 2,
-  nvidia: 2,
-  robot_report: 2,
-  eetimes: 2,
-  // Tier 3 — Tech media
-  ars_technica: 3,
-  ars_technica_tech: 3,
-  wired: 3,
-  the_verge: 3,
-  techcrunch: 3,
-  // Tier 4 — General
-  general: 4,
-};
-
-/**
- * Get tier for a source key
- */
-export function getSourceTier(sourceKey: string): number {
-  return SOURCE_TIERS[sourceKey.toLowerCase()] ?? 3;
-}
+import { canonicalSourceId, getSourceTier } from "@shared/newsSources";
+import type { NewsCategory } from "@shared/categories";
 
 /**
  * LLM enrichment result for a single article
  */
 interface EnrichmentResult {
-  relevanceScore: number; // 0-100
-  aiSummary: string; // 1-sentence summary
-  category:
-    | "ai"
-    | "quantum"
-    | "robotics"
-    | "fusion"
-    | "compute"
-    | "cybersecurity"
-    | "general";
+  /** 0-100 */
+  relevanceScore: number;
+  /** One-sentence summary */
+  aiSummary: string;
+  category: NewsCategory;
 }
 
 /**
@@ -222,7 +177,7 @@ export async function enrichNewArticles(
 
     for (const article of batch) {
       const result = results.get(article.id);
-      const tier = getSourceTier(article.source);
+      const tier = getSourceTier(canonicalSourceId(article.source));
 
       try {
         await db
@@ -256,22 +211,38 @@ export async function enrichNewArticles(
 }
 
 /**
- * Backfill tier for all articles (run once after adding new sources)
+ * Recompute `source` and `sourceTier` for every article.
+ *
+ * Historically the `source` column held a slug of the display name
+ * ("mit_technology_review") while the tier table was keyed by identifier
+ * ("mit_tech_review"), so most lookups missed and defaulted to tier 3 — Nature,
+ * arXiv, IEEE and The Robot Report were all shown as "Tier 3: Tech media".
+ * This normalises legacy values onto the registry ids and writes the correct
+ * tier. Safe to re-run; rows already correct are skipped.
  */
 export async function backfillSourceTiers(): Promise<number> {
   const db = await getDb();
   if (!db) return 0;
 
   const all = await db
-    .select({ id: newsArticles.id, source: newsArticles.source })
+    .select({
+      id: newsArticles.id,
+      source: newsArticles.source,
+      sourceTier: newsArticles.sourceTier,
+    })
     .from(newsArticles);
 
   let updated = 0;
+
   for (const article of all) {
-    const tier = getSourceTier(article.source);
+    const canonical = canonicalSourceId(article.source);
+    const tier = getSourceTier(canonical);
+
+    if (canonical === article.source && tier === article.sourceTier) continue;
+
     await db
       .update(newsArticles)
-      .set({ sourceTier: tier })
+      .set({ source: canonical, sourceTier: tier })
       .where(eq(newsArticles.id, article.id));
     updated++;
   }
