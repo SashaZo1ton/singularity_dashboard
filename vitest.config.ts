@@ -9,15 +9,15 @@ export default defineConfig({
     alias: {
       "@": path.resolve(templateRoot, "client", "src"),
       "@shared": path.resolve(templateRoot, "shared"),
-      "@assets": path.resolve(templateRoot, "attached_assets"),
     },
   },
   test: {
     environment: "node",
+    setupFiles: ["./vitest.setup.ts"],
     include: [
       "server/**/*.test.ts",
-      "server/**/*.spec.ts",
-      "client/src/lib/**/*.test.ts",
+      "shared/**/*.test.ts",
+      "client/src/**/*.test.ts",
     ],
   },
 });

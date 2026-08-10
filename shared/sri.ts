@@ -1,0 +1,682 @@
+/**
+ * Singularity Readiness Index (SRI) — model and metric definitions.
+ *
+ * This module is the single source of truth for every number the dashboard
+ * quotes. It lives in `shared/` because both the browser (HUD panels, countdown)
+ * and the server (JARVIS system prompt) must agree on the same values; they
+ * previously carried three independent copies that had drifted apart by as much
+ * as 30 percentage points.
+ *
+ * It is deliberately dependency-free and side-effect-free so it can be unit
+ * tested and imported from either runtime.
+ *
+ * ── Methodology ──────────────────────────────────────────────────────────────
+ * - Each domain holds metrics with a current value and a "singularity"
+ *   threshold. Per-metric progress is clamped to [0, 1]; metrics where lower is
+ *   better are scored on a log scale between 100x the threshold (0%) and the
+ *   threshold itself (100%).
+ * - A domain score is the mean of its metric progresses.
+ * - SRI is the weight-normalised sum of domain scores, expressed as a percent.
+ * - The projected date comes from a logistic curve fitted by least squares to
+ *   the full historical series (see `fitLogisticTrend`).
+ *
+ * ── Honest limitations ───────────────────────────────────────────────────────
+ * - `SINGULARITY_THRESHOLDS` values are hand-maintained; see `METRICS_AS_OF`
+ *   for when they were last verified.
+ * - `HISTORICAL_SRI` is a *reconstruction*: the index did not exist before this
+ *   dashboard, so earlier points are estimates of what the same formula would
+ *   have produced. Treat the projected date as a trend illustration, not a
+ *   forecast.
+ */
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Metric definitions
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface MetricThreshold {
+  name: string;
+  current: number;
+  threshold: number;
+  unit: string;
+  description: string;
+  /** True when a lower value means more progress (cost, latency, error rate). */
+  inverse?: boolean;
+}
+
+export interface DomainThresholds {
+  key: DomainKey;
+  name: string;
+  weight: number;
+  metrics: MetricThreshold[];
+}
+
+export type DomainKey = "ai" | "compute" | "robotics" | "quantum" | "fusion";
+
+/**
+ * The date the metric values below were last checked against primary sources.
+ * Shown in the UI so a stale dashboard is visibly stale rather than silently
+ * wrong.
+ */
+export const METRICS_AS_OF = "2026-03-14";
+
+/**
+ * Domain weights reflect causal importance to a technological singularity.
+ *
+ * Note: the news feed additionally tracks a `cybersecurity` category, but that
+ * domain has no agreed quantitative threshold, so it is intentionally *not*
+ * part of the index. Do not add it here without defining real metrics.
+ */
+export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
+  {
+    key: "ai",
+    name: "Artificial Intelligence",
+    weight: 0.3,
+    metrics: [
+      {
+        name: "SWE-bench Verified",
+        current: 85.2,
+        threshold: 95.0,
+        unit: "%",
+        description: "Autonomous software engineering capability",
+      },
+      {
+        name: "ARC-AGI-2",
+        current: 77.1,
+        threshold: 95.0,
+        unit: "%",
+        description: "Abstract reasoning and generalization",
+      },
+      {
+        name: "MMLU",
+        current: 96.8,
+        threshold: 99.0,
+        unit: "%",
+        description: "Broad knowledge and understanding",
+      },
+      {
+        name: "GPQA Diamond",
+        current: 95.8,
+        threshold: 98.0,
+        unit: "%",
+        description: "PhD-level scientific reasoning",
+      },
+      {
+        name: "Multimodal Understanding",
+        current: 97.5,
+        threshold: 99.0,
+        unit: "%",
+        description: "Vision, audio, video comprehension",
+      },
+      {
+        name: "Training Speed",
+        current: 4,
+        threshold: 0.5,
+        unit: "days",
+        description: "Time per model iteration",
+        inverse: true,
+      },
+    ],
+  },
+  {
+    key: "compute",
+    name: "Compute Infrastructure",
+    weight: 0.3,
+    metrics: [
+      {
+        name: "FLOP Cost",
+        current: 195,
+        threshold: 10,
+        unit: "$/PetaFLOP",
+        description: "Cost of computation (lower = better)",
+        inverse: true,
+      },
+      {
+        name: "Global AI Compute",
+        current: 155000,
+        threshold: 1000000,
+        unit: "ExaFLOPs",
+        description: "Total global AI compute capacity",
+      },
+      {
+        name: "GPU Market Maturity",
+        current: 86,
+        threshold: 95,
+        unit: "%",
+        description: "AI accelerator ecosystem maturity",
+      },
+    ],
+  },
+  {
+    key: "robotics",
+    name: "Robotics & Automation",
+    weight: 0.2,
+    metrics: [
+      {
+        name: "Humanoid Units Deployed",
+        current: 55000,
+        threshold: 1000000,
+        unit: "units",
+        description: "Active humanoid robots worldwide",
+      },
+      {
+        name: "Unit Cost",
+        current: 15000,
+        threshold: 5000,
+        unit: "$",
+        description: "Cost per humanoid unit (lower = better)",
+        inverse: true,
+      },
+      {
+        name: "Autonomy Level",
+        current: 4.8,
+        threshold: 5.0,
+        unit: "level (1-5)",
+        description: "Full autonomy = Level 5",
+      },
+    ],
+  },
+  {
+    key: "quantum",
+    name: "Quantum Computing",
+    weight: 0.1,
+    metrics: [
+      {
+        name: "Logical Qubits",
+        current: 200,
+        threshold: 1000,
+        unit: "qubits",
+        description: "Error-corrected logical qubits",
+      },
+      {
+        name: "Error Rate",
+        current: 0.00008,
+        threshold: 0.00001,
+        unit: "rate",
+        description: "Quantum error rate (lower = better)",
+        inverse: true,
+      },
+      {
+        name: "Quantum Volume",
+        current: 1500,
+        threshold: 10000,
+        unit: "QV",
+        description: "Holistic quantum capability metric",
+      },
+    ],
+  },
+  {
+    key: "fusion",
+    name: "Nuclear Fusion",
+    weight: 0.1,
+    metrics: [
+      {
+        name: "Fusion Q-Factor",
+        current: 4.2,
+        threshold: 30.0,
+        unit: "Q",
+        description: "Energy gain ratio (Q>10 for commercial viability)",
+      },
+      {
+        name: "Plasma Confinement",
+        current: 1066,
+        threshold: 86400,
+        unit: "seconds",
+        description: "Sustained plasma duration (24h = commercial)",
+      },
+      {
+        name: "Commercial Readiness",
+        current: 11.2,
+        threshold: 50.0,
+        unit: "$B invested",
+        description: "Cumulative fusion investment as proxy for readiness",
+      },
+    ],
+  },
+];
+
+/** Look up a domain by key. Throws on an unknown key — callers use literals. */
+export function getDomain(key: DomainKey): DomainThresholds {
+  const domain = SINGULARITY_THRESHOLDS.find(d => d.key === key);
+  if (!domain) throw new Error(`Unknown SRI domain: ${key}`);
+  return domain;
+}
+
+/** Look up a single metric's current value. */
+export function getMetric(key: DomainKey, metricName: string): MetricThreshold {
+  const metric = getDomain(key).metrics.find(m => m.name === metricName);
+  if (!metric) throw new Error(`Unknown metric: ${key}/${metricName}`);
+  return metric;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Index calculation
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Baseline multiple of the threshold treated as 0% progress for inverse metrics. */
+const INVERSE_BASELINE_MULTIPLE = 100;
+
+export function calcMetricProgress(metric: MetricThreshold): number {
+  if (!metric.inverse) {
+    return clamp01(metric.current / metric.threshold);
+  }
+
+  if (metric.current <= metric.threshold) return 1;
+
+  // Log scale: cost and error-rate metrics improve by orders of magnitude, so a
+  // linear ratio would compress all early progress into a sliver.
+  const logCurrent = Math.log(metric.current);
+  const logThreshold = Math.log(metric.threshold);
+  const logStart = Math.log(metric.threshold * INVERSE_BASELINE_MULTIPLE);
+
+  if (logCurrent >= logStart) return 0;
+  return clamp01((logStart - logCurrent) / (logStart - logThreshold));
+}
+
+function clamp01(value: number): number {
+  if (Number.isNaN(value)) return 0;
+  return Math.max(0, Math.min(1, value));
+}
+
+export function calcDomainScore(domain: DomainThresholds): number {
+  if (domain.metrics.length === 0) return 0;
+  const sum = domain.metrics.reduce((acc, m) => acc + calcMetricProgress(m), 0);
+  return sum / domain.metrics.length;
+}
+
+/** Overall SRI as a percentage, rounded to one decimal. */
+export function calculateSRI(
+  thresholds: DomainThresholds[] = SINGULARITY_THRESHOLDS
+): number {
+  const totalWeight = thresholds.reduce((acc, d) => acc + d.weight, 0);
+  if (totalWeight === 0) return 0;
+
+  const weightedSum = thresholds.reduce(
+    (acc, d) => acc + calcDomainScore(d) * d.weight,
+    0
+  );
+
+  return round1((weightedSum / totalWeight) * 100);
+}
+
+export interface DomainBreakdown {
+  key: DomainKey;
+  name: string;
+  weight: number;
+  /** 0-100 */
+  score: number;
+  metrics: {
+    name: string;
+    current: number;
+    threshold: number;
+    unit: string;
+    /** 0-100 */
+    progress: number;
+    inverse: boolean;
+  }[];
+}
+
+export function getSRIBreakdown(
+  thresholds: DomainThresholds[] = SINGULARITY_THRESHOLDS
+): DomainBreakdown[] {
+  return thresholds.map(domain => ({
+    key: domain.key,
+    name: domain.name,
+    weight: domain.weight,
+    score: round1(calcDomainScore(domain) * 100),
+    metrics: domain.metrics.map(m => ({
+      name: m.name,
+      current: m.current,
+      threshold: m.threshold,
+      unit: m.unit,
+      progress: round1(calcMetricProgress(m) * 100),
+      inverse: Boolean(m.inverse),
+    })),
+  }));
+}
+
+function round1(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Historical series and trend fitting
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface SRIDataPoint {
+  date: string;
+  sri: number;
+}
+
+/**
+ * Reconstructed SRI history. Each point is an estimate of what the current
+ * formula would have produced given the metric values known at that date.
+ *
+ * Milestones are annotated for the history chart and for sanity when the
+ * numbers are revised.
+ */
+export const HISTORICAL_SRI: readonly SRIDataPoint[] = [
+  { date: "2020-01-01", sri: 15.0 },
+  { date: "2020-06-01", sri: 16.5 }, // GPT-3
+  { date: "2021-01-01", sri: 18.0 },
+  { date: "2021-06-01", sri: 20.0 },
+  { date: "2022-01-01", sri: 22.5 },
+  { date: "2022-06-01", sri: 24.0 },
+  { date: "2022-12-01", sri: 25.5 }, // ChatGPT
+  { date: "2023-03-01", sri: 28.0 }, // GPT-4
+  { date: "2023-06-01", sri: 31.0 },
+  { date: "2023-12-01", sri: 33.5 }, // Gemini 1.0
+  { date: "2024-03-01", sri: 36.0 }, // Claude 3
+  { date: "2024-06-01", sri: 39.0 }, // Claude 3.5 Sonnet
+  { date: "2024-09-01", sri: 42.0 }, // o1
+  { date: "2024-12-01", sri: 45.0 }, // o3, Gemini 2.0
+  { date: "2025-03-01", sri: 47.5 }, // Gemini 2.5 Pro
+  { date: "2025-06-01", sri: 49.0 },
+  { date: "2025-09-01", sri: 50.5 },
+  { date: "2025-12-01", sri: 52.0 },
+  { date: "2026-01-15", sri: 52.8 },
+  { date: "2026-02-19", sri: 53.3 },
+] as const;
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/** Epoch for the time axis: the first historical observation. */
+const T0_MS = new Date(HISTORICAL_SRI[0].date).getTime();
+
+/** Logit transform. The logistic model is linear in this space. */
+function logit(sriPercent: number): number {
+  // Guard the asymptotes so a 0% or 100% observation cannot produce ±Infinity.
+  const s = Math.min(99.9, Math.max(0.1, sriPercent));
+  return Math.log(s / (100 - s));
+}
+
+export interface LogisticFit {
+  /** Growth rate per day. */
+  k: number;
+  /** Day offset (from T0) of the curve's inflection point. */
+  tMid: number;
+  /** Coefficient of determination in logit space, 0-1. */
+  r2: number;
+  /** Number of observations the fit used. */
+  points: number;
+}
+
+/**
+ * Fit `SRI(t) = 100 / (1 + e^(-k(t - tMid)))` by ordinary least squares on the
+ * logit-transformed series.
+ *
+ * The previous implementation solved for k using only the first and last
+ * observation while advertising a fit over the whole series; every point in
+ * between was decorative. This uses all of them and reports R² so a degraded
+ * fit is visible rather than silent.
+ */
+export function fitLogisticTrend(
+  series: readonly SRIDataPoint[] = HISTORICAL_SRI
+): LogisticFit {
+  const points = series.map(p => ({
+    t: (new Date(p.date).getTime() - T0_MS) / MS_PER_DAY,
+    y: logit(p.sri),
+  }));
+
+  const n = points.length;
+  if (n < 2) {
+    throw new Error("At least two data points are required to fit a trend");
+  }
+
+  const sumT = points.reduce((a, p) => a + p.t, 0);
+  const sumY = points.reduce((a, p) => a + p.y, 0);
+  const sumTT = points.reduce((a, p) => a + p.t * p.t, 0);
+  const sumTY = points.reduce((a, p) => a + p.t * p.y, 0);
+
+  const denominator = n * sumTT - sumT * sumT;
+  if (denominator === 0) {
+    throw new Error("Degenerate trend: all observations share one timestamp");
+  }
+
+  const k = (n * sumTY - sumT * sumY) / denominator;
+  const intercept = (sumY - k * sumT) / n;
+
+  const meanY = sumY / n;
+  const totalSS = points.reduce((a, p) => a + (p.y - meanY) ** 2, 0);
+  const residualSS = points.reduce(
+    (a, p) => a + (p.y - (k * p.t + intercept)) ** 2,
+    0
+  );
+
+  return {
+    k,
+    tMid: k === 0 ? 0 : -intercept / k,
+    r2: totalSS === 0 ? 1 : 1 - residualSS / totalSS,
+    points: n,
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Scenarios
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type ScenarioType = "optimistic" | "base" | "conservative";
+
+export interface ScenarioConfig {
+  type: ScenarioType;
+  label: string;
+  labelRu: string;
+  description: string;
+  descriptionRu: string;
+  /** SRI level treated as "singularity reached" under this scenario. */
+  targetSRI: number;
+  /** Multiplier applied to the fitted growth rate. */
+  growthMultiplier: number;
+  color: string;
+  icon: string;
+}
+
+export const SCENARIOS: Record<ScenarioType, ScenarioConfig> = {
+  optimistic: {
+    type: "optimistic",
+    label: "Optimistic",
+    labelRu: "Оптимистичный",
+    description:
+      "AI breakthroughs accelerate. AGI triggers singularity even if Quantum/Fusion lag.",
+    descriptionRu:
+      "Прорывы в ИИ ускоряются. AGI запускает сингулярность даже при отставании квантов/термояда.",
+    targetSRI: 85,
+    growthMultiplier: 1.5,
+    color: "#00ff88",
+    icon: "⚡",
+  },
+  base: {
+    type: "base",
+    label: "Base",
+    labelRu: "Базовый",
+    description:
+      "Current trend continues. Logistic S-curve extrapolation from historical data.",
+    descriptionRu:
+      "Текущий тренд продолжается. Логистическая экстраполяция по историческим данным.",
+    targetSRI: 95,
+    growthMultiplier: 1.0,
+    color: "#00f0ff",
+    icon: "◆",
+  },
+  conservative: {
+    type: "conservative",
+    label: "Conservative",
+    labelRu: "Консервативный",
+    description:
+      "Diminishing returns. Regulatory slowdowns. All domains must reach high levels.",
+    descriptionRu:
+      "Убывающая отдача. Регуляторные замедления. Все домены должны достичь высокого уровня.",
+    targetSRI: 99,
+    growthMultiplier: 0.65,
+    color: "#ff6b35",
+    icon: "▲",
+  },
+};
+
+export const SCENARIO_LIST: ScenarioType[] = [
+  "optimistic",
+  "base",
+  "conservative",
+];
+
+/**
+ * Sanity window for a projected date.
+ *
+ * This is a guard against a degenerate fit (a flat or negative trend projecting
+ * to the year 30 000), *not* a way to shape the answer. The previous per-
+ * scenario windows were narrow enough that two of the three scenarios always
+ * displayed the boundary rather than the model's output. When a projection does
+ * hit a bound we now say so via `ScenarioEstimate.clamped`.
+ */
+const MIN_YEARS_AHEAD = 0.5;
+const MAX_YEARS_AHEAD = 60;
+
+export interface ScenarioEstimate {
+  scenario: ScenarioConfig;
+  date: Date;
+  yearsRemaining: number;
+  daysRemaining: number;
+  /** True when the sanity window, not the model, determined the date. */
+  clamped: boolean;
+}
+
+/**
+ * Project the date a scenario reaches its target SRI.
+ *
+ * The fitted growth rate is scaled by the scenario multiplier, then the curve
+ * is re-anchored so it passes through the latest observed SRI — otherwise
+ * changing the multiplier would also shift today's value, which is fixed.
+ */
+export function extrapolateSingularityDateForScenario(
+  scenario: ScenarioType,
+  currentSRI?: number,
+  now: Date = new Date()
+): { date: Date; clamped: boolean } {
+  const sri = currentSRI ?? calculateSRI();
+  const config = SCENARIOS[scenario];
+
+  const series: SRIDataPoint[] = [
+    ...HISTORICAL_SRI,
+    { date: toISODate(now), sri },
+  ];
+
+  const { k } = fitLogisticTrend(series);
+  const scenarioK = k * config.growthMultiplier;
+
+  const tNow = (now.getTime() - T0_MS) / MS_PER_DAY;
+
+  if (!Number.isFinite(scenarioK) || scenarioK <= 0) {
+    // No positive trend: the target is never reached on this model.
+    return { date: addYears(now, MAX_YEARS_AHEAD), clamped: true };
+  }
+
+  const tMid = tNow - logit(sri) / scenarioK;
+  const tTarget = tMid + logit(config.targetSRI) / scenarioK;
+
+  const projected = new Date(T0_MS + tTarget * MS_PER_DAY);
+  const earliest = addYears(now, MIN_YEARS_AHEAD);
+  const latest = addYears(now, MAX_YEARS_AHEAD);
+
+  if (projected.getTime() < earliest.getTime())
+    return { date: earliest, clamped: true };
+  if (projected.getTime() > latest.getTime())
+    return { date: latest, clamped: true };
+
+  return { date: projected, clamped: false };
+}
+
+function toISODate(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+function addYears(from: Date, years: number): Date {
+  return new Date(from.getTime() + years * 365.25 * MS_PER_DAY);
+}
+
+export function getAllScenarioEstimates(
+  currentSRI?: number,
+  now: Date = new Date()
+): ScenarioEstimate[] {
+  const sri = currentSRI ?? calculateSRI();
+
+  return SCENARIO_LIST.map(type => {
+    const { date, clamped } = extrapolateSingularityDateForScenario(
+      type,
+      sri,
+      now
+    );
+    const totalDays = Math.max(
+      0,
+      Math.floor((date.getTime() - now.getTime()) / MS_PER_DAY)
+    );
+    const years = Math.floor(totalDays / 365);
+
+    return {
+      scenario: SCENARIOS[type],
+      date,
+      yearsRemaining: years,
+      daysRemaining: totalDays - years * 365,
+      clamped,
+    };
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Composite estimate
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface SingularityEstimate {
+  date: Date;
+  sri: number;
+  breakdown: DomainBreakdown[];
+  fit: LogisticFit;
+  confidence: "low" | "medium" | "high";
+  methodology: string;
+  metricsAsOf: string;
+  scenario: ScenarioType;
+  clamped: boolean;
+  allScenarios: ScenarioEstimate[];
+}
+
+export function getSingularityEstimate(
+  scenario: ScenarioType = "base",
+  now: Date = new Date()
+): SingularityEstimate {
+  const sri = calculateSRI();
+  const { date, clamped } = extrapolateSingularityDateForScenario(
+    scenario,
+    sri,
+    now
+  );
+  const fit = fitLogisticTrend([
+    ...HISTORICAL_SRI,
+    { date: toISODate(now), sri },
+  ]);
+
+  // Confidence tracks how well the logistic curve explains the series, not how
+  // sure we are about the future.
+  const confidence: "low" | "medium" | "high" =
+    fit.r2 >= 0.98 ? "high" : fit.r2 >= 0.9 ? "medium" : "low";
+
+  const weights = SINGULARITY_THRESHOLDS.map(
+    d => `${d.name.split(" ")[0]} ${Math.round(d.weight * 100)}%`
+  ).join(", ");
+
+  return {
+    date,
+    sri,
+    breakdown: getSRIBreakdown(),
+    fit,
+    confidence,
+    scenario,
+    clamped,
+    metricsAsOf: METRICS_AS_OF,
+    allScenarios: getAllScenarioEstimates(sri, now),
+    methodology:
+      `SRI is the weighted mean of ${SINGULARITY_THRESHOLDS.length} domains (${weights}). ` +
+      `The date is a logistic curve fitted by least squares to ${fit.points} data points ` +
+      `(R²=${fit.r2.toFixed(3)}), scaled by the ${SCENARIOS[scenario].label} growth ` +
+      `multiplier of ${SCENARIOS[scenario].growthMultiplier}x and solved for SRI ≥ ` +
+      `${SCENARIOS[scenario].targetSRI}%. Historical points before ${METRICS_AS_OF} are ` +
+      `reconstructed estimates, so this is a trend illustration rather than a forecast.`,
+  };
+}

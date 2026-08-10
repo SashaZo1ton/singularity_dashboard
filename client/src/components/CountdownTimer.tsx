@@ -4,7 +4,7 @@ import {
   type ScenarioType,
   extrapolateSingularityDateForScenario,
   calculateSRI,
-} from "@/lib/sriCalculator";
+} from "@shared/sri";
 
 // ─────────────────────────────────────────────────────────────
 //  CountdownTimer — single square SVG, perfect circles
@@ -164,8 +164,8 @@ export function CountdownTimer({ scenario = "base" }: CountdownTimerProps) {
 
   useEffect(() => {
     const sri = calculateSRI();
-    const targetDate = extrapolateSingularityDateForScenario(scenario, sri);
-    targetDateRef.current = targetDate.getTime();
+    const { date } = extrapolateSingularityDateForScenario(scenario, sri);
+    targetDateRef.current = date.getTime();
   }, [scenario]);
 
   useEffect(() => {

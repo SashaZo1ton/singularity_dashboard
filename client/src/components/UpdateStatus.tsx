@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
+import { useSession } from "@/hooks/useSession";
 import {
   RefreshCw,
   Play,
@@ -30,10 +31,19 @@ interface UpdateResult {
   duration: number;
 }
 
+/**
+ * Data-pipeline status and controls.
+ *
+ * Every visitor sees the read-only status pill. The expandable control panel —
+ * which crawls 28 RSS feeds, spends LLM budget and pushes a report to the
+ * owner's phone — renders only for the owner. Before this gate, those buttons
+ * shipped to anonymous visitors in the site header.
+ */
 export function UpdateStatus() {
   const [lastResult, setLastResult] = useState<UpdateResult | null>(null);
   const [isExpanded, setIsExpanded] = useState(false);
   const { playClickSound, playHoverSound } = useAudioEngine();
+  const { isOwner } = useSession();
 
   // Get auto-refresh status
   const { data: refreshStatus } = trpc.dailyUpdate.status.useQuery(undefined, {
@@ -76,7 +86,7 @@ export function UpdateStatus() {
       <button
         onClick={() => {
           playClickSound();
-          setIsExpanded(!isExpanded);
+          if (isOwner) setIsExpanded(!isExpanded);
         }}
         onMouseEnter={playHoverSound}
         className="flex items-center gap-1.5 px-2 py-1 border border-cyan-500/30 rounded bg-cyan-950/30 hover:bg-cyan-950/50 transition-all text-[9px] sm:text-[10px] tracking-wider"
@@ -95,8 +105,8 @@ export function UpdateStatus() {
         <Clock size={10} className="text-cyan-500/50" />
       </button>
 
-      {/* Expanded panel */}
-      {isExpanded && (
+      {/* Expanded panel — owner only */}
+      {isExpanded && isOwner && (
         <div className="absolute top-full right-0 mt-1 w-72 sm:w-80 bg-[#0a1628] border border-cyan-500/30 rounded-lg shadow-[0_0_30px_rgba(6,182,212,0.15)] z-50 overflow-hidden">
           {/* Header */}
           <div className="px-3 py-2 border-b border-cyan-500/20 bg-cyan-950/30">

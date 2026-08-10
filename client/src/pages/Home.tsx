@@ -19,7 +19,7 @@ import {
   getSingularityEstimate,
   SCENARIOS,
   type ScenarioType,
-} from "@/lib/sriCalculator";
+} from "@shared/sri";
 import { ScenarioSwitcher } from "@/components/ScenarioSwitcher";
 import { CountdownTimer } from "@/components/CountdownTimer";
 

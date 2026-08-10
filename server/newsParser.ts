@@ -1,5 +1,9 @@
 import { getDb } from "./db";
-import { newsArticles, InsertNewsArticle } from "../drizzle/schema";
+import {
+  newsArticles,
+  breakthroughAlerts,
+  InsertNewsArticle,
+} from "../drizzle/schema";
 import { eq, desc, and, gte, sql } from "drizzle-orm";
 import crypto from "crypto";
 
@@ -1003,20 +1007,41 @@ export async function getNewsStats() {
 /**
  * Delete old news articles (older than specified days)
  */
-export async function cleanupOldNews(daysOld: number = 30) {
+export async function cleanupOldNews(
+  daysOld: number = 30
+): Promise<{ deletedArticles: number; deletedAlerts: number }> {
   const db = await getDb();
   if (!db) {
     console.warn("[NewsParser] Database not available");
-    return null;
+    return { deletedArticles: 0, deletedAlerts: 0 };
   }
 
   const cutoffDate = new Date(Date.now() - daysOld * 24 * 60 * 60 * 1000);
 
-  const result = await db
+  // Alerts reference articles by id with no foreign key, so deleting articles
+  // alone left orphaned rows that the alert feed would still surface with a
+  // dangling articleId. Remove the dependants first.
+  const staleAlerts = await db
+    .delete(breakthroughAlerts)
+    .where(sql`${breakthroughAlerts.triggeredAt} < ${cutoffDate}`);
+
+  const staleArticles = await db
     .delete(newsArticles)
     .where(sql`${newsArticles.publishedAt} < ${cutoffDate}`);
 
-  return result;
+  return {
+    deletedArticles: affectedRows(staleArticles),
+    deletedAlerts: affectedRows(staleAlerts),
+  };
+}
+
+/** mysql2 returns `[ResultSetHeader, fields]`; drizzle passes that through. */
+function affectedRows(result: unknown): number {
+  if (Array.isArray(result)) {
+    const header = result[0] as { affectedRows?: number } | undefined;
+    return header?.affectedRows ?? 0;
+  }
+  return (result as { affectedRows?: number })?.affectedRows ?? 0;
 }
 
 /**

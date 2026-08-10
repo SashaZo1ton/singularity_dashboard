@@ -4,7 +4,7 @@ import {
   SCENARIOS,
   SCENARIO_LIST,
   type ScenarioEstimate,
-} from "@/lib/sriCalculator";
+} from "@shared/sri";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
 
 interface ScenarioSwitcherProps {

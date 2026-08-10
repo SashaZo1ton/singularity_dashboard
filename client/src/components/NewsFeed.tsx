@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
+import { useSession } from "@/hooks/useSession";
 import { trpc } from "@/lib/trpc";
 import {
   RefreshCw,
@@ -192,6 +193,7 @@ export function NewsFeed() {
   const [listPhase, setListPhase] = useState<"entering" | "exiting" | "idle">(
     "idle"
   );
+  const { isOwner } = useSession();
   const prevArticleIdsRef = useRef<Set<number>>(new Set());
   const isFirstLoadRef = useRef(true);
   const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -292,10 +294,25 @@ export function NewsFeed() {
     setTimeRange(range);
   };
 
-  const handleRefresh = () => {
+  /**
+   * Refresh means two different things depending on who is asking.
+   *
+   * For a visitor it re-reads the database — the server already re-crawls every
+   * 60 minutes, so a visitor-triggered crawl bought nothing and let anyone spin
+   * up 28 outbound feed requests on demand. For the owner it kicks off a real
+   * crawl.
+   */
+  const handleRefresh = async () => {
     playClickSound();
     setIsRefreshing(true);
-    refreshMutation.mutate();
+
+    if (isOwner) {
+      refreshMutation.mutate();
+      return;
+    }
+
+    await refetch();
+    setIsRefreshing(false);
   };
 
   const handleFilterChange = (filter: FilterType) => {

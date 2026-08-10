@@ -18,7 +18,22 @@ export const appRouter = router({
   dailyUpdate: dailyUpdateRouter,
 
   auth: router({
-    me: publicProcedure.query(opts => opts.ctx.user),
+    /**
+     * Current session, or null when signed out. The client uses the `role`
+     * field to decide whether to render owner-only controls; the server
+     * enforces the same rule independently via `adminProcedure`.
+     */
+    me: publicProcedure.query(({ ctx }) =>
+      ctx.user
+        ? {
+            id: ctx.user.id,
+            name: ctx.user.name,
+            email: ctx.user.email,
+            role: ctx.user.role,
+          }
+        : null
+    ),
+
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });

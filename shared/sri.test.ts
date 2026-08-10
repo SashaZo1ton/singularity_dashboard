@@ -1,0 +1,389 @@
+import { describe, it, expect } from "vitest";
+import {
+  calcMetricProgress,
+  calculateSRI,
+  extrapolateSingularityDateForScenario,
+  fitLogisticTrend,
+  getAllScenarioEstimates,
+  getDomain,
+  getMetric,
+  getSingularityEstimate,
+  getSRIBreakdown,
+  HISTORICAL_SRI,
+  METRICS_AS_OF,
+  SCENARIO_LIST,
+  SCENARIOS,
+  SINGULARITY_THRESHOLDS,
+  type DomainThresholds,
+  type MetricThreshold,
+} from "./sri";
+
+/**
+ * A fixed "now" so date assertions cannot drift into flakiness as real time
+ * passes. Every projection test pins this explicitly.
+ */
+const NOW = new Date("2026-08-10T00:00:00.000Z");
+
+const metric = (over: Partial<MetricThreshold> = {}): MetricThreshold => ({
+  name: "test",
+  current: 50,
+  threshold: 100,
+  unit: "%",
+  description: "test metric",
+  ...over,
+});
+
+const domain = (
+  weight: number,
+  metrics: MetricThreshold[]
+): DomainThresholds => ({
+  key: "ai",
+  name: "Test Domain",
+  weight,
+  metrics,
+});
+
+describe("calcMetricProgress", () => {
+  it("scores a normal metric as the ratio of current to threshold", () => {
+    expect(calcMetricProgress(metric({ current: 25, threshold: 100 }))).toBe(
+      0.25
+    );
+  });
+
+  it("caps progress at 100% when current overshoots the threshold", () => {
+    expect(calcMetricProgress(metric({ current: 500, threshold: 100 }))).toBe(
+      1
+    );
+  });
+
+  it("floors progress at 0 for negative values", () => {
+    expect(calcMetricProgress(metric({ current: -10, threshold: 100 }))).toBe(
+      0
+    );
+  });
+
+  it("treats an inverse metric at or below its threshold as complete", () => {
+    const m = metric({ current: 5, threshold: 10, inverse: true });
+    expect(calcMetricProgress(m)).toBe(1);
+  });
+
+  it("scores an inverse metric on a log scale between 100x threshold and threshold", () => {
+    // 100x the threshold is the 0% baseline, the threshold itself is 100%.
+    expect(
+      calcMetricProgress(
+        metric({ current: 1000, threshold: 10, inverse: true })
+      )
+    ).toBeCloseTo(0, 5);
+
+    // One decade of improvement out of two is half the progress.
+    expect(
+      calcMetricProgress(metric({ current: 100, threshold: 10, inverse: true }))
+    ).toBeCloseTo(0.5, 5);
+  });
+
+  it("never returns NaN for a zero threshold", () => {
+    expect(calcMetricProgress(metric({ current: 1, threshold: 0 }))).toBe(1);
+    expect(
+      calcMetricProgress(metric({ current: 0, threshold: 0 }))
+    ).not.toBeNaN();
+  });
+});
+
+describe("calculateSRI", () => {
+  it("returns a percentage inside [0, 100] for the real configuration", () => {
+    const sri = calculateSRI();
+    expect(sri).toBeGreaterThan(0);
+    expect(sri).toBeLessThanOrEqual(100);
+  });
+
+  it("returns 100 when every metric has met its threshold", () => {
+    const sri = calculateSRI([
+      domain(0.5, [metric({ current: 100, threshold: 100 })]),
+      domain(0.5, [metric({ current: 10, threshold: 10, inverse: true })]),
+    ]);
+    expect(sri).toBe(100);
+  });
+
+  it("returns 50 when every metric sits at half its threshold", () => {
+    const sri = calculateSRI([
+      domain(0.7, [metric({ current: 50, threshold: 100 })]),
+      domain(0.3, [metric({ current: 5, threshold: 10 })]),
+    ]);
+    expect(sri).toBe(50);
+  });
+
+  it("weights domains rather than averaging them equally", () => {
+    const sri = calculateSRI([
+      domain(0.9, [metric({ current: 100, threshold: 100 })]),
+      domain(0.1, [metric({ current: 0, threshold: 100 })]),
+    ]);
+    expect(sri).toBe(90);
+  });
+
+  it("normalises by total weight, so weights need not sum to 1", () => {
+    const sri = calculateSRI([
+      domain(9, [metric({ current: 100, threshold: 100 })]),
+      domain(1, [metric({ current: 0, threshold: 100 })]),
+    ]);
+    expect(sri).toBe(90);
+  });
+
+  it("returns 0 for an empty configuration instead of dividing by zero", () => {
+    expect(calculateSRI([])).toBe(0);
+  });
+});
+
+describe("SINGULARITY_THRESHOLDS", () => {
+  it("carries the documented weights", () => {
+    const weights = Object.fromEntries(
+      SINGULARITY_THRESHOLDS.map(d => [d.key, d.weight])
+    );
+    expect(weights).toEqual({
+      ai: 0.3,
+      compute: 0.3,
+      robotics: 0.2,
+      quantum: 0.1,
+      fusion: 0.1,
+    });
+  });
+
+  it("has weights summing to exactly 1", () => {
+    const total = SINGULARITY_THRESHOLDS.reduce((sum, d) => sum + d.weight, 0);
+    expect(total).toBeCloseTo(1, 10);
+  });
+
+  it("excludes cybersecurity, which the news feed tracks but the index does not", () => {
+    expect(SINGULARITY_THRESHOLDS.map(d => d.key)).not.toContain(
+      "cybersecurity"
+    );
+  });
+
+  it("uses positive thresholds and non-negative current values throughout", () => {
+    for (const d of SINGULARITY_THRESHOLDS) {
+      expect(d.metrics.length).toBeGreaterThan(0);
+      for (const m of d.metrics) {
+        expect(m.threshold).toBeGreaterThan(0);
+        expect(m.current).toBeGreaterThanOrEqual(0);
+        expect(m.name).toBeTruthy();
+        expect(m.unit).toBeTruthy();
+      }
+    }
+  });
+
+  it("records when the values were last verified", () => {
+    expect(METRICS_AS_OF).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+describe("getDomain / getMetric", () => {
+  it("looks up a domain by key", () => {
+    expect(getDomain("fusion").name).toBe("Nuclear Fusion");
+  });
+
+  it("looks up a single metric", () => {
+    expect(getMetric("quantum", "Logical Qubits").current).toBe(200);
+  });
+
+  it("throws on an unknown key rather than returning undefined", () => {
+    expect(() => getMetric("quantum", "Nope")).toThrow(/Unknown metric/);
+  });
+});
+
+describe("getSRIBreakdown", () => {
+  it("returns one entry per domain with bounded scores", () => {
+    const breakdown = getSRIBreakdown();
+    expect(breakdown).toHaveLength(SINGULARITY_THRESHOLDS.length);
+
+    for (const d of breakdown) {
+      expect(d.score).toBeGreaterThanOrEqual(0);
+      expect(d.score).toBeLessThanOrEqual(100);
+      for (const m of d.metrics) {
+        expect(m.progress).toBeGreaterThanOrEqual(0);
+        expect(m.progress).toBeLessThanOrEqual(100);
+      }
+    }
+  });
+});
+
+describe("fitLogisticTrend", () => {
+  it("recovers the parameters of a synthetic logistic curve", () => {
+    const k = 0.001;
+    const tMid = 2000;
+    const start = new Date("2020-01-01").getTime();
+
+    const series = [0, 400, 900, 1500, 2100, 2800, 3400].map(t => ({
+      date: new Date(start + t * 86400000).toISOString().slice(0, 10),
+      sri: 100 / (1 + Math.exp(-k * (t - tMid))),
+    }));
+
+    const fit = fitLogisticTrend(series);
+    expect(fit.k).toBeCloseTo(k, 6);
+    expect(fit.tMid).toBeCloseTo(tMid, 0);
+    expect(fit.r2).toBeCloseTo(1, 6);
+  });
+
+  it("uses every point, not just the endpoints", () => {
+    // The previous implementation derived k from the first and last observation
+    // alone while advertising a fit over the whole series. On the real data the
+    // two approaches differ by ~6%, so this pins the interior points as load
+    // bearing rather than decorative.
+    const endpointsOnly = fitLogisticTrend([
+      HISTORICAL_SRI[0],
+      HISTORICAL_SRI[HISTORICAL_SRI.length - 1],
+    ]);
+
+    expect(fitLogisticTrend(HISTORICAL_SRI).k).not.toBeCloseTo(
+      endpointsOnly.k,
+      6
+    );
+  });
+
+  it("responds to an interior point that is off-trend", () => {
+    // Asymmetric spacing, so the perturbed point is not at the centroid.
+    const series = [
+      { date: "2020-01-01", sri: 20 },
+      { date: "2021-01-01", sri: 26 },
+      { date: "2022-01-01", sri: 33 },
+      { date: "2026-01-01", sri: 60 },
+    ];
+    const perturbed = series.map((p, i) => (i === 1 ? { ...p, sri: 45 } : p));
+
+    expect(fitLogisticTrend(series).k).not.toBeCloseTo(
+      fitLogisticTrend(perturbed).k,
+      6
+    );
+  });
+
+  it("reports how many points it consumed", () => {
+    expect(fitLogisticTrend(HISTORICAL_SRI).points).toBe(HISTORICAL_SRI.length);
+  });
+
+  it("fits the real historical series well", () => {
+    expect(fitLogisticTrend(HISTORICAL_SRI).r2).toBeGreaterThan(0.95);
+  });
+
+  it("rejects a series too short to fit", () => {
+    expect(() => fitLogisticTrend([{ date: "2020-01-01", sri: 20 }])).toThrow(
+      /two data points/
+    );
+  });
+});
+
+describe("SCENARIOS", () => {
+  it("defines exactly the three listed scenarios", () => {
+    expect(SCENARIO_LIST).toEqual(["optimistic", "base", "conservative"]);
+    expect(Object.keys(SCENARIOS)).toHaveLength(3);
+  });
+
+  it("orders targets and growth multipliers consistently", () => {
+    expect(SCENARIOS.optimistic.targetSRI).toBeLessThan(
+      SCENARIOS.base.targetSRI
+    );
+    expect(SCENARIOS.base.targetSRI).toBeLessThan(
+      SCENARIOS.conservative.targetSRI
+    );
+    expect(SCENARIOS.optimistic.growthMultiplier).toBeGreaterThan(
+      SCENARIOS.base.growthMultiplier
+    );
+    expect(SCENARIOS.base.growthMultiplier).toBeGreaterThan(
+      SCENARIOS.conservative.growthMultiplier
+    );
+  });
+
+  it("is fully populated for display in both languages", () => {
+    for (const type of SCENARIO_LIST) {
+      const config = SCENARIOS[type];
+      expect(config.label).toBeTruthy();
+      expect(config.labelRu).toBeTruthy();
+      expect(config.description).toBeTruthy();
+      expect(config.descriptionRu).toBeTruthy();
+      expect(config.color).toMatch(/^#[0-9a-f]{6}$/i);
+      expect(config.icon).toBeTruthy();
+    }
+  });
+});
+
+describe("extrapolateSingularityDateForScenario", () => {
+  it("projects a future date", () => {
+    const { date } = extrapolateSingularityDateForScenario("base", 56.2, NOW);
+    expect(date.getTime()).toBeGreaterThan(NOW.getTime());
+  });
+
+  it("orders the scenarios optimistic < base < conservative", () => {
+    const dates = SCENARIO_LIST.map(
+      type => extrapolateSingularityDateForScenario(type, 56.2, NOW).date
+    );
+    expect(dates[0].getTime()).toBeLessThan(dates[1].getTime());
+    expect(dates[1].getTime()).toBeLessThan(dates[2].getTime());
+  });
+
+  it("brings the date closer as the current index rises", () => {
+    const low = extrapolateSingularityDateForScenario("base", 40, NOW).date;
+    const high = extrapolateSingularityDateForScenario("base", 70, NOW).date;
+    expect(high.getTime()).toBeLessThan(low.getTime());
+  });
+
+  it("reports the model's own answer, not a boundary, for real inputs", () => {
+    // The previous implementation clamped two of three scenarios to a hardcoded
+    // window, so the switcher displayed a constant rather than a projection.
+    for (const type of SCENARIO_LIST) {
+      const result = extrapolateSingularityDateForScenario(type, 56.2, NOW);
+      expect(result.clamped).toBe(false);
+    }
+  });
+
+  it("flags a clamp when a degenerate input pushes the date out of range", () => {
+    const result = extrapolateSingularityDateForScenario("base", 99.9, NOW);
+    expect(result.clamped).toBe(true);
+    expect(result.date.getTime()).toBeGreaterThan(NOW.getTime());
+  });
+});
+
+describe("getAllScenarioEstimates", () => {
+  it("returns one estimate per scenario with a countdown breakdown", () => {
+    const estimates = getAllScenarioEstimates(56.2, NOW);
+    expect(estimates).toHaveLength(3);
+
+    for (const e of estimates) {
+      expect(SCENARIO_LIST).toContain(e.scenario.type);
+      expect(e.date).toBeInstanceOf(Date);
+      expect(e.yearsRemaining).toBeGreaterThanOrEqual(0);
+      expect(e.daysRemaining).toBeGreaterThanOrEqual(0);
+      expect(e.daysRemaining).toBeLessThan(365);
+      expect(typeof e.clamped).toBe("boolean");
+    }
+  });
+});
+
+describe("getSingularityEstimate", () => {
+  it("returns a complete estimate", () => {
+    const estimate = getSingularityEstimate("base", NOW);
+    expect(estimate.date).toBeInstanceOf(Date);
+    expect(estimate.sri).toBe(calculateSRI());
+    expect(estimate.breakdown).toHaveLength(SINGULARITY_THRESHOLDS.length);
+    expect(estimate.allScenarios).toHaveLength(3);
+    expect(estimate.scenario).toBe("base");
+    expect(["low", "medium", "high"]).toContain(estimate.confidence);
+  });
+
+  it("defaults to the base scenario", () => {
+    expect(getSingularityEstimate(undefined, NOW).scenario).toBe("base");
+  });
+
+  it("describes the actual method, including the real point count", () => {
+    const estimate = getSingularityEstimate("optimistic", NOW);
+    // The old methodology string claimed a fit over 21 points while the maths
+    // used 2. Assert the stated count matches what the fit consumed.
+    expect(estimate.methodology).toContain(
+      `${estimate.fit.points} data points`
+    );
+    expect(estimate.methodology).toContain("Optimistic");
+    expect(estimate.methodology).toContain("least squares");
+  });
+
+  it("bases confidence on goodness of fit", () => {
+    const estimate = getSingularityEstimate("base", NOW);
+    expect(estimate.fit.r2).toBeGreaterThan(0.9);
+    expect(estimate.confidence).not.toBe("low");
+  });
+});
