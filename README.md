@@ -1,126 +1,137 @@
 # Singularity Index Dashboard
 
-A real-time command center monitoring humanity's progress toward technological singularity. Built with a JARVIS-inspired HUD aesthetic, it aggregates data across six domains: **AI**, **Compute**, **Quantum Computing**, **Robotics**, **Nuclear Fusion**, and **Cybersecurity**.
+A real-time command center tracking humanity's measurable progress toward technological singularity, presented as a JARVIS-inspired HUD.
 
 ## Overview
 
-The dashboard calculates a **Singularity Readiness Index (SRI)** using a logistic extrapolation model fitted on 20+ historical data points. It provides three scenario projections (Optimistic, Base, Conservative) and a live countdown timer to the estimated singularity date.
+The dashboard computes a **Singularity Readiness Index (SRI)** — a weighted mean of five domain scores — and projects when it reaches a chosen threshold using a logistic curve fitted to the historical series. Alongside it runs a news pipeline that aggregates 30 curated RSS sources across six categories, scores each article for relevance and credibility, and raises alerts on likely breakthroughs.
 
 Key features:
 
-- **Real-time news aggregation** from 25+ curated RSS sources with LLM-powered enrichment
-- **Breakthrough detection** — automatic alerts when significant advances are published
-- **JARVIS voice assistant** — ask questions via voice (supports Russian and English)
-- **Interactive visualizations** — radar charts, compute growth curves, fusion reactor status
-- **Scenario modeling** — switch between optimistic/base/conservative projections
-- **Audio-reactive UI** — ambient sounds, voice synthesis, wake-word activation
+- **Live news aggregation** from 30 curated sources with LLM relevance scoring and a four-tier credibility rating
+- **Breakthrough detection** — keyword scoring with severity levels and owner notifications
+- **JARVIS voice assistant** — ask questions by voice or text; answers are grounded in the dashboard's own figures
+- **Scenario modelling** — optimistic / base / conservative projections with a live countdown
+- **Interactive HUD panels** for AI, compute, quantum, robotics and fusion
 
-## Tech Stack
+## Tech stack
 
-| Layer    | Technology                                                    |
-| -------- | ------------------------------------------------------------- |
-| Frontend | React 19, TypeScript, Tailwind CSS 4, Chart.js                |
-| Backend  | Express 4, tRPC 11, Drizzle ORM                               |
-| Database | MySQL (TiDB)                                                  |
-| AI/LLM   | OpenAI GPT, Google Gemini, Anthropic Claude (via Manus Forge) |
-| Voice    | Whisper (transcription), Web Speech API (synthesis)           |
-| Storage  | AWS S3                                                        |
-| Bundler  | Vite 6                                                        |
-| Testing  | Vitest                                                        |
+| Layer    | Technology                                          |
+| -------- | --------------------------------------------------- |
+| Frontend | React 19, TypeScript 5.9, Tailwind CSS 4            |
+| Backend  | Express 4, tRPC 11, Drizzle ORM                     |
+| Database | MySQL / TiDB                                        |
+| AI / LLM | GPT, Gemini and Claude via Manus Forge              |
+| Voice    | Whisper (transcription), Web Speech API (synthesis) |
+| Storage  | Manus Forge storage proxy                           |
+| Bundler  | Vite 7                                              |
+| Testing  | Vitest (228 tests)                                  |
 
-## Project Structure
+## Project structure
 
 ```
 ├── client/src/
-│   ├── components/       # UI components (CountdownTimer, NewsFeed, etc.)
-│   ├── hooks/            # Custom hooks (useAudioEngine, useWakeWord, etc.)
-│   ├── contexts/         # React contexts (ThemeContext)
-│   ├── lib/              # Utilities (sriCalculator, data, trpc client)
-│   └── pages/            # Page components (Home, NotFound)
+│   ├── components/       # HUD panels, news feed, countdown, voice control
+│   ├── hooks/            # useAudioEngine, useSession, useVoiceRecorder, useWakeWord
+│   ├── contexts/         # ThemeContext
+│   ├── lib/              # data.ts (presentation), trpc client, utils
+│   └── pages/            # Home, NotFound
 ├── server/
-│   ├── routers/          # tRPC route modules (alerts, news, jarvis, dailyUpdate)
-│   ├── routers.ts        # Root router composition
-│   ├── newsParser.ts     # RSS feed aggregation & filtering
-│   ├── newsEnricher.ts   # LLM-powered article enrichment
-│   ├── breakthroughDetector.ts  # Breakthrough scoring & alerts
-│   ├── dailyUpdate.ts    # Scheduled refresh & reporting
-│   ├── db.ts             # Database query helpers
-│   ├── storage.ts        # S3 file storage
-│   └── _core/            # Framework internals (auth, LLM, SDK)
-├── drizzle/              # Database schema & migrations
-├── shared/               # Shared types & constants
-└── vitest.config.ts      # Test configuration
+│   ├── routers/          # tRPC modules: news, alerts, jarvis, dailyUpdate
+│   ├── procedures.ts     # access levels (public / metered / admin)
+│   ├── rateLimit.ts      # per-IP budgets for the metered routes
+│   ├── newsParser.ts     # feed fetching and persistence
+│   ├── rssParser.ts      # RSS/Atom extraction
+│   ├── newsClassifier.ts # category detection and noise filtering
+│   ├── newsEnricher.ts   # LLM relevance scoring
+│   ├── breakthroughDetector.ts
+│   ├── jarvisPrompt.ts   # system prompt generated from live metrics
+│   └── _core/            # platform integration (auth, LLM, storage, OAuth)
+├── shared/
+│   ├── sri.ts            # the index: metrics, weights, model  ← source of truth
+│   ├── newsSources.ts    # source registry: ids, names, tiers, feeds
+│   └── categories.ts     # domain taxonomy
+├── drizzle/              # schema and migrations
+└── scripts/              # build-time SEO file generation
 ```
 
-## Getting Started
+### Two rules worth knowing before editing
+
+1. **Every number the app quotes comes from `shared/sri.ts`.** The HUD panels, the countdown and the JARVIS system prompt all read it. Do not re-type a metric value anywhere else — that duplication is what previously let the dashboard, the index and the assistant disagree with each other.
+2. **Every tRPC route declares its access level** via `server/procedures.ts`. `server/access.test.ts` fails if a new route is added without being classified.
+
+## Getting started
 
 ### Prerequisites
 
 - Node.js 22+
-- pnpm 9+
+- pnpm 10+
 
-### Installation
+### Setup
 
 ```bash
 pnpm install
+cp .env.example .env    # then fill in the values
+pnpm db:push            # generate and apply migrations
+pnpm dev                # http://localhost:3000
 ```
 
-### Environment Variables
+The app boots without a database or API keys; DB-backed and AI features degrade gracefully so the UI can still be worked on.
 
-Copy `.env.example` and fill in the required values:
+### Commands
 
-```bash
-cp .env.example .env
-```
+| Command       | Purpose                                     |
+| ------------- | ------------------------------------------- |
+| `pnpm dev`    | Dev server with HMR                         |
+| `pnpm build`  | Generate SEO files, build client and server |
+| `pnpm start`  | Run the production build                    |
+| `pnpm check`  | TypeScript, no emit                         |
+| `pnpm lint`   | ESLint                                      |
+| `pnpm test`   | Vitest (no network access required)         |
+| `pnpm verify` | check + lint + format check + test          |
 
-### Database Setup
+Run `pnpm verify` before pushing.
 
-```bash
-pnpm db:push
-```
+## Access model
 
-### Development
+The dashboard is public; the pipeline behind it is not.
 
-```bash
-pnpm dev
-```
+| Level          | Routes                                                                        | Rule                                                       |
+| -------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Public read    | `news.list/stats/sources`, `alerts.list/stats/keywords`, `dailyUpdate.status` | Anonymous, loosely rate limited                            |
+| Metered public | `jarvis.askText`, `jarvis.processVoice`                                       | Anonymous, tight per-IP budget — each call bills the owner |
+| Owner only     | Everything that crawls, enriches, deletes, notifies or changes settings       | Requires the `admin` role                                  |
 
-The app runs at `http://localhost:3000`.
+The `admin` role is granted on login to the account matching `OWNER_OPEN_ID`. Owner-only controls are hidden in the UI, but hiding is never the boundary — the server enforces every rule independently.
 
-### Testing
+## The SRI, honestly
 
-```bash
-pnpm test
-```
+| Domain   | Weight | Key metrics                                                  |
+| -------- | ------ | ------------------------------------------------------------ |
+| AI       | 30%    | SWE-bench, ARC-AGI-2, MMLU, GPQA, multimodal, training speed |
+| Compute  | 30%    | Cost per FLOP, global AI compute, accelerator maturity       |
+| Robotics | 20%    | Units deployed, unit cost, autonomy level                    |
+| Quantum  | 10%    | Logical qubits, error rate, quantum volume                   |
+| Fusion   | 10%    | Q-factor, plasma confinement, investment                     |
 
-## News Sources
+Three caveats the dashboard states in the UI and this README repeats:
 
-The dashboard aggregates news from authoritative first-party sources:
+- Metric values are **maintained by hand**. `METRICS_AS_OF` in `shared/sri.ts` records when they were last verified.
+- The pre-2026 history is a **reconstruction**, not a record — the index did not exist then. Those points estimate what today's formula would have produced.
+- The projected date is therefore a **trend illustration, not a forecast**.
 
-| Category      | Sources                                                                 |
-| ------------- | ----------------------------------------------------------------------- |
-| AI            | OpenAI Blog, HuggingFace, MIT Tech Review, TechCrunch AI, arXiv cs.AI   |
-| Quantum       | The Quantum Insider, arXiv quant-ph, Nature Physics                     |
-| Robotics      | The Robot Report, IEEE Spectrum Robotics, arXiv cs.RO                   |
-| Fusion        | ANS Nuclear Newswire, World Nuclear News, Nature Energy                 |
-| Compute       | Next Platform, Tom's Hardware, EE Times, Ars Technica                   |
-| Cybersecurity | The Hacker News, SecurityWeek, BleepingComputer, Dark Reading, Schneier |
+The news feed also tracks a **Cybersecurity** category. It is reported but deliberately excluded from the index, because there is no agreed quantitative threshold for it.
 
-## SRI Calculation
+## News sources
 
-The Singularity Readiness Index is computed as a weighted average of six domain scores:
+30 sources across six categories, each carrying a credibility tier (1 = lab announcements and top journals, 4 = unclassified). The registry is `shared/newsSources.ts`; add a source there and the parser, the tier lookup and the UI all pick it up.
 
-| Domain        | Weight | Key Metrics                                    |
-| ------------- | ------ | ---------------------------------------------- |
-| AI            | 30%    | MMLU, SWE-bench, ARC-AGI, reasoning benchmarks |
-| Compute       | 20%    | PetaFLOPs, cost per FLOP, cluster scale        |
-| Quantum       | 15%    | Logical qubits, error rates, quantum volume    |
-| Robotics      | 15%    | Unit count, autonomy level, cost per unit      |
-| Fusion        | 10%    | Q-factor, plasma duration, investment          |
-| Cybersecurity | 10%    | Incident frequency, AI safety maturity         |
+## Deployment notes
 
-Date extrapolation uses a logistic S-curve model with scenario-specific growth multipliers.
+- Set `VITE_PUBLIC_SITE_URL` before building. `pnpm seo` uses it to emit `sitemap.xml`, `robots.txt` and `llms.txt` with absolute URLs.
+- Static assets are served with a one-year immutable cache; HTML is served `no-cache` so a deploy is picked up immediately.
+- The Manus preview runtime is applied in dev only. It inlines ~367 kB into the HTML document, which does not belong in production.
 
 ## License
 
-Private — All rights reserved.
+Private — all rights reserved.

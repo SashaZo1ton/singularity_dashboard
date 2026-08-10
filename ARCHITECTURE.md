@@ -1,91 +1,175 @@
 # Architecture
 
-This document describes the high-level architecture of the Singularity Index Dashboard.
+How the Singularity Index Dashboard is put together, and why.
 
-## System Overview
+## System overview
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                        CLIENT (React)                        │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌───────────┐  │
-│  │   Home   │  │ NewsFeed │  │  JARVIS  │  │  Alerts   │  │
-│  │  (HUD)   │  │  (RSS)   │  │ (Voice)  │  │(Detector) │  │
-│  └────┬─────┘  └────┬─────┘  └────┬─────┘  └─────┬─────┘  │
-│       │              │              │               │        │
-│       └──────────────┴──────────────┴───────────────┘        │
-│                           tRPC Client                        │
-└───────────────────────────────┬──────────────────────────────┘
-                                │ HTTP (JSON-RPC)
-┌───────────────────────────────┴──────────────────────────────┐
-│                       SERVER (Express + tRPC)                 │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌───────────┐  │
-│  │  News    │  │  Alerts  │  │  JARVIS  │  │  Daily    │  │
-│  │ Router   │  │  Router  │  │  Router  │  │  Update   │  │
-│  └────┬─────┘  └────┬─────┘  └────┬─────┘  └─────┬─────┘  │
-│       │              │              │               │        │
-│  ┌────┴─────┐  ┌────┴──────┐ ┌────┴─────┐  ┌─────┴─────┐  │
-│  │newsParser│  │breakthrough│ │LLM/Voice │  │dailyUpdate│  │
-│  │enricher  │  │ Detector  │ │  claude   │  │           │  │
-│  └────┬─────┘  └────┬──────┘ │  gemini   │  └─────┬─────┘  │
-│       │              │        └────┬─────┘         │        │
-└───────┼──────────────┼─────────────┼───────────────┼────────┘
-        │              │             │               │
-   ┌────┴────┐    ┌────┴────┐  ┌────┴────┐    ┌────┴────┐
-   │  MySQL  │    │  MySQL  │  │  Forge  │    │   S3    │
-   │  (news) │    │ (alerts)│  │  (LLM)  │    │(storage)│
-   └─────────┘    └─────────┘  └─────────┘    └─────────┘
+┌──────────────────────────────────────────────────────────────────────┐
+│                          CLIENT (React 19)                            │
+│   Home (HUD)   NewsFeed   VoiceControl   BreakthroughToast            │
+│        │           │            │               │                     │
+│        └───────────┴────────────┴───────────────┘                     │
+│                        tRPC client (superjson)                        │
+└───────────────────────────────┬──────────────────────────────────────┘
+                                │ HTTP
+┌───────────────────────────────┴──────────────────────────────────────┐
+│                     SERVER (Express + tRPC)                           │
+│                                                                       │
+│   helmet → compression → body limit → tRPC → static / Vite            │
+│                                                                       │
+│   procedures.ts  ── public read ── metered ── admin ──┐               │
+│        │                                              │               │
+│   ┌────┴─────┐  ┌──────────────┐  ┌───────────┐  ┌───┴──────┐        │
+│   │  news    │  │   alerts     │  │  jarvis   │  │ dailyUp. │        │
+│   └────┬─────┘  └──────┬───────┘  └─────┬─────┘  └────┬─────┘        │
+│        │               │                │             │               │
+│  newsParser      breakthroughDetector  LLM x3     scheduler           │
+│  rssParser                              │                             │
+│  newsClassifier                    jarvisPrompt                       │
+│  newsEnricher                           │                             │
+└────────┼───────────────┼────────────────┼─────────────┼──────────────┘
+         │               │                │             │
+    ┌────┴────┐    ┌─────┴────┐    ┌──────┴─────┐  ┌────┴────┐
+    │  MySQL  │    │  MySQL   │    │   Forge    │  │  Forge  │
+    │ (news)  │    │ (alerts) │    │ LLM/Voice  │  │ notify  │
+    └─────────┘    └──────────┘    └────────────┘  └─────────┘
+
+                    shared/  ── sri.ts · newsSources.ts · categories.ts
+                    (imported by both runtimes — the source of truth)
 ```
 
-## Data Flow
+## The `shared/` layer
 
-### News Pipeline
+The most important structural decision in the codebase. Three modules are imported by both the browser and the server:
 
-1. **Fetch** — `newsParser.ts` pulls RSS feeds from 25+ sources every hour
-2. **Filter** — Noise keywords and category detection remove irrelevant content
-3. **Store** — Articles saved to `news_articles` table with deduplication
-4. **Enrich** — `newsEnricher.ts` uses LLM to add summaries, relevance scores, source tiers
-5. **Detect** — `breakthroughDetector.ts` scores articles for breakthrough potential
-6. **Alert** — High-scoring articles trigger notifications to the owner
+- **`sri.ts`** — metric definitions, weights, the index calculation and the projection model.
+- **`newsSources.ts`** — the source registry: id, display name, credibility tier, feeds.
+- **`categories.ts`** — the domain taxonomy and alert severities.
 
-### SRI Calculation (Client-side)
+Each of these previously existed as two or three independent copies that had drifted apart:
 
-1. Static data points from `lib/data.ts` (historical metrics)
-2. `sriCalculator.ts` fits a logistic curve to historical SRI values
-3. Three scenarios (optimistic/base/conservative) extrapolate future dates
-4. CountdownTimer displays the result with real-time countdown
+| What              | Copies | Symptom                                                                     |
+| ----------------- | ------ | --------------------------------------------------------------------------- |
+| Metric values     | 3      | Index read 56.2%, `data.ts` said 86.4%, JARVIS told users "~59%"            |
+| Source identity   | 3      | Tier lookups missed, so Nature and arXiv were labelled "Tier 3: Tech media" |
+| Category taxonomy | 6      | `cybersecurity` present in some unions and missing from others              |
 
-### JARVIS Voice Flow
+Putting each in one place makes the drift structurally impossible rather than a thing to remember. **If a value is quoted in more than one place, it belongs in `shared/`.**
 
-1. User activates via wake word ("JARVIS") or button press
-2. Audio recorded via `useVoiceRecorder` hook (WebRTC)
-3. Base64 audio sent to `jarvis.processVoice` mutation
-4. Server: upload to S3 → Whisper transcription → LLM response
-5. Client: Web Speech API synthesizes the response
+## Request pipeline
 
-## Key Design Decisions
+```
+request
+  → trust proxy          real client IP, for rate limiting
+  → helmet               CSP, HSTS, nosniff, frame options
+  → compression          gzip for JS and JSON payloads
+  → body limit (8 MB)    sized to the largest legitimate payload, a voice clip
+  → tRPC
+      → createContext    resolves the session cookie to a user (or null)
+      → access middleware  public / metered+rate-limited / admin
+      → handler
+      → errorFormatter   redacts internal errors in production
+```
 
-| Decision           | Rationale                                               |
-| ------------------ | ------------------------------------------------------- |
-| tRPC over REST     | End-to-end type safety, no code generation needed       |
-| Client-side SRI    | Instant scenario switching without server round-trips   |
-| RSS over APIs      | Free, no rate limits, works with academic sources       |
-| LLM enrichment     | Consistent quality scoring across heterogeneous sources |
-| Lazy-loaded panels | Fast initial load for the HUD dashboard                 |
-| SVG-based timer    | Pixel-perfect "eye" pattern impossible with CSS alone   |
+### Access levels
 
-## Database Schema
+Declared in `server/procedures.ts`:
 
-Two primary tables:
+| Level                   | Applied to                                            | Why                                                |
+| ----------------------- | ----------------------------------------------------- | -------------------------------------------------- |
+| `publicReadProcedure`   | Feed, stats, alerts, sources, pipeline status         | It is a public dashboard                           |
+| `meteredTextProcedure`  | `jarvis.askText`                                      | Anonymous by design, but each call bills the owner |
+| `meteredVoiceProcedure` | `jarvis.processVoice`                                 | Also uploads caller-supplied binary, so stricter   |
+| `adminProcedure`        | Crawls, enrichment, deletion, settings, notifications | Spends money or mutates shared state               |
 
-- `news_articles` — RSS articles with enrichment metadata
-- `breakthrough_alerts` — Detected breakthroughs with severity scoring
+`server/access.test.ts` enumerates the router and fails if a procedure is not classified, so a new route cannot ship public by accident.
 
-See `drizzle/schema.ts` for the full schema definition.
+### Rate limiting
 
-## Testing Strategy
+`server/rateLimit.ts` is a fixed-window per-IP counter held in process memory. Exact for a single instance; behind N replicas the effective ceiling is N × limit. Redis is the upgrade path if the app is ever scaled out. `trust proxy` must stay configured, or every visitor collapses into one bucket.
 
-- **Unit tests** — Business logic (SRI calculator, breakthrough scoring, news parsing)
-- **Integration tests** — tRPC procedures with mocked dependencies
-- **114 tests** covering all critical paths
+## Data flow
 
-Run with `pnpm test`.
+### News pipeline
+
+```
+NEWS_SOURCES (shared)
+   → fetchAllNews        30 feeds in parallel, 15s timeout each
+   → parseRSSXML         RSS and Atom, entity decoding, per-feed item caps
+   → isNoiseArticle      drops consumer/commerce content
+   → resolveCategory     trusts a category feed unless detection strongly disagrees
+   → upsert by sourceId  md5 of the URL; re-seeing an article does not re-queue it
+   → enrichNewArticles   LLM relevance score + one-line summary, batched 5 at a time
+   → scanForBreakthroughs  keyword scoring, marks isAnalyzed
+   → notifyOwner         for alerts at or above the configured severity
+```
+
+Two properties worth preserving:
+
+- **`isAnalyzed` drives the scan queue, not `breakthroughScore`.** An article that legitimately scores zero must still leave the queue, or the scanner loops on the same rows forever and never reaches new articles.
+- **The upsert refreshes only title, summary and `fetchedAt`.** Enrichment and breakthrough state are deliberately untouched, so a feed re-listing an old item does not re-spend LLM budget on it.
+
+### SRI calculation
+
+Runs entirely client-side so scenario switching is instant:
+
+1. `calculateSRI()` scores each metric against its threshold, averages per domain, weights across domains.
+2. `fitLogisticTrend()` fits `SRI(t) = 100/(1 + e^(−k(t − t_mid)))` by least squares on the logit-transformed series, and reports R².
+3. `extrapolateSingularityDateForScenario()` scales k by the scenario multiplier, re-anchors the curve through today's actual SRI, and solves for the scenario's target.
+4. A wide sanity window guards against a degenerate fit. When it binds, the result is flagged `clamped` rather than silently presented as a projection.
+
+### JARVIS
+
+```
+wake word / button / spacebar
+  → MediaRecorder → base64
+  → size checked before decoding
+  → uploaded to Forge storage
+  → Whisper transcription
+  → LLM (GPT | Gemini | Claude) with a prompt generated from shared/sri.ts
+  → Web Speech API synthesis
+```
+
+The system prompt is **generated per request** from the live index rather than written by hand, so the assistant cannot quote figures the screen disagrees with.
+
+## Key design decisions
+
+| Decision                               | Rationale                                                                        |
+| -------------------------------------- | -------------------------------------------------------------------------------- |
+| tRPC over REST                         | End-to-end types with no codegen step                                            |
+| Client-side SRI                        | Scenario switching with no round trip                                            |
+| `shared/` for anything quoted twice    | Removes a whole class of drift bugs                                              |
+| Regex RSS parsing                      | Six fields from well-formed feeds; a full XML parser is not worth the dependency |
+| Public reads, metered AI, admin writes | Keeps the dashboard a public artefact without making the owner's budget public   |
+| In-memory rate limiting                | Correct for the single-instance deployment; no infrastructure to run             |
+| Lazy-loaded panels                     | Charts and voice control stay off the initial payload                            |
+| SVG countdown                          | Pixel-exact concentric geometry that CSS cannot express                          |
+| Manus runtime in dev only              | It inlines ~367 kB into the HTML document                                        |
+
+## Database schema
+
+Four tables (`drizzle/schema.ts`):
+
+- **`users`** — OAuth identity and role. `OWNER_OPEN_ID` is promoted to `admin` on login.
+- **`news_articles`** — articles with enrichment and analysis state. Indexed on `isAnalyzed`, `publishedAt`, `(category, publishedAt)` and `llmEnriched`, matching the four hot query paths.
+- **`breakthrough_alerts`** — detected breakthroughs with severity and matched keywords.
+- **`alert_settings`** — key/value notification preferences.
+
+`breakthrough_alerts.articleId` has no foreign key, so `cleanupOldNews` deletes alerts before articles to avoid orphans.
+
+## Testing
+
+228 tests, all hermetic — no network, no database, no API keys. `vitest.setup.ts` injects fake credentials and removes `DATABASE_URL` so the data layer takes its documented degraded path.
+
+| Area                 | Covered                                                               |
+| -------------------- | --------------------------------------------------------------------- |
+| `shared/sri`         | Metric scoring, weighting, curve fitting, scenario ordering, clamping |
+| `shared/newsSources` | Registry integrity, tier lookup, legacy id normalisation              |
+| `rssParser`          | RSS and Atom fixtures, CDATA, entities, malformed input, item caps    |
+| `newsClassifier`     | Noise filter, category detection, feed-category override rules        |
+| `access`             | Every route's access level, plus a coverage check against the router  |
+| `jarvis`             | Model routing, validation, provider failure, rate limiting            |
+| `dailyUpdate`        | Pipeline orchestration and error tolerance                            |
+
+Run with `pnpm test`, or `pnpm verify` for the full gate.

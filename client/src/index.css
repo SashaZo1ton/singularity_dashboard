@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import url("https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap");
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
@@ -132,7 +131,7 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-family: "Space Grotesk", "Inter", sans-serif;
+    font-family: "Space Grotesk", system-ui, sans-serif;
     background-color: #030810;
     background-image: url("https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/cIeUZwxOtWpkEKIs.jpg");
     background-size: cover;

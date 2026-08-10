@@ -86,12 +86,19 @@ export default tseslint.config(
   },
 
   {
-    files: ["server/**/*.ts", "drizzle/**/*.ts", "*.config.ts", "*.config.js"],
+    files: [
+      "server/**/*.ts",
+      "drizzle/**/*.ts",
+      "scripts/**/*.mjs",
+      "*.config.ts",
+      "*.config.js",
+      "vitest.setup.ts",
+    ],
     languageOptions: {
       globals: globals.node,
     },
     rules: {
-      // Server code legitimately logs pipeline progress to stdout.
+      // Server and build scripts legitimately log progress to stdout.
       "no-console": "off",
     },
   },

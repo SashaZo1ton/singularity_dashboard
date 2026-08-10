@@ -18,18 +18,16 @@ function Router() {
   );
 }
 
-// NOTE: About Theme
-// - First choose a default theme according to your design style (dark or light bg), than change color palette in index.css
-//   to keep consistent foreground/background color across components
-// - If you want to make theme switchable, pass `switchable` ThemeProvider and use `useTheme` hook
-
+/**
+ * The HUD is a dark-only design — the shell paints #030810 unconditionally and
+ * the whole palette is built around cyan-on-near-black. The provider used to
+ * default to "light", which meant the `dark` class was never applied and any
+ * component relying on a `dark:` variant rendered against the wrong palette.
+ */
 function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider
-        defaultTheme="light"
-        // switchable
-      >
+      <ThemeProvider defaultTheme="dark">
         <TooltipProvider>
           <Toaster />
           <Router />

@@ -6,8 +6,22 @@ import { vitePluginManusRuntime } from "vite-plugin-manus-runtime";
 
 const root = import.meta.dirname;
 
-export default defineConfig({
-  plugins: [react(), tailwindcss(), vitePluginManusRuntime()],
+export default defineConfig(({ command }) => ({
+  /**
+   * `vitePluginManusRuntime` powers the Manus in-editor preview. It injects a
+   * ~367 kB script *inline* into index.html, which made the production HTML
+   * document 380 kB — render-blocking, uncacheable (inline code cannot be
+   * cached separately from the document) and re-downloaded on every navigation.
+   * It is a development affordance, so it is only applied when serving.
+   *
+   * If the deployment target ever needs the runtime in built output, add it
+   * back unconditionally — but expect the 367 kB back on the critical path.
+   */
+  plugins: [
+    react(),
+    tailwindcss(),
+    ...(command === "serve" ? [vitePluginManusRuntime()] : []),
+  ],
   resolve: {
     alias: {
       "@": path.resolve(root, "client", "src"),
@@ -62,4 +76,4 @@ export default defineConfig({
       deny: ["**/.*"],
     },
   },
-});
+}));
