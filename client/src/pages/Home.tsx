@@ -30,9 +30,6 @@ const AIRadarChart = lazy(() =>
 const ComputeChart = lazy(() =>
   import("@/components/ComputeChart").then(m => ({ default: m.ComputeChart }))
 );
-const FusionReactor = lazy(() =>
-  import("@/components/FusionReactor").then(m => ({ default: m.FusionReactor }))
-);
 const QuantumProcessor = lazy(() =>
   import("@/components/QuantumProcessor").then(m => ({
     default: m.QuantumProcessor,
@@ -92,7 +89,9 @@ export default function Home() {
       onClick={!isInitialized ? initAudio : undefined}
     >
       {/* SEO: visually hidden H2 for crawlers */}
-      <h2 className="sr-only">Real-Time AI &amp; Technology Progress Toward Singularity</h2>
+      <h2 className="sr-only">
+        Real-Time AI &amp; Technology Progress Toward Singularity
+      </h2>
 
       {/* === GLOBAL BACKGROUND LAYERS === */}
       <div className="fixed inset-0 hud-grid pointer-events-none z-0" />

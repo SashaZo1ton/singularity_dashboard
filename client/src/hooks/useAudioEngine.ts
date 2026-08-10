@@ -296,7 +296,7 @@ export function useAudioEngine() {
         { once: true }
       );
 
-      music.addEventListener("error", e => {
+      music.addEventListener("error", () => {
         console.warn(
           "[Audio] Music load error:",
           music.error?.message || "unknown"

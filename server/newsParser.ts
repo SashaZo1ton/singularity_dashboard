@@ -678,7 +678,7 @@ function parseRSSXML(
         item.match(
           /<content[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/content>/i
         );
-      let summary =
+      const summary =
         descMatch?.[1]
           ?.trim()
           .replace(/<[^>]+>/g, "")
@@ -839,7 +839,7 @@ export async function fetchAllNews(): Promise<{
   let updated = 0;
   let errors = 0;
 
-  for (const [sourceKey, sourceConfig] of Object.entries(NEWS_SOURCES)) {
+  for (const sourceConfig of Object.values(NEWS_SOURCES)) {
     for (const feed of sourceConfig.feeds) {
       try {
         const articles = await fetchFeed(

@@ -17,16 +17,16 @@ Key features:
 
 ## Tech Stack
 
-| Layer | Technology |
-|-------|-----------|
-| Frontend | React 19, TypeScript, Tailwind CSS 4, Chart.js |
-| Backend | Express 4, tRPC 11, Drizzle ORM |
-| Database | MySQL (TiDB) |
-| AI/LLM | OpenAI GPT, Google Gemini, Anthropic Claude (via Manus Forge) |
-| Voice | Whisper (transcription), Web Speech API (synthesis) |
-| Storage | AWS S3 |
-| Bundler | Vite 6 |
-| Testing | Vitest |
+| Layer    | Technology                                                    |
+| -------- | ------------------------------------------------------------- |
+| Frontend | React 19, TypeScript, Tailwind CSS 4, Chart.js                |
+| Backend  | Express 4, tRPC 11, Drizzle ORM                               |
+| Database | MySQL (TiDB)                                                  |
+| AI/LLM   | OpenAI GPT, Google Gemini, Anthropic Claude (via Manus Forge) |
+| Voice    | Whisper (transcription), Web Speech API (synthesis)           |
+| Storage  | AWS S3                                                        |
+| Bundler  | Vite 6                                                        |
+| Testing  | Vitest                                                        |
 
 ## Project Structure
 
@@ -97,27 +97,27 @@ pnpm test
 
 The dashboard aggregates news from authoritative first-party sources:
 
-| Category | Sources |
-|----------|---------|
-| AI | OpenAI Blog, HuggingFace, MIT Tech Review, TechCrunch AI, arXiv cs.AI |
-| Quantum | The Quantum Insider, arXiv quant-ph, Nature Physics |
-| Robotics | The Robot Report, IEEE Spectrum Robotics, arXiv cs.RO |
-| Fusion | ANS Nuclear Newswire, World Nuclear News, Nature Energy |
-| Compute | Next Platform, Tom's Hardware, EE Times, Ars Technica |
+| Category      | Sources                                                                 |
+| ------------- | ----------------------------------------------------------------------- |
+| AI            | OpenAI Blog, HuggingFace, MIT Tech Review, TechCrunch AI, arXiv cs.AI   |
+| Quantum       | The Quantum Insider, arXiv quant-ph, Nature Physics                     |
+| Robotics      | The Robot Report, IEEE Spectrum Robotics, arXiv cs.RO                   |
+| Fusion        | ANS Nuclear Newswire, World Nuclear News, Nature Energy                 |
+| Compute       | Next Platform, Tom's Hardware, EE Times, Ars Technica                   |
 | Cybersecurity | The Hacker News, SecurityWeek, BleepingComputer, Dark Reading, Schneier |
 
 ## SRI Calculation
 
 The Singularity Readiness Index is computed as a weighted average of six domain scores:
 
-| Domain | Weight | Key Metrics |
-|--------|--------|-------------|
-| AI | 30% | MMLU, SWE-bench, ARC-AGI, reasoning benchmarks |
-| Compute | 20% | PetaFLOPs, cost per FLOP, cluster scale |
-| Quantum | 15% | Logical qubits, error rates, quantum volume |
-| Robotics | 15% | Unit count, autonomy level, cost per unit |
-| Fusion | 10% | Q-factor, plasma duration, investment |
-| Cybersecurity | 10% | Incident frequency, AI safety maturity |
+| Domain        | Weight | Key Metrics                                    |
+| ------------- | ------ | ---------------------------------------------- |
+| AI            | 30%    | MMLU, SWE-bench, ARC-AGI, reasoning benchmarks |
+| Compute       | 20%    | PetaFLOPs, cost per FLOP, cluster scale        |
+| Quantum       | 15%    | Logical qubits, error rates, quantum volume    |
+| Robotics      | 15%    | Unit count, autonomy level, cost per unit      |
+| Fusion        | 10%    | Q-factor, plasma duration, investment          |
+| Cybersecurity | 10%    | Incident frequency, AI safety maturity         |
 
 Date extrapolation uses a logistic S-curve model with scenario-specific growth multipliers.
 

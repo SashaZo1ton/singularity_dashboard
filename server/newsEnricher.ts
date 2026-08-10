@@ -1,6 +1,6 @@
 import { getDb } from "./db";
 import { newsArticles } from "../drizzle/schema";
-import { eq, and, isNull, or } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { invokeLLM } from "./_core/llm";
 
 /**

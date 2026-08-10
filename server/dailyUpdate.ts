@@ -1,14 +1,13 @@
 import { getDb } from "./db";
-import { newsArticles, breakthroughAlerts } from "../drizzle/schema";
-import { desc, sql, gte, and, eq } from "drizzle-orm";
+import { breakthroughAlerts } from "../drizzle/schema";
+import { desc, gte } from "drizzle-orm";
 import { fetchAllNews, getNewsStats } from "./newsParser";
 import {
   scanForBreakthroughs,
   sendBreakthroughNotifications,
-  getAlertStats,
 } from "./breakthroughDetector";
 import { notifyOwner } from "./_core/notification";
-import { enrichNewArticles, backfillSourceTiers } from "./newsEnricher";
+import { enrichNewArticles } from "./newsEnricher";
 
 // ============================================================
 // DAILY UPDATE SYSTEM

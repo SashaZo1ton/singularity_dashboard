@@ -64,14 +64,14 @@ This document describes the high-level architecture of the Singularity Index Das
 
 ## Key Design Decisions
 
-| Decision | Rationale |
-|----------|-----------|
-| tRPC over REST | End-to-end type safety, no code generation needed |
-| Client-side SRI | Instant scenario switching without server round-trips |
-| RSS over APIs | Free, no rate limits, works with academic sources |
-| LLM enrichment | Consistent quality scoring across heterogeneous sources |
-| Lazy-loaded panels | Fast initial load for the HUD dashboard |
-| SVG-based timer | Pixel-perfect "eye" pattern impossible with CSS alone |
+| Decision           | Rationale                                               |
+| ------------------ | ------------------------------------------------------- |
+| tRPC over REST     | End-to-end type safety, no code generation needed       |
+| Client-side SRI    | Instant scenario switching without server round-trips   |
+| RSS over APIs      | Free, no rate limits, works with academic sources       |
+| LLM enrichment     | Consistent quality scoring across heterogeneous sources |
+| Lazy-loaded panels | Fast initial load for the HUD dashboard                 |
+| SVG-based timer    | Pixel-perfect "eye" pattern impossible with CSS alone   |
 
 ## Database Schema
 

@@ -1,9 +1,0 @@
-{
-  "query": "\nDELETE FROM news_articles WHERE \n  title LIKE '%Coupon%' OR title LIKE '%Promo Code%' OR \n  title LIKE '%Best Gifts%' OR title LIKE '%Gift Guide%' OR\n  title LIKE '%Apple Watch%' OR title LIKE '%Best %' AND title LIKE '%2026)%' OR\n  title LIKE '%Dyson%' OR title LIKE '%Ariana Grande%' OR\n  title LIKE '%gaming headset%' OR title LIKE '%gaming mouse%' OR\n  title LIKE '%Razer%' OR title LIKE '%Nanoleaf%' OR\n  title LIKE '%Xbox%' OR title LIKE '%DEA Ban%' OR\n  title LIKE '%Laura Loomer%' OR title LIKE '%eBay%';\n",
-  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 42YoEbsT3UvpaBL.root --database hADcW8Q5XGrUqJxbwPzevx --execute \nDELETE FROM news_articles WHERE \n  title LIKE '%Coupon%' OR title LIKE '%Promo Code%' OR \n  title LIKE '%Best Gifts%' OR title LIKE '%Gift Guide%' OR\n  title LIKE '%Apple Watch%' OR title LIKE '%Best %' AND title LIKE '%2026)%' OR\n  title LIKE '%Dyson%' OR title LIKE '%Ariana Grande%' OR\n  title LIKE '%gaming headset%' OR title LIKE '%gaming mouse%' OR\n  title LIKE '%Razer%' OR title LIKE '%Nanoleaf%' OR\n  title LIKE '%Xbox%' OR title LIKE '%DEA Ban%' OR\n  title LIKE '%Laura Loomer%' OR title LIKE '%eBay%';\n",
-  "rows": [],
-  "messages": [],
-  "stdout": "",
-  "stderr": "",
-  "execution_time_ms": 2612
-}

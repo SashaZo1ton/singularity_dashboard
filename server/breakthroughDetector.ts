@@ -5,7 +5,7 @@ import {
   alertSettings,
   InsertBreakthroughAlert,
 } from "../drizzle/schema";
-import { eq, desc, and, gte, isNull, sql } from "drizzle-orm";
+import { eq, desc, and, gte, sql } from "drizzle-orm";
 import { notifyOwner } from "./_core/notification";
 
 // Breakthrough detection keywords with weights
@@ -320,8 +320,6 @@ export async function sendBreakthroughNotifications(): Promise<{
 
   // Get unnotified alerts above threshold
   const minSeverity = settings.minSeverityForNotification || "high";
-  const severityOrder = ["low", "medium", "high", "critical"];
-  const minSeverityIndex = severityOrder.indexOf(minSeverity);
 
   const unnotifiedAlerts = await db
     .select()

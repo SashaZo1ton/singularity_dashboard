@@ -587,7 +587,6 @@ export function NewsFeed() {
         ))}
       </div>
 
-
       {/* Single clean list */}
       <div className="flex-1 overflow-y-auto custom-scrollbar">
         {isLoading ? (
