@@ -25,7 +25,7 @@ Key features:
 | Voice    | Whisper (transcription), Web Speech API (synthesis) |
 | Storage  | Manus Forge storage proxy                           |
 | Bundler  | Vite 7                                              |
-| Testing  | Vitest (228 tests)                                  |
+| Testing  | Vitest (336 tests)                                  |
 
 ## Project structure
 
@@ -46,10 +46,12 @@ Key features:
 │   ├── newsEnricher.ts   # LLM relevance scoring
 │   ├── breakthroughDetector.ts
 │   ├── jarvisPrompt.ts   # system prompt generated from live metrics
+│   ├── metrics/          # automated metric ingestion (extract/validate/store)
 │   └── _core/            # platform integration (auth, LLM, storage, OAuth)
 ├── shared/
 │   ├── sri.ts            # the index: metrics, weights, model  ← source of truth
 │   ├── newsSources.ts    # source registry: ids, names, tiers, feeds
+│   ├── metricSources.ts  # where each index metric can be fetched from
 │   └── categories.ts     # domain taxonomy
 ├── drizzle/              # schema and migrations
 └── scripts/              # build-time SEO file generation
@@ -80,15 +82,16 @@ The app boots without a database or API keys; DB-backed and AI features degrade 
 
 ### Commands
 
-| Command       | Purpose                                     |
-| ------------- | ------------------------------------------- |
-| `pnpm dev`    | Dev server with HMR                         |
-| `pnpm build`  | Generate SEO files, build client and server |
-| `pnpm start`  | Run the production build                    |
-| `pnpm check`  | TypeScript, no emit                         |
-| `pnpm lint`   | ESLint                                      |
-| `pnpm test`   | Vitest (no network access required)         |
-| `pnpm verify` | check + lint + format check + test          |
+| Command              | Purpose                                            |
+| -------------------- | -------------------------------------------------- |
+| `pnpm dev`           | Dev server with HMR                                |
+| `pnpm build`         | Generate SEO files, build client and server        |
+| `pnpm start`         | Run the production build                           |
+| `pnpm check`         | TypeScript, no emit                                |
+| `pnpm lint`          | ESLint                                             |
+| `pnpm test`          | Vitest (no network access required)                |
+| `pnpm metrics:probe` | Check each metric source against its live endpoint |
+| `pnpm verify`        | check + lint + format check + test                 |
 
 Run `pnpm verify` before pushing.
 
@@ -116,9 +119,35 @@ The `admin` role is granted on login to the account matching `OWNER_OPEN_ID`. Ow
 
 Three caveats the dashboard states in the UI and this README repeats:
 
-- Metric values are **maintained by hand**. `METRICS_AS_OF` in `shared/sri.ts` records when they were last verified.
+- Most metric values are **maintained by hand**. `METRICS_AS_OF` in `shared/sri.ts` records when they were last verified, and the header badge turns amber past 60 days.
 - The pre-2026 history is a **reconstruction**, not a record — the index did not exist then. Those points estimate what today's formula would have produced.
 - The projected date is therefore a **trend illustration, not a forecast**.
+
+### Automated metric ingestion
+
+`shared/metricSources.ts` describes where a metric can be fetched from and how
+to extract the number; `server/metrics/` fetches, validates and stores it. A
+stored value overrides the compiled-in one, so the hand-verified number is
+always the fallback.
+
+Two rules govern this, both deliberate:
+
+1. **A source is used only after it has been probed.** Descriptors ship with
+   `verified: false` and the pipeline skips them. Run `pnpm metrics:probe`,
+   confirm the extracted number matches what a human reads on the publisher's
+   page, then set `verified: true`. A scraper that silently returns the wrong
+   number is worse than a stale value someone vouched for.
+2. **A bad reading never overwrites a good one.** Every value must land inside
+   explicit plausibility bounds, respect the metric's direction of travel, and
+   not jump further than `maxRelativeChange`. Failures are logged to
+   `metric_readings` — a source that starts failing validation is how a quietly
+   redesigned page announces itself.
+
+Most metrics cannot be automated at all: humanoid deployment counts and fusion
+investment are analyst estimates in prose reports, and per-vendor quantum
+figures use incompatible conventions. Those are listed in `MANUAL_ONLY` with the
+reason, and `metricSources.test.ts` fails if a metric is neither sourced nor
+explained.
 
 The news feed also tracks a **Cybersecurity** category. It is reported but deliberately excluded from the index, because there is no agreed quantitative threshold for it.
 

@@ -34,6 +34,12 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 export interface MetricThreshold {
+  /**
+   * Stable identifier. Automated sources and stored values key off this, so it
+   * must never change once data has been recorded against it — unlike `name`,
+   * which is display text and may be reworded freely.
+   */
+  id: MetricId;
   name: string;
   current: number;
   threshold: number;
@@ -51,6 +57,32 @@ export interface DomainThresholds {
 }
 
 export type DomainKey = "ai" | "compute" | "robotics" | "quantum" | "fusion";
+
+/**
+ * Stable metric identifiers.
+ *
+ * Stored values and automated source descriptors key off these, so a rename is
+ * a data migration — unlike `MetricThreshold.name`, which is display text.
+ */
+export type MetricId =
+  | "swe_bench_verified"
+  | "arc_agi_2"
+  | "mmlu"
+  | "gpqa_diamond"
+  | "multimodal_understanding"
+  | "training_speed"
+  | "flop_cost"
+  | "global_ai_compute"
+  | "gpu_market_maturity"
+  | "humanoid_units_deployed"
+  | "humanoid_unit_cost"
+  | "autonomy_level"
+  | "logical_qubits"
+  | "quantum_error_rate"
+  | "quantum_volume"
+  | "fusion_q_factor"
+  | "plasma_confinement"
+  | "fusion_investment";
 
 /**
  * The date the metric values below were last checked against primary sources.
@@ -111,6 +143,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
     weight: 0.3,
     metrics: [
       {
+        id: "swe_bench_verified",
         name: "SWE-bench Verified",
         current: 85.2,
         threshold: 95.0,
@@ -118,6 +151,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         description: "Autonomous software engineering capability",
       },
       {
+        id: "arc_agi_2",
         name: "ARC-AGI-2",
         current: 77.1,
         threshold: 95.0,
@@ -125,6 +159,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         description: "Abstract reasoning and generalization",
       },
       {
+        id: "mmlu",
         name: "MMLU",
         current: 96.8,
         threshold: 99.0,
@@ -132,6 +167,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         description: "Broad knowledge and understanding",
       },
       {
+        id: "gpqa_diamond",
         name: "GPQA Diamond",
         current: 95.8,
         threshold: 98.0,
@@ -139,6 +175,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         description: "PhD-level scientific reasoning",
       },
       {
+        id: "multimodal_understanding",
         name: "Multimodal Understanding",
         current: 97.5,
         threshold: 99.0,
@@ -146,6 +183,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         description: "Vision, audio, video comprehension",
       },
       {
+        id: "training_speed",
         name: "Training Speed",
         current: 4,
         threshold: 0.5,
@@ -161,6 +199,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
     weight: 0.3,
     metrics: [
       {
+        id: "flop_cost",
         name: "FLOP Cost",
         current: 195,
         threshold: 10,
@@ -169,6 +208,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         inverse: true,
       },
       {
+        id: "global_ai_compute",
         name: "Global AI Compute",
         current: 155000,
         threshold: 1000000,
@@ -176,6 +216,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         description: "Total global AI compute capacity",
       },
       {
+        id: "gpu_market_maturity",
         name: "GPU Market Maturity",
         current: 86,
         threshold: 95,
@@ -190,6 +231,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
     weight: 0.2,
     metrics: [
       {
+        id: "humanoid_units_deployed",
         name: "Humanoid Units Deployed",
         current: 55000,
         threshold: 1000000,
@@ -197,6 +239,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         description: "Active humanoid robots worldwide",
       },
       {
+        id: "humanoid_unit_cost",
         name: "Unit Cost",
         current: 15000,
         threshold: 5000,
@@ -205,6 +248,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         inverse: true,
       },
       {
+        id: "autonomy_level",
         name: "Autonomy Level",
         current: 4.8,
         threshold: 5.0,
@@ -219,6 +263,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
     weight: 0.1,
     metrics: [
       {
+        id: "logical_qubits",
         name: "Logical Qubits",
         current: 200,
         threshold: 1000,
@@ -226,6 +271,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         description: "Error-corrected logical qubits",
       },
       {
+        id: "quantum_error_rate",
         name: "Error Rate",
         current: 0.00008,
         threshold: 0.00001,
@@ -234,6 +280,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         inverse: true,
       },
       {
+        id: "quantum_volume",
         name: "Quantum Volume",
         current: 1500,
         threshold: 10000,
@@ -248,6 +295,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
     weight: 0.1,
     metrics: [
       {
+        id: "fusion_q_factor",
         name: "Fusion Q-Factor",
         current: 4.2,
         threshold: 30.0,
@@ -255,6 +303,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         description: "Energy gain ratio (Q>10 for commercial viability)",
       },
       {
+        id: "plasma_confinement",
         name: "Plasma Confinement",
         current: 1066,
         threshold: 86400,
@@ -262,6 +311,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         description: "Sustained plasma duration (24h = commercial)",
       },
       {
+        id: "fusion_investment",
         name: "Commercial Readiness",
         current: 11.2,
         threshold: 50.0,
@@ -271,6 +321,38 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
     ],
   },
 ];
+
+/**
+ * An overlay of automatically ingested values, keyed by metric id.
+ *
+ * The compiled-in `current` values stay authoritative until a source has
+ * produced something that passed validation; applying an overlay is how live
+ * data reaches the index without the fallback path ever disappearing.
+ */
+export type MetricOverlay = ReadonlyMap<MetricId, number>;
+
+/**
+ * Return the threshold set with overlay values substituted in.
+ *
+ * Pure: the input is never mutated, so the compiled-in defaults remain
+ * available for comparison and for the case where ingestion is disabled.
+ */
+export function applyMetricOverlay(
+  overlay: MetricOverlay,
+  thresholds: DomainThresholds[] = SINGULARITY_THRESHOLDS
+): DomainThresholds[] {
+  if (overlay.size === 0) return thresholds;
+
+  return thresholds.map(domain => ({
+    ...domain,
+    metrics: domain.metrics.map(metric => {
+      const live = overlay.get(metric.id);
+      return live === undefined || !Number.isFinite(live)
+        ? metric
+        : { ...metric, current: live };
+    }),
+  }));
+}
 
 /** Look up a domain by key. Throws on an unknown key — callers use literals. */
 export function getDomain(key: DomainKey): DomainThresholds {
@@ -677,9 +759,15 @@ export interface SingularityEstimate {
 
 export function getSingularityEstimate(
   scenario: ScenarioType = "base",
-  now: Date = new Date()
+  now: Date = new Date(),
+  /**
+   * Threshold set to score against. Pass an overlay-applied set (see
+   * `applyMetricOverlay`) to compute the index from automatically ingested
+   * values; defaults to the compiled-in, hand-verified numbers.
+   */
+  thresholds: DomainThresholds[] = SINGULARITY_THRESHOLDS
 ): SingularityEstimate {
-  const sri = calculateSRI();
+  const sri = calculateSRI(thresholds);
   const { date, clamped } = extrapolateSingularityDateForScenario(
     scenario,
     sri,
@@ -695,14 +783,14 @@ export function getSingularityEstimate(
   const confidence: "low" | "medium" | "high" =
     fit.r2 >= 0.98 ? "high" : fit.r2 >= 0.9 ? "medium" : "low";
 
-  const weights = SINGULARITY_THRESHOLDS.map(
-    d => `${d.name.split(" ")[0]} ${Math.round(d.weight * 100)}%`
-  ).join(", ");
+  const weights = thresholds
+    .map(d => `${d.name.split(" ")[0]} ${Math.round(d.weight * 100)}%`)
+    .join(", ");
 
   return {
     date,
     sri,
-    breakdown: getSRIBreakdown(),
+    breakdown: getSRIBreakdown(thresholds),
     fit,
     confidence,
     scenario,
@@ -710,7 +798,7 @@ export function getSingularityEstimate(
     metricsAsOf: METRICS_AS_OF,
     allScenarios: getAllScenarioEstimates(sri, now),
     methodology:
-      `SRI is the weighted mean of ${SINGULARITY_THRESHOLDS.length} domains (${weights}). ` +
+      `SRI is the weighted mean of ${thresholds.length} domains (${weights}). ` +
       `The date is a logistic curve fitted by least squares to ${fit.points} data points ` +
       `(R²=${fit.r2.toFixed(3)}), scaled by the ${SCENARIOS[scenario].label} growth ` +
       `multiplier of ${SCENARIOS[scenario].growthMultiplier}x and solved for SRI ≥ ` +

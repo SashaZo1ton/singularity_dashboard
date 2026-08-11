@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  applyMetricOverlay,
   calcMetricProgress,
   calculateSRI,
   extrapolateSingularityDateForScenario,
@@ -17,6 +18,7 @@ import {
   SCENARIOS,
   SINGULARITY_THRESHOLDS,
   type DomainThresholds,
+  type MetricId,
   type MetricThreshold,
 } from "./sri";
 
@@ -27,6 +29,7 @@ import {
 const NOW = new Date("2026-08-10T00:00:00.000Z");
 
 const metric = (over: Partial<MetricThreshold> = {}): MetricThreshold => ({
+  id: "mmlu",
   name: "test",
   current: 50,
   threshold: 100,
@@ -210,6 +213,54 @@ describe("getMetricsFreshness", () => {
     const freshness = getMetricsFreshness(daysAfter(-30));
     expect(freshness.ageDays).toBe(0);
     expect(freshness.isStale).toBe(false);
+  });
+});
+
+describe("applyMetricOverlay", () => {
+  it("substitutes a live value for the compiled-in one", () => {
+    const overlay = new Map<MetricId, number>([["swe_bench_verified", 91.4]]);
+    const applied = applyMetricOverlay(overlay);
+
+    const metric = applied
+      .find(d => d.key === "ai")!
+      .metrics.find(m => m.id === "swe_bench_verified")!;
+    expect(metric.current).toBe(91.4);
+  });
+
+  it("leaves metrics without an overlay entry untouched", () => {
+    const overlay = new Map<MetricId, number>([["swe_bench_verified", 91.4]]);
+    const applied = applyMetricOverlay(overlay);
+
+    const mmlu = applied
+      .find(d => d.key === "ai")!
+      .metrics.find(m => m.id === "mmlu")!;
+    expect(mmlu.current).toBe(getMetric("ai", "MMLU").current);
+  });
+
+  it("does not mutate the compiled-in defaults", () => {
+    const before = getMetric("ai", "SWE-bench Verified").current;
+    applyMetricOverlay(
+      new Map<MetricId, number>([["swe_bench_verified", 91.4]])
+    );
+    expect(getMetric("ai", "SWE-bench Verified").current).toBe(before);
+  });
+
+  it("returns the input untouched for an empty overlay", () => {
+    expect(applyMetricOverlay(new Map())).toBe(SINGULARITY_THRESHOLDS);
+  });
+
+  it("ignores a non-finite live value rather than poisoning the index", () => {
+    const overlay = new Map<MetricId, number>([["swe_bench_verified", NaN]]);
+    const metric = applyMetricOverlay(overlay)
+      .find(d => d.key === "ai")!
+      .metrics.find(m => m.id === "swe_bench_verified")!;
+    expect(metric.current).toBe(getMetric("ai", "SWE-bench Verified").current);
+  });
+
+  it("changes the computed index when a live value differs", () => {
+    const baseline = calculateSRI();
+    const overlay = new Map<MetricId, number>([["swe_bench_verified", 95]]);
+    expect(calculateSRI(applyMetricOverlay(overlay))).toBeGreaterThan(baseline);
   });
 });
 

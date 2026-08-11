@@ -8,6 +8,7 @@ import {
 } from "./breakthroughDetector";
 import { notifyOwner } from "./_core/notification";
 import { enrichNewArticles } from "./newsEnricher";
+import { ingestAllMetrics } from "./metrics/ingest";
 
 // ============================================================
 // DAILY UPDATE SYSTEM
@@ -354,6 +355,21 @@ export function stopAutoRefresh(): void {
  */
 async function runQuickRefresh(): Promise<void> {
   console.log("[DailyUpdate] Running quick refresh...");
+
+  // Index metrics first: they are cheap, independent of the news pipeline, and
+  // a failure here must not stop news from being fetched.
+  try {
+    const metrics = await ingestAllMetrics();
+    if (metrics.attempted > 0) {
+      console.log(
+        `[DailyUpdate] Metrics: ${metrics.accepted} updated, ` +
+          `${metrics.rejected} rejected, ${metrics.errors} errors`
+      );
+    }
+  } catch (error) {
+    console.error("[DailyUpdate] Metric ingestion error (non-fatal):", error);
+  }
+
   try {
     const newsResult = await fetchAllNews();
     console.log(

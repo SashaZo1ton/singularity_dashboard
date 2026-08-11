@@ -10,7 +10,7 @@ import { invokeLLM } from "../_core/llm";
 import { invokeGemini } from "../_core/gemini";
 import { invokeClaude } from "../_core/claude";
 import { storagePut } from "../storage";
-import { buildJarvisSystemPrompt } from "../jarvisPrompt";
+import { buildLiveJarvisSystemPrompt } from "../jarvisPrompt";
 
 /**
  * Upload ceiling for a voice question. A spoken question is seconds long; at
@@ -27,7 +27,7 @@ type ModelChoice = z.infer<typeof modelChoice>;
 /** Route the question to the selected provider. */
 async function invokeModel(model: ModelChoice, question: string) {
   const messages = [
-    { role: "system" as const, content: buildJarvisSystemPrompt() },
+    { role: "system" as const, content: await buildLiveJarvisSystemPrompt() },
     { role: "user" as const, content: question },
   ];
 

@@ -45,6 +45,9 @@ const OWNER_ONLY: Route[] = [
   { path: "dailyUpdate.startAutoRefresh", input: { intervalMinutes: 60 } },
   { path: "dailyUpdate.stopAutoRefresh" },
   { path: "system.notifyOwner", input: { title: "t", content: "c" } },
+  // Makes outbound requests to third-party publishers and writes the values
+  // that drive the index.
+  { path: "metrics.refresh" },
 ];
 
 /** Must stay reachable without a session — this is a public dashboard. */
@@ -58,6 +61,11 @@ const PUBLIC_READS: Route[] = [
   { path: "alerts.testDetection", input: { title: "A breakthrough" } },
   { path: "dailyUpdate.status" },
   { path: "auth.me" },
+  { path: "metrics.current" },
+  {
+    path: "metrics.history",
+    input: { metricId: "swe_bench_verified", limit: 5 },
+  },
 ];
 
 /**

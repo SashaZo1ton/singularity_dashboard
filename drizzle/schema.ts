@@ -1,4 +1,5 @@
 import {
+  double,
   int,
   mysqlEnum,
   mysqlTable,
@@ -161,3 +162,54 @@ export const alertSettings = mysqlTable("alert_settings", {
 
 export type AlertSetting = typeof alertSettings.$inferSelect;
 export type InsertAlertSetting = typeof alertSettings.$inferInsert;
+
+/**
+ * Automatically ingested metric values.
+ *
+ * The compiled-in numbers in `shared/sri.ts` are the fallback and the record of
+ * what a human last verified; rows here override them when an automated source
+ * has produced a value that passed validation. Keeping both means a broken or
+ * disabled source degrades to the vouched-for number rather than to nothing.
+ *
+ * One row per metric — the current value. History lives in `metric_readings`.
+ */
+export const metricValues = mysqlTable("metric_values", {
+  id: int("id").autoincrement().primaryKey(),
+  /** Matches MetricId in shared/sri.ts. */
+  metricId: varchar("metricId", { length: 64 }).notNull().unique(),
+  /** Validated value, in the metric's own unit. */
+  value: double("value").notNull(),
+  /** Publisher the value came from, for provenance display. */
+  source: varchar("source", { length: 128 }).notNull(),
+  /** URL fetched, so a suspicious value can be traced back. */
+  sourceUrl: varchar("sourceUrl", { length: 1024 }).notNull(),
+  /** When the value was successfully fetched and accepted. */
+  fetchedAt: timestamp("fetchedAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type MetricValue = typeof metricValues.$inferSelect;
+export type InsertMetricValue = typeof metricValues.$inferInsert;
+
+/**
+ * Append-only log of every ingestion attempt, accepted or rejected.
+ *
+ * Rejections are the interesting rows: a source that starts failing validation
+ * is how a silently redesigned page announces itself.
+ */
+export const metricReadings = mysqlTable("metric_readings", {
+  id: int("id").autoincrement().primaryKey(),
+  metricId: varchar("metricId", { length: 64 }).notNull(),
+  /** Raw extracted number before scaling; null when extraction itself failed. */
+  rawValue: double("rawValue"),
+  /** Post-scale value, null unless the reading was accepted. */
+  value: double("value"),
+  accepted: boolean("accepted").default(false).notNull(),
+  /** Why a reading was rejected, or the failure that prevented one. */
+  reason: text("reason"),
+  source: varchar("source", { length: 128 }).notNull(),
+  attemptedAt: timestamp("attemptedAt").defaultNow().notNull(),
+});
+
+export type MetricReading = typeof metricReadings.$inferSelect;
+export type InsertMetricReading = typeof metricReadings.$inferInsert;

@@ -16,6 +16,7 @@ import {
 import { BreakthroughToast } from "@/components/BreakthroughToast";
 import { UpdateStatus } from "@/components/UpdateStatus";
 import { DataFreshness } from "@/components/DataFreshness";
+import { useLiveThresholds } from "@/hooks/useLiveThresholds";
 import {
   getSingularityEstimate,
   SCENARIOS,
@@ -73,9 +74,11 @@ export default function Home() {
     "ai" | "compute" | "robotics" | "fusion" | null
   >(null);
   const [activeScenario, setActiveScenario] = useState<ScenarioType>("base");
+  // Automatically ingested values where available, hand-verified ones elsewhere.
+  const { thresholds } = useLiveThresholds();
   const estimate = useMemo(
-    () => getSingularityEstimate(activeScenario),
-    [activeScenario]
+    () => getSingularityEstimate(activeScenario, new Date(), thresholds),
+    [activeScenario, thresholds]
   );
 
   useEffect(() => {

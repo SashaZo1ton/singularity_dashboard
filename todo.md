@@ -29,16 +29,21 @@
 - [x] Surface metric staleness and clamped projections in the UI
 - [x] Fix the scenario switcher being clipped away on mobile
 - [x] CI running the full verify gate on every push
+- [x] Automated metric ingestion: fetch, validate, store with provenance, fall
+      back on failure; sources gated behind `pnpm metrics:probe`
 
 ## Backlog
 
 ### Correctness and data
 
-- [ ] Decide the long-term source for metric values. They are hand-maintained;
-      the UI now flags staleness past 60 days, but that is a warning label, not
-      a fix. Options: keep manual, semi-automate the machine-readable inputs
-      (FLOP cost, NVIDIA results, ITER status), or scrape the public benchmark
-      leaderboards.
+- [ ] **Probe and enable the metric sources.** The ingestion pipeline is built
+      and tested, but all four candidate sources ship `verified: false` because
+      no endpoint could be reached from the build environment. Run
+      `pnpm metrics:probe`, check each extracted number against the publisher's
+      page, then set `verified: true`. Until then nothing updates automatically.
+- [ ] Only 4 of 18 metrics have a candidate source; the other 14 have no
+      machine-readable publisher (see `MANUAL_ONLY`). If any of them acquires
+      one, add a descriptor rather than hand-editing the value.
 - [ ] Revisit the reconstructed `HISTORICAL_SRI` series. The countdown is now
       labelled as an extrapolation, but the series itself is still invented
       rather than derived.

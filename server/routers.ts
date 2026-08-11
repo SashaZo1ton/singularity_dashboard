@@ -7,6 +7,7 @@ import {
   newsRouter,
   jarvisRouter,
   dailyUpdateRouter,
+  metricsRouter,
 } from "./routers/index";
 
 export const appRouter = router({
@@ -16,6 +17,7 @@ export const appRouter = router({
   news: newsRouter,
   jarvis: jarvisRouter,
   dailyUpdate: dailyUpdateRouter,
+  metrics: metricsRouter,
 
   auth: router({
     /**

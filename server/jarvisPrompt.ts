@@ -1,9 +1,13 @@
 import {
+  applyMetricOverlay,
   calculateSRI,
   getAllScenarioEstimates,
   getSRIBreakdown,
   METRICS_AS_OF,
+  SINGULARITY_THRESHOLDS,
+  type DomainThresholds,
 } from "@shared/sri";
+import { loadMetricOverlay } from "./metrics/store";
 
 /**
  * Build the JARVIS system prompt from live dashboard state.
@@ -15,9 +19,12 @@ import {
  * `@shared/sri` makes that class of bug structurally impossible: the assistant
  * can only ever quote what the UI is displaying.
  */
-export function buildJarvisSystemPrompt(now: Date = new Date()): string {
-  const sri = calculateSRI();
-  const breakdown = getSRIBreakdown();
+export function buildJarvisSystemPrompt(
+  now: Date = new Date(),
+  thresholds: DomainThresholds[] = SINGULARITY_THRESHOLDS
+): string {
+  const sri = calculateSRI(thresholds);
+  const breakdown = getSRIBreakdown(thresholds);
   const scenarios = getAllScenarioEstimates(sri, now);
 
   const domainLines = breakdown
@@ -68,4 +75,29 @@ function formatValue(value: number): string {
   if (Number.isInteger(value)) return value.toLocaleString("en-US");
   if (Math.abs(value) < 0.001) return value.toExponential(1);
   return String(value);
+}
+
+/**
+ * Build the prompt against automatically ingested values where they exist.
+ *
+ * Async because it reads the overlay from the database; falls back to the
+ * hand-verified numbers if that read fails, so a database problem degrades the
+ * assistant's freshness rather than breaking it.
+ */
+export async function buildLiveJarvisSystemPrompt(
+  now: Date = new Date()
+): Promise<string> {
+  try {
+    const overlay = await loadMetricOverlay();
+    const values = new Map(
+      Array.from(overlay.entries(), ([id, entry]) => [id, entry.value])
+    );
+    return buildJarvisSystemPrompt(
+      now,
+      applyMetricOverlay(values, SINGULARITY_THRESHOLDS)
+    );
+  } catch (error) {
+    console.error("[JARVIS] Falling back to compiled-in metrics:", error);
+    return buildJarvisSystemPrompt(now);
+  }
 }

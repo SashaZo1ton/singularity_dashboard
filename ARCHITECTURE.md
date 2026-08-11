@@ -110,10 +110,40 @@ Two properties worth preserving:
 - **`isAnalyzed` drives the scan queue, not `breakthroughScore`.** An article that legitimately scores zero must still leave the queue, or the scanner loops on the same rows forever and never reaches new articles.
 - **The upsert refreshes only title, summary and `fetchedAt`.** Enrichment and breakthrough state are deliberately untouched, so a feed re-listing an old item does not re-spend LLM budget on it.
 
+### Metric ingestion
+
+```
+shared/metricSources.ts        descriptor per metric: url, extractor, bounds
+   → getVerifiedSources()      unverified descriptors are skipped entirely
+   → fetch (20s timeout)
+   → extract()                 json path / json-max / regex, pure and tested
+   → validateValue()           bounds, direction, max relative change
+   → metric_values             one row per metric, the current value
+   → metric_readings           every attempt, accepted or not
+```
+
+Three properties hold this together:
+
+- **Verification is manual and explicit.** A descriptor carries `verified: false`
+  until a human has run `pnpm metrics:probe`, seen the extracted number, and
+  compared it against the publisher's page. The pipeline refuses unverified
+  sources. This exists because the dangerous failure is not a fetch that errors
+  but one that succeeds and returns the wrong number.
+- **A bad reading never replaces a good one.** Transport failures, unparseable
+  payloads and implausible values all leave the stored value untouched, and the
+  compiled-in hand-verified number remains the floor beneath that.
+- **Rejections are recorded.** `metric_readings` keeps the failures, which is
+  how a quietly redesigned page announces itself instead of silently drifting.
+
+Most metrics have no automated source at all and say so in `MANUAL_ONLY` with
+the reason; `metricSources.test.ts` fails if a metric is neither sourced nor
+explained, so the gap stays a decision rather than an oversight.
+
 ### SRI calculation
 
 Runs entirely client-side so scenario switching is instant:
 
+0. `applyMetricOverlay()` substitutes any automatically ingested values over the compiled-in ones, falling back to the hand-verified numbers wherever ingestion has produced nothing.
 1. `calculateSRI()` scores each metric against its threshold, averages per domain, weights across domains.
 2. `fitLogisticTrend()` fits `SRI(t) = 100/(1 + e^(−k(t − t_mid)))` by least squares on the logit-transformed series, and reports R².
 3. `extrapolateSingularityDateForScenario()` scales k by the scenario multiplier, re-anchors the curve through today's actual SRI, and solves for the scenario's target.
@@ -152,6 +182,8 @@ The system prompt is **generated per request** from the live index rather than w
 Four tables (`drizzle/schema.ts`):
 
 - **`users`** — OAuth identity and role. `OWNER_OPEN_ID` is promoted to `admin` on login.
+- **`metric_values`** — current automated value per index metric, with provenance.
+- **`metric_readings`** — append-only log of every ingestion attempt and why it was rejected.
 - **`news_articles`** — articles with enrichment and analysis state. Indexed on `isAnalyzed`, `publishedAt`, `(category, publishedAt)` and `llmEnriched`, matching the four hot query paths.
 - **`breakthrough_alerts`** — detected breakthroughs with severity and matched keywords.
 - **`alert_settings`** — key/value notification preferences.
@@ -160,7 +192,7 @@ Four tables (`drizzle/schema.ts`):
 
 ## Testing
 
-228 tests, all hermetic — no network, no database, no API keys. `vitest.setup.ts` injects fake credentials and removes `DATABASE_URL` so the data layer takes its documented degraded path.
+336 tests, all hermetic — no network, no database, no API keys. `vitest.setup.ts` injects fake credentials and removes `DATABASE_URL` so the data layer takes its documented degraded path.
 
 | Area                 | Covered                                                               |
 | -------------------- | --------------------------------------------------------------------- |
