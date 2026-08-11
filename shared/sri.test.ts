@@ -35,6 +35,9 @@ const metric = (over: Partial<MetricThreshold> = {}): MetricThreshold => ({
   threshold: 100,
   unit: "%",
   description: "test metric",
+  plausibleMin: 0,
+  plausibleMax: 100,
+  verifiedAt: "2026-03-14",
   ...over,
 });
 
@@ -213,6 +216,61 @@ describe("getMetricsFreshness", () => {
     const freshness = getMetricsFreshness(daysAfter(-30));
     expect(freshness.ageDays).toBe(0);
     expect(freshness.isStale).toBe(false);
+  });
+
+  it("reports the whole set size", () => {
+    expect(getMetricsFreshness(asOf).totalMetrics).toBe(
+      SINGULARITY_THRESHOLDS.flatMap(d => d.metrics).length
+    );
+  });
+
+  it("names every stale metric, oldest first", () => {
+    const freshness = getMetricsFreshness(
+      daysAfter(METRICS_STALE_AFTER_DAYS + 1)
+    );
+
+    expect(freshness.staleMetrics.length).toBeGreaterThan(0);
+    const dates = freshness.staleMetrics.map(m => m.verifiedAt);
+    expect([...dates].sort()).toEqual(dates);
+  });
+
+  it("lists nothing as stale while the set is fresh", () => {
+    expect(getMetricsFreshness(asOf).staleMetrics).toEqual([]);
+  });
+});
+
+describe("per-metric verification metadata", () => {
+  const all = SINGULARITY_THRESHOLDS.flatMap(d => d.metrics);
+
+  it("dates every metric", () => {
+    for (const m of all) {
+      expect(m.verifiedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+  });
+
+  it("derives METRICS_AS_OF as the oldest date, not an arbitrary one", () => {
+    const oldest = all
+      .map(m => m.verifiedAt)
+      .sort((a, b) => a.localeCompare(b))[0];
+    // A set is only as current as its stalest member; quoting anything newer
+    // would overstate the dashboard's freshness.
+    expect(METRICS_AS_OF).toBe(oldest);
+  });
+
+  it("bounds every metric plausibly, with the current value inside", () => {
+    for (const m of all) {
+      expect(m.plausibleMin).toBeLessThan(m.plausibleMax);
+      expect(m.current).toBeGreaterThanOrEqual(m.plausibleMin);
+      expect(m.current).toBeLessThanOrEqual(m.plausibleMax);
+    }
+  });
+
+  it("keeps the singularity threshold inside the plausible range too", () => {
+    // A target outside the range would be unreachable by any accepted value.
+    for (const m of all) {
+      expect(m.threshold).toBeGreaterThanOrEqual(m.plausibleMin);
+      expect(m.threshold).toBeLessThanOrEqual(m.plausibleMax);
+    }
   });
 });
 

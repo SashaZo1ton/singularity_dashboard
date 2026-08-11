@@ -17,7 +17,8 @@ import { trpc } from "@/lib/trpc";
  * there reading "0 automated".
  */
 export function DataFreshness({ className = "" }: { className?: string }) {
-  const { asOf, ageDays, isStale } = getMetricsFreshness();
+  const { asOf, ageDays, isStale, staleMetrics, totalMetrics } =
+    getMetricsFreshness();
 
   // Cheap and cacheable; failure is silent because this is a decoration on top
   // of a value that is already correct without it.
@@ -36,10 +37,12 @@ export function DataFreshness({ className = "" }: { className?: string }) {
 
   const title = [
     isStale
-      ? `Hand-verified metrics were last checked on ${label} — ${ageDays} days ago. ` +
-        `Values older than ${METRICS_STALE_AFTER_DAYS} days may no longer reflect reality; ` +
-        `the projected date is extrapolated from them.`
-      : `Hand-verified metrics last checked on ${label} (${ageDays} days ago).`,
+      ? `${staleMetrics.length} of ${totalMetrics} metrics are older than ` +
+        `${METRICS_STALE_AFTER_DAYS} days; the oldest (${staleMetrics[0]?.name}) ` +
+        `was last checked on ${label}, ${ageDays} days ago. The projected date ` +
+        `is extrapolated from these values.`
+      : `All ${totalMetrics} metrics verified within the last ` +
+        `${METRICS_STALE_AFTER_DAYS} days; oldest is ${label} (${ageDays} days ago).`,
     automatedCount > 0 && newestAutomated
       ? `${automatedCount} metric${automatedCount === 1 ? "" : "s"} update automatically; ` +
         `most recent fetch ${newestAutomated.toLocaleString()}.`

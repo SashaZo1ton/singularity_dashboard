@@ -45,6 +45,21 @@ export interface MetricThreshold {
   threshold: number;
   unit: string;
   description: string;
+  /**
+   * Range this value could plausibly take, in its own unit. `pnpm metrics:update`
+   * rejects anything outside it — a mistyped "855" for SWE-bench is otherwise
+   * indistinguishable from a real edit until someone notices the countdown moved.
+   */
+  plausibleMin: number;
+  plausibleMax: number;
+  /**
+   * ISO date this specific value was last checked against a primary source.
+   *
+   * Per metric rather than one global date, because updates happen piecemeal:
+   * refreshing four AI benchmarks should not silently re-date the fusion
+   * numbers nobody looked at.
+   */
+  verifiedAt: string;
   /** True when a lower value means more progress (cost, latency, error rate). */
   inverse?: boolean;
 }
@@ -85,13 +100,6 @@ export type MetricId =
   | "fusion_investment";
 
 /**
- * The date the metric values below were last checked against primary sources.
- * Surfaced in the UI by `getMetricsFreshness` so a stale dashboard is visibly
- * stale rather than silently wrong.
- */
-export const METRICS_AS_OF = "2026-03-14";
-
-/**
  * How old the metric set may get before the UI flags it.
  *
  * The values are maintained by hand, so they inevitably drift behind reality.
@@ -101,12 +109,16 @@ export const METRICS_AS_OF = "2026-03-14";
 export const METRICS_STALE_AFTER_DAYS = 60;
 
 export interface MetricsFreshness {
-  /** ISO date the values were last verified. */
+  /** ISO date of the *oldest* verified metric. */
   asOf: string;
   /** Whole days since then; negative values are clamped to 0. */
   ageDays: number;
-  /** True once the set is older than METRICS_STALE_AFTER_DAYS. */
+  /** True once the oldest metric is past METRICS_STALE_AFTER_DAYS. */
   isStale: boolean;
+  /** Metrics past the threshold, oldest first. */
+  staleMetrics: { id: MetricId; name: string; verifiedAt: string }[];
+  /** Size of the whole set, for "3 of 18 need attention" summaries. */
+  totalMetrics: number;
 }
 
 /**
@@ -116,16 +128,28 @@ export interface MetricsFreshness {
  * entered by hand; without this the two are indistinguishable to a visitor.
  */
 export function getMetricsFreshness(now: Date = new Date()): MetricsFreshness {
-  const asOfMs = new Date(`${METRICS_AS_OF}T00:00:00Z`).getTime();
-  const ageDays = Math.max(
-    0,
-    Math.floor((now.getTime() - asOfMs) / MS_PER_DAY)
-  );
+  const all = SINGULARITY_THRESHOLDS.flatMap(d => d.metrics);
+
+  const ageOf = (verifiedAt: string) =>
+    Math.max(
+      0,
+      Math.floor(
+        (now.getTime() - new Date(`${verifiedAt}T00:00:00Z`).getTime()) /
+          MS_PER_DAY
+      )
+    );
+
+  const staleMetrics = all
+    .filter(m => ageOf(m.verifiedAt) > METRICS_STALE_AFTER_DAYS)
+    .sort((a, b) => a.verifiedAt.localeCompare(b.verifiedAt))
+    .map(m => ({ id: m.id, name: m.name, verifiedAt: m.verifiedAt }));
 
   return {
     asOf: METRICS_AS_OF,
-    ageDays,
-    isStale: ageDays > METRICS_STALE_AFTER_DAYS,
+    ageDays: ageOf(METRICS_AS_OF),
+    isStale: staleMetrics.length > 0,
+    staleMetrics,
+    totalMetrics: all.length,
   };
 }
 
@@ -149,6 +173,9 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         threshold: 95.0,
         unit: "%",
         description: "Autonomous software engineering capability",
+        plausibleMin: 0,
+        plausibleMax: 100,
+        verifiedAt: "2026-03-14",
       },
       {
         id: "arc_agi_2",
@@ -157,6 +184,9 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         threshold: 95.0,
         unit: "%",
         description: "Abstract reasoning and generalization",
+        plausibleMin: 0,
+        plausibleMax: 100,
+        verifiedAt: "2026-03-14",
       },
       {
         id: "mmlu",
@@ -165,6 +195,9 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         threshold: 99.0,
         unit: "%",
         description: "Broad knowledge and understanding",
+        plausibleMin: 0,
+        plausibleMax: 100,
+        verifiedAt: "2026-03-14",
       },
       {
         id: "gpqa_diamond",
@@ -173,6 +206,9 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         threshold: 98.0,
         unit: "%",
         description: "PhD-level scientific reasoning",
+        plausibleMin: 0,
+        plausibleMax: 100,
+        verifiedAt: "2026-03-14",
       },
       {
         id: "multimodal_understanding",
@@ -181,6 +217,9 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         threshold: 99.0,
         unit: "%",
         description: "Vision, audio, video comprehension",
+        plausibleMin: 0,
+        plausibleMax: 100,
+        verifiedAt: "2026-03-14",
       },
       {
         id: "training_speed",
@@ -189,6 +228,9 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         threshold: 0.5,
         unit: "days",
         description: "Time per model iteration",
+        plausibleMin: 0.01,
+        plausibleMax: 365,
+        verifiedAt: "2026-03-14",
         inverse: true,
       },
     ],
@@ -205,6 +247,9 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         threshold: 10,
         unit: "$/PetaFLOP",
         description: "Cost of computation (lower = better)",
+        plausibleMin: 0.1,
+        plausibleMax: 100000,
+        verifiedAt: "2026-03-14",
         inverse: true,
       },
       {
@@ -214,6 +259,9 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         threshold: 1000000,
         unit: "ExaFLOPs",
         description: "Total global AI compute capacity",
+        plausibleMin: 100,
+        plausibleMax: 100000000,
+        verifiedAt: "2026-03-14",
       },
       {
         id: "gpu_market_maturity",
@@ -222,6 +270,9 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         threshold: 95,
         unit: "%",
         description: "AI accelerator ecosystem maturity",
+        plausibleMin: 0,
+        plausibleMax: 100,
+        verifiedAt: "2026-03-14",
       },
     ],
   },
@@ -237,6 +288,9 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         threshold: 1000000,
         unit: "units",
         description: "Active humanoid robots worldwide",
+        plausibleMin: 0,
+        plausibleMax: 100000000,
+        verifiedAt: "2026-03-14",
       },
       {
         id: "humanoid_unit_cost",
@@ -245,6 +299,9 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         threshold: 5000,
         unit: "$",
         description: "Cost per humanoid unit (lower = better)",
+        plausibleMin: 100,
+        plausibleMax: 10000000,
+        verifiedAt: "2026-03-14",
         inverse: true,
       },
       {
@@ -254,6 +311,9 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         threshold: 5.0,
         unit: "level (1-5)",
         description: "Full autonomy = Level 5",
+        plausibleMin: 1,
+        plausibleMax: 5,
+        verifiedAt: "2026-03-14",
       },
     ],
   },
@@ -269,6 +329,9 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         threshold: 1000,
         unit: "qubits",
         description: "Error-corrected logical qubits",
+        plausibleMin: 0,
+        plausibleMax: 10000000,
+        verifiedAt: "2026-03-14",
       },
       {
         id: "quantum_error_rate",
@@ -277,6 +340,9 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         threshold: 0.00001,
         unit: "rate",
         description: "Quantum error rate (lower = better)",
+        plausibleMin: 1e-12,
+        plausibleMax: 1,
+        verifiedAt: "2026-03-14",
         inverse: true,
       },
       {
@@ -286,6 +352,9 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         threshold: 10000,
         unit: "QV",
         description: "Holistic quantum capability metric",
+        plausibleMin: 1,
+        plausibleMax: 100000000,
+        verifiedAt: "2026-03-14",
       },
     ],
   },
@@ -301,6 +370,9 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         threshold: 30.0,
         unit: "Q",
         description: "Energy gain ratio (Q>10 for commercial viability)",
+        plausibleMin: 0,
+        plausibleMax: 1000,
+        verifiedAt: "2026-03-14",
       },
       {
         id: "plasma_confinement",
@@ -309,6 +381,9 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         threshold: 86400,
         unit: "seconds",
         description: "Sustained plasma duration (24h = commercial)",
+        plausibleMin: 0,
+        plausibleMax: 31536000,
+        verifiedAt: "2026-03-14",
       },
       {
         id: "fusion_investment",
@@ -317,6 +392,9 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         threshold: 50.0,
         unit: "$B invested",
         description: "Cumulative fusion investment as proxy for readiness",
+        plausibleMin: 0,
+        plausibleMax: 10000,
+        verifiedAt: "2026-03-14",
       },
     ],
   },
@@ -353,6 +431,25 @@ export function applyMetricOverlay(
     }),
   }));
 }
+
+/**
+ * The oldest verification date across the whole metric set.
+ *
+ * Derived rather than declared: a set is only as current as its stalest member,
+ * so quoting anything newer would overstate how fresh the index is.
+ *
+ * Declared *after* SINGULARITY_THRESHOLDS deliberately. Initialising it above
+ * the array put that array in its temporal dead zone — which typechecks cleanly
+ * and then throws at import time, taking the whole app down.
+ */
+export const METRICS_AS_OF: string = SINGULARITY_THRESHOLDS.reduce<string>(
+  (oldest, domain) =>
+    domain.metrics.reduce(
+      (acc, metric) => (metric.verifiedAt < acc ? metric.verifiedAt : acc),
+      oldest
+    ),
+  "9999-12-31"
+);
 
 /** Look up a domain by key. Throws on an unknown key — callers use literals. */
 export function getDomain(key: DomainKey): DomainThresholds {

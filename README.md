@@ -26,7 +26,7 @@ Key features:
 | Voice    | Whisper (transcription), Web Speech API (synthesis) |
 | Storage  | Manus Forge storage proxy                           |
 | Bundler  | Vite 7                                              |
-| Testing  | Vitest (358 tests)                                  |
+| Testing  | Vitest (379 tests)                                  |
 
 ## Project structure
 
@@ -83,16 +83,17 @@ The app boots without a database or API keys; DB-backed and AI features degrade 
 
 ### Commands
 
-| Command              | Purpose                                            |
-| -------------------- | -------------------------------------------------- |
-| `pnpm dev`           | Dev server with HMR                                |
-| `pnpm build`         | Generate SEO files, build client and server        |
-| `pnpm start`         | Run the production build                           |
-| `pnpm check`         | TypeScript, no emit                                |
-| `pnpm lint`          | ESLint                                             |
-| `pnpm test`          | Vitest (no network access required)                |
-| `pnpm metrics:probe` | Check each metric source against its live endpoint |
-| `pnpm verify`        | check + lint + format check + test                 |
+| Command               | Purpose                                             |
+| --------------------- | --------------------------------------------------- |
+| `pnpm dev`            | Dev server with HMR                                 |
+| `pnpm build`          | Generate SEO files, build client and server         |
+| `pnpm start`          | Run the production build                            |
+| `pnpm check`          | TypeScript, no emit                                 |
+| `pnpm lint`           | ESLint                                              |
+| `pnpm test`           | Vitest (no network access required)                 |
+| `pnpm metrics:probe`  | Check each metric source against its live endpoint  |
+| `pnpm metrics:update` | Guided refresh of the hand-maintained metric values |
+| `pnpm verify`         | check + lint + format check + test                  |
 
 Run `pnpm verify` before pushing.
 
@@ -120,9 +121,20 @@ The `admin` role is granted on login to the account matching `OWNER_OPEN_ID`. Ow
 
 Three caveats the dashboard states in the UI and this README repeats:
 
-- Most metric values are **maintained by hand**. `METRICS_AS_OF` in `shared/sri.ts` records when they were last verified, and the header badge turns amber past 60 days.
+- Most metric values are **maintained by hand**. Each carries its own `verifiedAt` date; the header badge turns amber once any metric passes 60 days and names the stalest one.
 - The pre-2026 history is a **reconstruction**, not a record — the index did not exist then. Those points estimate what today's formula would have produced.
 - The projected date is therefore a **trend illustration, not a forecast**.
+
+### Refreshing the hand-maintained values
+
+```bash
+pnpm metrics:update            # walk the metrics that have gone stale
+pnpm metrics:update --all      # review every metric
+pnpm metrics:update mmlu       # just one
+pnpm metrics:update --dry-run  # show the diff, write nothing
+```
+
+For each metric it prints the description, unit, current value, target and — where one exists — the page to check it against, then asks for a new value. Entries outside the metric's plausible range are refused, and a move over 50% asks for confirmation, because a mistyped figure is otherwise indistinguishable from a real edit until someone notices the countdown jumped. Only the metrics you actually change get their `verifiedAt` re-dated, so a partial refresh cannot claim freshness it does not have.
 
 ### Automated metric ingestion
 

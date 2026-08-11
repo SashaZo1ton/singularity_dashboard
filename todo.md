@@ -35,6 +35,7 @@
 - [x] Cybersecurity's exclusion from the index made visible in the feed
 - [x] Persist scenario and news filters across reloads
 - [x] SRI trend chart, rebuilt against the actual fitted model
+- [x] Per-metric `verifiedAt` and plausibility bounds; `pnpm metrics:update`
 
 ## Backlog
 
@@ -51,9 +52,10 @@
 - [ ] Revisit the reconstructed `HISTORICAL_SRI` series. The countdown is now
       labelled as an extrapolation, but the series itself is still invented
       rather than derived.
-- [ ] **Refresh the metric values.** `METRICS_AS_OF` is 2026-03-14; the header
-      badge has been amber since mid-May. This is now visible to visitors, which
-      makes it the most conspicuous open item.
+- [ ] **Refresh the metric values.** All 18 still carry `verifiedAt: 2026-03-14`
+      and the badge has been amber since mid-May. Run `pnpm metrics:update`;
+      the tooling is in place, but the numbers themselves need a human who can
+      read the sources — they must not be filled in from memory.
 
 ### Product
 
