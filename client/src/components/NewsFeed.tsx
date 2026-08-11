@@ -7,6 +7,13 @@ import {
   TIER_LABELS,
   type SourceTier,
 } from "@shared/newsSources";
+import { FILTERABLE_CATEGORIES } from "@shared/categories";
+import {
+  numberBetween,
+  oneOf,
+  STORAGE_KEYS,
+  usePersistentState,
+} from "@/hooks/usePersistentState";
 import {
   RefreshCw,
   ExternalLink,
@@ -162,10 +169,28 @@ const CATEGORY_DOT: Record<string, string> = {
 const NEW_ARTICLE_HIGHLIGHT_MS = 4000;
 
 export function NewsFeed() {
-  const [activeFilter, setActiveFilter] = useState<FilterType>("all");
-  const [timeRange, setTimeRange] = useState<TimeRange>("7d");
-  const [sortBy, setSortBy] = useState<"date" | "relevance">("date");
-  const [minRelevance, setMinRelevance] = useState<number>(0);
+  // Filter choices survive a reload: re-picking category, range and threshold
+  // on every visit was the most repetitive thing about using the feed.
+  const [activeFilter, setActiveFilter] = usePersistentState<FilterType>(
+    STORAGE_KEYS.newsCategory,
+    "all",
+    oneOf(["all", ...FILTERABLE_CATEGORIES] as const)
+  );
+  const [timeRange, setTimeRange] = usePersistentState<TimeRange>(
+    STORAGE_KEYS.newsTimeRange,
+    "7d",
+    oneOf(["1h", "24h", "7d"] as const)
+  );
+  const [sortBy, setSortBy] = usePersistentState<"date" | "relevance">(
+    STORAGE_KEYS.newsSortBy,
+    "date",
+    oneOf(["date", "relevance"] as const)
+  );
+  const [minRelevance, setMinRelevance] = usePersistentState<number>(
+    STORAGE_KEYS.newsMinRelevance,
+    0,
+    numberBetween(0, 100)
+  );
   const [showFilters, setShowFilters] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [newArticleIds, setNewArticleIds] = useState<Set<number>>(new Set());
@@ -552,34 +577,49 @@ export function NewsFeed() {
         </div>
       )}
 
-      {/* Filter tabs */}
+      {/* Filter tabs. Taxonomy comes from @shared/categories rather than a
+          hand-written list, so the feed cannot drift from the database enum. */}
       <div className="flex gap-1 mb-2.5 overflow-x-auto no-scrollbar border-b border-cyan-500/10 pb-2">
-        {(
-          [
-            "all",
-            "ai",
-            "quantum",
-            "robotics",
-            "fusion",
-            "compute",
-            "cybersecurity",
-          ] as FilterType[]
-        ).map(filter => (
-          <button
-            key={filter}
-            onClick={() => handleFilterChange(filter)}
-            onMouseEnter={playHoverSound}
-            className={`px-2 py-0.5 text-[7px] sm:text-[8px] border transition-all whitespace-nowrap uppercase tracking-wider ${
-              activeFilter === filter
-                ? "border-cyan-400/40 bg-cyan-500/10 text-cyan-300"
-                : "border-cyan-500/8 text-cyan-500/25 hover:border-cyan-400/20 hover:text-cyan-400/50"
-            }`}
-            style={{ fontFamily: "Space Grotesk, sans-serif" }}
-          >
-            {filter}
-          </button>
-        ))}
+        {(["all", ...FILTERABLE_CATEGORIES] as FilterType[]).map(filter => {
+          // Cybersecurity is tracked in the feed but deliberately excluded from
+          // the index — it has no agreed quantitative threshold. Marking it here
+          // is the only place a reader would otherwise assume it counts.
+          const notIndexed = filter === "cybersecurity";
+
+          return (
+            <button
+              key={filter}
+              onClick={() => handleFilterChange(filter)}
+              onMouseEnter={playHoverSound}
+              title={
+                notIndexed
+                  ? "Tracked in the feed, but not part of the Singularity Readiness Index — there is no agreed quantitative threshold for it."
+                  : undefined
+              }
+              className={`px-2 py-0.5 text-[7px] sm:text-[8px] border transition-all whitespace-nowrap uppercase tracking-wider ${
+                activeFilter === filter
+                  ? "border-cyan-400/40 bg-cyan-500/10 text-cyan-300"
+                  : "border-cyan-500/8 text-cyan-500/25 hover:border-cyan-400/20 hover:text-cyan-400/50"
+              }`}
+              style={{ fontFamily: "Space Grotesk, sans-serif" }}
+            >
+              {filter}
+              {notIndexed && (
+                <span className="ml-0.5 text-cyan-500/30 normal-case">*</span>
+              )}
+            </button>
+          );
+        })}
       </div>
+
+      {activeFilter === "cybersecurity" && (
+        <p
+          className="-mt-1.5 mb-2 text-[6px] sm:text-[7px] text-cyan-500/35 tracking-[0.1em]"
+          style={{ fontFamily: "Share Tech Mono, monospace" }}
+        >
+          * Reported but not counted in the index — no agreed threshold exists.
+        </p>
+      )}
 
       {/* Single clean list */}
       <div className="flex-1 overflow-y-auto custom-scrollbar">

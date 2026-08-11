@@ -322,6 +322,7 @@ export function startAutoRefresh(intervalMinutes: number = 60): void {
   console.log(
     `[DailyUpdate] Starting auto-refresh every ${intervalMinutes} minutes`
   );
+  configuredIntervalMinutes = intervalMinutes;
 
   // Run immediately on start
   runQuickRefresh().catch(err =>
@@ -346,6 +347,7 @@ export function stopAutoRefresh(): void {
   if (autoRefreshInterval) {
     clearInterval(autoRefreshInterval);
     autoRefreshInterval = null;
+    configuredIntervalMinutes = null;
     console.log("[DailyUpdate] Auto-refresh stopped");
   }
 }
@@ -356,22 +358,34 @@ export function stopAutoRefresh(): void {
 async function runQuickRefresh(): Promise<void> {
   console.log("[DailyUpdate] Running quick refresh...");
 
+  const startedAt = Date.now();
+  let metricsUpdated = 0;
+  let articlesAdded = 0;
+  let breakthroughsFound = 0;
+  let error: string | null = null;
+
   // Index metrics first: they are cheap, independent of the news pipeline, and
   // a failure here must not stop news from being fetched.
   try {
     const metrics = await ingestAllMetrics();
+    metricsUpdated = metrics.accepted;
     if (metrics.attempted > 0) {
       console.log(
         `[DailyUpdate] Metrics: ${metrics.accepted} updated, ` +
           `${metrics.rejected} rejected, ${metrics.errors} errors`
       );
     }
-  } catch (error) {
-    console.error("[DailyUpdate] Metric ingestion error (non-fatal):", error);
+  } catch (metricError) {
+    console.error(
+      "[DailyUpdate] Metric ingestion error (non-fatal):",
+      metricError
+    );
+    error = describeError(metricError);
   }
 
   try {
     const newsResult = await fetchAllNews();
+    articlesAdded = newsResult.added;
     console.log(
       `[DailyUpdate] Quick refresh: ${newsResult.added} new articles`
     );
@@ -391,6 +405,7 @@ async function runQuickRefresh(): Promise<void> {
       }
 
       const breakthroughResult = await scanForBreakthroughs();
+      breakthroughsFound = breakthroughResult.breakthroughs;
       if (breakthroughResult.breakthroughs > 0) {
         console.log(
           `[DailyUpdate] Found ${breakthroughResult.breakthroughs} new breakthroughs`
@@ -398,20 +413,58 @@ async function runQuickRefresh(): Promise<void> {
         await sendBreakthroughNotifications();
       }
     }
-  } catch (error) {
-    console.error("[DailyUpdate] Quick refresh error:", error);
+  } catch (newsError) {
+    console.error("[DailyUpdate] Quick refresh error:", newsError);
+    error = describeError(newsError);
   }
+
+  // Recorded whether or not the run succeeded: an owner needs to distinguish
+  // "ran and found nothing" from "has not run since Tuesday".
+  lastRefreshAt = new Date();
+  lastRefreshResult = {
+    articlesAdded,
+    metricsUpdated,
+    breakthroughsFound,
+    durationMs: Date.now() - startedAt,
+    error,
+  };
+}
+
+function describeError(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 /**
- * Get the status of the auto-refresh system
+ * Outcome of the most recent background refresh.
+ *
+ * The status endpoint previously reported `lastRefresh: null` unconditionally,
+ * with a comment saying it could be tracked "if needed" — so the owner panel
+ * had no way to tell a pipeline that ran five minutes ago from one that had
+ * been silently dead for a week. It is needed.
  */
-export function getAutoRefreshStatus(): {
+export interface AutoRefreshStatus {
   isRunning: boolean;
+  intervalMinutes: number | null;
   lastRefresh: string | null;
-} {
+  /** Summary of that run, so a failing pipeline is visible rather than merely old. */
+  lastResult: {
+    articlesAdded: number;
+    metricsUpdated: number;
+    breakthroughsFound: number;
+    durationMs: number;
+    error: string | null;
+  } | null;
+}
+
+let lastRefreshAt: Date | null = null;
+let lastRefreshResult: AutoRefreshStatus["lastResult"] = null;
+let configuredIntervalMinutes: number | null = null;
+
+export function getAutoRefreshStatus(): AutoRefreshStatus {
   return {
     isRunning: autoRefreshInterval !== null,
-    lastRefresh: null, // Could track this with a variable if needed
+    intervalMinutes: configuredIntervalMinutes,
+    lastRefresh: lastRefreshAt?.toISOString() ?? null,
+    lastResult: lastRefreshResult,
   };
 }

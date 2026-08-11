@@ -192,7 +192,7 @@ Four tables (`drizzle/schema.ts`):
 
 ## Testing
 
-336 tests, all hermetic — no network, no database, no API keys. `vitest.setup.ts` injects fake credentials and removes `DATABASE_URL` so the data layer takes its documented degraded path.
+358 tests, all hermetic — no network, no database, no API keys. `vitest.setup.ts` injects fake credentials and removes `DATABASE_URL` so the data layer takes its documented degraded path.
 
 | Area                 | Covered                                                               |
 | -------------------- | --------------------------------------------------------------------- |

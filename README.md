@@ -12,6 +12,7 @@ Key features:
 - **Breakthrough detection** — keyword scoring with severity levels and owner notifications
 - **JARVIS voice assistant** — ask questions by voice or text; answers are grounded in the dashboard's own figures
 - **Scenario modelling** — optimistic / base / conservative projections with a live countdown
+- **Index transparency** — click the headline figure for the trend chart, domain breakdown and methodology
 - **Interactive HUD panels** for AI, compute, quantum, robotics and fusion
 
 ## Tech stack
@@ -25,7 +26,7 @@ Key features:
 | Voice    | Whisper (transcription), Web Speech API (synthesis) |
 | Storage  | Manus Forge storage proxy                           |
 | Bundler  | Vite 7                                              |
-| Testing  | Vitest (336 tests)                                  |
+| Testing  | Vitest (358 tests)                                  |
 
 ## Project structure
 

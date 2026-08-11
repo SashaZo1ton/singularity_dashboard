@@ -18,8 +18,14 @@ import { UpdateStatus } from "@/components/UpdateStatus";
 import { DataFreshness } from "@/components/DataFreshness";
 import { useLiveThresholds } from "@/hooks/useLiveThresholds";
 import {
+  oneOf,
+  STORAGE_KEYS,
+  usePersistentState,
+} from "@/hooks/usePersistentState";
+import {
   getSingularityEstimate,
   SCENARIOS,
+  SCENARIO_LIST,
   type ScenarioType,
 } from "@shared/sri";
 import { ScenarioSwitcher } from "@/components/ScenarioSwitcher";
@@ -48,6 +54,9 @@ const DetailModal = lazy(() =>
 const VoiceControl = lazy(() =>
   import("@/components/VoiceControl").then(m => ({ default: m.VoiceControl }))
 );
+const SRITrendModal = lazy(() =>
+  import("@/components/SRITrendModal").then(m => ({ default: m.SRITrendModal }))
+);
 
 // Tiny fallback for lazy panels
 const PanelSkeleton = () => (
@@ -73,7 +82,12 @@ export default function Home() {
   const [modalType, setModalType] = useState<
     "ai" | "compute" | "robotics" | "fusion" | null
   >(null);
-  const [activeScenario, setActiveScenario] = useState<ScenarioType>("base");
+  const [showTrend, setShowTrend] = useState(false);
+  const [activeScenario, setActiveScenario] = usePersistentState<ScenarioType>(
+    STORAGE_KEYS.scenario,
+    "base",
+    oneOf(SCENARIO_LIST)
+  );
   // Automatically ingested values where available, hand-verified ones elsewhere.
   const { thresholds } = useLiveThresholds();
   const estimate = useMemo(
@@ -126,8 +140,19 @@ export default function Home() {
           </h1>
         </div>
 
-        {/* Center — SRI Index + scenario progress */}
-        <div className="flex flex-col items-center justify-center gap-0.5">
+        {/* Center — SRI Index + scenario progress. Clicking opens the trend
+            chart, breakdown and methodology; the figure is the natural place to
+            ask "where does this number come from?". */}
+        <button
+          type="button"
+          onClick={() => {
+            playClickSound();
+            setShowTrend(true);
+          }}
+          onMouseEnter={playHoverSound}
+          title="How this index is calculated"
+          className="flex flex-col items-center justify-center gap-0.5 rounded px-2 py-0.5 transition-colors hover:bg-cyan-500/5 cursor-pointer"
+        >
           <div className="flex items-center gap-2">
             {/* Scenario color dot */}
             <div
@@ -167,7 +192,7 @@ export default function Home() {
           </div>
           {/* Index inputs are hand-maintained — say so, and how old they are. */}
           <DataFreshness className="mt-0.5" />
-        </div>
+        </button>
 
         {/* Right controls */}
         <div className="flex items-center gap-1.5 sm:gap-2">
@@ -1074,6 +1099,15 @@ export default function Home() {
 
       {/* Breakthrough Toast Notifications */}
       <BreakthroughToast />
+
+      <Suspense fallback={null}>
+        <SRITrendModal
+          open={showTrend}
+          onClose={() => setShowTrend(false)}
+          activeScenario={activeScenario}
+          thresholds={thresholds}
+        />
+      </Suspense>
 
       {/* Detail Modal — lazy loaded (uses Chart.js) */}
       <Suspense fallback={null}>

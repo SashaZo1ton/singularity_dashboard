@@ -31,6 +31,10 @@
 - [x] CI running the full verify gate on every push
 - [x] Automated metric ingestion: fetch, validate, store with provenance, fall
       back on failure; sources gated behind `pnpm metrics:probe`
+- [x] Real `lastRefresh` + last-run summary in the owner panel
+- [x] Cybersecurity's exclusion from the index made visible in the feed
+- [x] Persist scenario and news filters across reloads
+- [x] SRI trend chart, rebuilt against the actual fitted model
 
 ## Backlog
 
@@ -47,22 +51,15 @@
 - [ ] Revisit the reconstructed `HISTORICAL_SRI` series. The countdown is now
       labelled as an extrapolation, but the series itself is still invented
       rather than derived.
-- [ ] Give `getAutoRefreshStatus` a real `lastRefresh` timestamp; it is hardcoded
-      to null and the UI renders an empty field.
 - [ ] **Refresh the metric values.** `METRICS_AS_OF` is 2026-03-14; the header
       badge has been amber since mid-May. This is now visible to visitors, which
       makes it the most conspicuous open item.
-- [ ] Cybersecurity is tracked in the feed but excluded from the index. Either
-      define real metrics for it or make the exclusion explicit in the UI.
 
 ### Product
 
 - [ ] Mobile layout pass — the stacked layout works and the switcher clipping is
       fixed; remaining work is polish, not repair
-- [ ] Persist user preferences (scenario, mute state, filters)
 - [ ] News bookmarking / read-later
-- [ ] Interactive SRI history chart (the previous component was removed as dead
-      code; rebuild against `shared/sri.ts` if wanted)
 - [ ] Push notifications for breakthrough alerts
 - [ ] Owner panel for managing sources and thresholds
 
