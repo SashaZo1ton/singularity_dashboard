@@ -54,10 +54,48 @@ export type DomainKey = "ai" | "compute" | "robotics" | "quantum" | "fusion";
 
 /**
  * The date the metric values below were last checked against primary sources.
- * Shown in the UI so a stale dashboard is visibly stale rather than silently
- * wrong.
+ * Surfaced in the UI by `getMetricsFreshness` so a stale dashboard is visibly
+ * stale rather than silently wrong.
  */
 export const METRICS_AS_OF = "2026-03-14";
+
+/**
+ * How old the metric set may get before the UI flags it.
+ *
+ * The values are maintained by hand, so they inevitably drift behind reality.
+ * Two months is roughly the cadence at which the fast-moving domains (AI
+ * benchmarks, accelerator pricing) move enough to matter.
+ */
+export const METRICS_STALE_AFTER_DAYS = 60;
+
+export interface MetricsFreshness {
+  /** ISO date the values were last verified. */
+  asOf: string;
+  /** Whole days since then; negative values are clamped to 0. */
+  ageDays: number;
+  /** True once the set is older than METRICS_STALE_AFTER_DAYS. */
+  isStale: boolean;
+}
+
+/**
+ * Describe how current the metric set is.
+ *
+ * The dashboard presents itself as a real-time instrument while its inputs are
+ * entered by hand; without this the two are indistinguishable to a visitor.
+ */
+export function getMetricsFreshness(now: Date = new Date()): MetricsFreshness {
+  const asOfMs = new Date(`${METRICS_AS_OF}T00:00:00Z`).getTime();
+  const ageDays = Math.max(
+    0,
+    Math.floor((now.getTime() - asOfMs) / MS_PER_DAY)
+  );
+
+  return {
+    asOf: METRICS_AS_OF,
+    ageDays,
+    isStale: ageDays > METRICS_STALE_AFTER_DAYS,
+  };
+}
 
 /**
  * Domain weights reflect causal importance to a technological singularity.

@@ -8,9 +8,11 @@ import {
   getDomain,
   getMetric,
   getSingularityEstimate,
+  getMetricsFreshness,
   getSRIBreakdown,
   HISTORICAL_SRI,
   METRICS_AS_OF,
+  METRICS_STALE_AFTER_DAYS,
   SCENARIO_LIST,
   SCENARIOS,
   SINGULARITY_THRESHOLDS,
@@ -172,6 +174,42 @@ describe("SINGULARITY_THRESHOLDS", () => {
 
   it("records when the values were last verified", () => {
     expect(METRICS_AS_OF).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+describe("getMetricsFreshness", () => {
+  const asOf = new Date(`${METRICS_AS_OF}T00:00:00Z`);
+  const daysAfter = (n: number) =>
+    new Date(asOf.getTime() + n * 24 * 60 * 60 * 1000);
+
+  it("reports zero age on the day the values were verified", () => {
+    const freshness = getMetricsFreshness(asOf);
+    expect(freshness.ageDays).toBe(0);
+    expect(freshness.isStale).toBe(false);
+    expect(freshness.asOf).toBe(METRICS_AS_OF);
+  });
+
+  it("counts whole days elapsed", () => {
+    expect(getMetricsFreshness(daysAfter(45)).ageDays).toBe(45);
+  });
+
+  it("stays fresh up to and including the threshold", () => {
+    expect(
+      getMetricsFreshness(daysAfter(METRICS_STALE_AFTER_DAYS)).isStale
+    ).toBe(false);
+  });
+
+  it("goes stale the day after the threshold", () => {
+    expect(
+      getMetricsFreshness(daysAfter(METRICS_STALE_AFTER_DAYS + 1)).isStale
+    ).toBe(true);
+  });
+
+  it("clamps a clock set before the verification date to zero", () => {
+    // A skewed client clock must not render a negative age.
+    const freshness = getMetricsFreshness(daysAfter(-30));
+    expect(freshness.ageDays).toBe(0);
+    expect(freshness.isStale).toBe(false);
   });
 });
 

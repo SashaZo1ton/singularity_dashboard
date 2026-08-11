@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { BreakthroughToast } from "@/components/BreakthroughToast";
 import { UpdateStatus } from "@/components/UpdateStatus";
+import { DataFreshness } from "@/components/DataFreshness";
 import {
   getSingularityEstimate,
   SCENARIOS,
@@ -161,6 +162,8 @@ export default function Home() {
               SRI {estimate.sri}% / {SCENARIOS[activeScenario].targetSRI}%
             </span>
           </div>
+          {/* Index inputs are hand-maintained — say so, and how old they are. */}
+          <DataFreshness className="mt-0.5" />
         </div>
 
         {/* Right controls */}
@@ -309,9 +312,16 @@ export default function Home() {
         {/* Center Column: The Core (Double Width) */}
         <div className="lg:col-span-2 flex flex-col gap-3 sm:gap-4 lg:gap-6 h-auto lg:h-full relative order-1 lg:order-2">
           {/* 3D Core Visualization */}
-          <div className="flex-[2] relative min-h-[250px] sm:min-h-[300px] lg:min-h-0 rounded-lg border border-cyan-500/10 bg-transparent overflow-hidden">
-            {/* Floating Countdown Overlay */}
-            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+          <div className="flex-[2] relative min-h-[250px] sm:min-h-[300px] lg:min-h-0 rounded-lg border border-cyan-500/10 bg-transparent lg:overflow-hidden">
+            {/*
+              On large screens this panel has a fixed height, so the countdown
+              is centred with an absolute overlay. Below `lg` it must stay in
+              normal flow: the overlay was absolute at every breakpoint, and
+              since the timer alone fills a phone's width, the scenario switcher
+              overflowed the 250px container and was clipped away entirely —
+              scenario selection was unreachable on mobile.
+            */}
+            <div className="lg:absolute lg:inset-0 flex flex-col items-center justify-center py-3 lg:py-0 lg:pointer-events-none">
               <div className="px-4 sm:px-8 py-2 pointer-events-auto flex flex-col items-center gap-2 w-full max-w-[420px]">
                 <CountdownTimer scenario={activeScenario} />
                 <ScenarioSwitcher

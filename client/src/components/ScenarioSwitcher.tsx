@@ -89,7 +89,8 @@ export function ScenarioSwitcher({
                 <span>{config.label}</span>
               </span>
 
-              {/* Year badge */}
+              {/* Year badge. A leading "≥" marks a clamped projection: the
+                  sanity window decided the date, not the fitted curve. */}
               {estimate && (
                 <span
                   className="relative z-10 block text-[6px] sm:text-[7px] mt-0.5 font-normal tracking-normal"
@@ -97,7 +98,8 @@ export function ScenarioSwitcher({
                     color: isActive ? config.color : "rgba(0, 240, 255, 0.3)",
                   }}
                 >
-                  ~{estimate.date.getFullYear()}
+                  {estimate.clamped ? "≥" : "~"}
+                  {estimate.date.getFullYear()}
                 </span>
               )}
             </button>
@@ -136,6 +138,28 @@ export function ScenarioSwitcher({
           </span>
         </div>
       )}
+
+      {/*
+        What the number above actually is. The countdown reads like a
+        prediction; it is a logistic curve extended past its data, anchored on
+        metrics that are entered by hand and on a pre-2026 series that was
+        reconstructed rather than recorded. Saying so costs one line.
+      */}
+      <p
+        className={`text-[6px] sm:text-[7px] tracking-[0.12em] text-center max-w-[280px] leading-relaxed uppercase ${
+          displayEstimate?.clamped ? "text-amber-400/60" : "text-cyan-500/45"
+        }`}
+        style={{ fontFamily: "Share Tech Mono, monospace" }}
+        title={
+          displayEstimate?.clamped
+            ? "This scenario's projection fell outside the model's plausible range, so the boundary is shown instead of the fitted result."
+            : "Trend extrapolation from a logistic fit — not a forecast."
+        }
+      >
+        {displayEstimate?.clamped
+          ? "≥ bound reached — model output outside plausible range"
+          : "Trend extrapolation, not a forecast"}
+      </p>
     </div>
   );
 }
