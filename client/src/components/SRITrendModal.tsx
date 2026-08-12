@@ -3,8 +3,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   getSingularityEstimate,
   SCENARIOS,
-  type DomainThresholds,
   type ScenarioType,
+  type SRIInputs,
 } from "@shared/sri";
 import { SRITrendChart } from "./SRITrendChart";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
@@ -21,19 +21,15 @@ export function SRITrendModal({
   open,
   onClose,
   activeScenario,
-  thresholds,
+  inputs,
 }: {
   open: boolean;
   onClose: () => void;
   activeScenario: ScenarioType;
-  thresholds?: DomainThresholds[];
+  inputs?: SRIInputs;
 }) {
   const { playClickSound } = useAudioEngine();
-  const estimate = getSingularityEstimate(
-    activeScenario,
-    new Date(),
-    thresholds
-  );
+  const estimate = getSingularityEstimate(activeScenario, new Date(), inputs);
 
   return (
     <AnimatePresence>
@@ -70,8 +66,10 @@ export function SRITrendModal({
                   className="text-[7px] sm:text-[8px] text-cyan-500/50 tracking-[0.15em] mt-0.5"
                   style={{ fontFamily: "Share Tech Mono, monospace" }}
                 >
-                  {estimate.sri}% · METRICS VERIFIED {estimate.metricsAsOf} ·
-                  CONFIDENCE {estimate.confidence.toUpperCase()}
+                  {estimate.sri} ± {estimate.uncertainty}% · VERIFIED{" "}
+                  {estimate.metricsAsOf} ·{" "}
+                  {Math.round(estimate.dataQuality * 100)}% MEASURED · FIT{" "}
+                  {estimate.fitQuality.toUpperCase()}
                 </p>
               </div>
               <button
@@ -88,7 +86,7 @@ export function SRITrendModal({
 
             <SRITrendChart
               activeScenario={activeScenario}
-              thresholds={thresholds}
+              inputs={inputs}
               className="mb-4"
             />
 

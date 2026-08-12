@@ -63,9 +63,11 @@ const PUBLIC_READS: Route[] = [
   { path: "auth.me" },
   { path: "metrics.current" },
   {
-    path: "metrics.history",
+    path: "metrics.readings",
     input: { metricId: "swe_bench_verified", limit: 5 },
   },
+  { path: "metrics.history", input: {} },
+  { path: "metrics.latest" },
 ];
 
 /**

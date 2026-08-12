@@ -29,6 +29,15 @@
  *   forecast.
  */
 
+import {
+  combineAsMean,
+  combineWeighted,
+  metricConfidence,
+  metricUncertainty,
+  type MetricProvenance,
+  type ProvenanceMix,
+} from "./confidence";
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Metric definitions
 // ─────────────────────────────────────────────────────────────────────────────
@@ -60,6 +69,14 @@ export interface MetricThreshold {
    * numbers nobody looked at.
    */
   verifiedAt: string;
+  /**
+   * What kind of fact this is — see `@shared/confidence`. Drives how much the
+   * index trusts the value and how wide its uncertainty band becomes.
+   *
+   * Assigned honestly rather than optimistically: "estimated" here means this
+   * project made the number up from judgement, and the index says so.
+   */
+  provenance: MetricProvenance;
   /** True when a lower value means more progress (cost, latency, error rate). */
   inverse?: boolean;
 }
@@ -176,6 +193,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         plausibleMin: 0,
         plausibleMax: 100,
         verifiedAt: "2026-03-14",
+        provenance: "measured",
       },
       {
         id: "arc_agi_2",
@@ -187,6 +205,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         plausibleMin: 0,
         plausibleMax: 100,
         verifiedAt: "2026-03-14",
+        provenance: "measured",
       },
       {
         id: "mmlu",
@@ -198,6 +217,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         plausibleMin: 0,
         plausibleMax: 100,
         verifiedAt: "2026-03-14",
+        provenance: "measured",
       },
       {
         id: "gpqa_diamond",
@@ -209,6 +229,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         plausibleMin: 0,
         plausibleMax: 100,
         verifiedAt: "2026-03-14",
+        provenance: "measured",
       },
       {
         id: "multimodal_understanding",
@@ -220,6 +241,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         plausibleMin: 0,
         plausibleMax: 100,
         verifiedAt: "2026-03-14",
+        provenance: "estimated",
       },
       {
         id: "training_speed",
@@ -231,6 +253,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         plausibleMin: 0.01,
         plausibleMax: 365,
         verifiedAt: "2026-03-14",
+        provenance: "estimated",
         inverse: true,
       },
     ],
@@ -250,6 +273,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         plausibleMin: 0.1,
         plausibleMax: 100000,
         verifiedAt: "2026-03-14",
+        provenance: "measured",
         inverse: true,
       },
       {
@@ -262,6 +286,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         plausibleMin: 100,
         plausibleMax: 100000000,
         verifiedAt: "2026-03-14",
+        provenance: "estimated",
       },
       {
         id: "gpu_market_maturity",
@@ -273,6 +298,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         plausibleMin: 0,
         plausibleMax: 100,
         verifiedAt: "2026-03-14",
+        provenance: "estimated",
       },
     ],
   },
@@ -291,6 +317,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         plausibleMin: 0,
         plausibleMax: 100000000,
         verifiedAt: "2026-03-14",
+        provenance: "estimated",
       },
       {
         id: "humanoid_unit_cost",
@@ -302,6 +329,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         plausibleMin: 100,
         plausibleMax: 10000000,
         verifiedAt: "2026-03-14",
+        provenance: "reported",
         inverse: true,
       },
       {
@@ -314,6 +342,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         plausibleMin: 1,
         plausibleMax: 5,
         verifiedAt: "2026-03-14",
+        provenance: "estimated",
       },
     ],
   },
@@ -332,6 +361,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         plausibleMin: 0,
         plausibleMax: 10000000,
         verifiedAt: "2026-03-14",
+        provenance: "reported",
       },
       {
         id: "quantum_error_rate",
@@ -343,6 +373,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         plausibleMin: 1e-12,
         plausibleMax: 1,
         verifiedAt: "2026-03-14",
+        provenance: "estimated",
         inverse: true,
       },
       {
@@ -355,6 +386,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         plausibleMin: 1,
         plausibleMax: 100000000,
         verifiedAt: "2026-03-14",
+        provenance: "estimated",
       },
     ],
   },
@@ -373,6 +405,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         plausibleMin: 0,
         plausibleMax: 1000,
         verifiedAt: "2026-03-14",
+        provenance: "reported",
       },
       {
         id: "plasma_confinement",
@@ -384,6 +417,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         plausibleMin: 0,
         plausibleMax: 31536000,
         verifiedAt: "2026-03-14",
+        provenance: "reported",
       },
       {
         id: "fusion_investment",
@@ -395,6 +429,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         plausibleMin: 0,
         plausibleMax: 10000,
         verifiedAt: "2026-03-14",
+        provenance: "reported",
       },
     ],
   },
@@ -515,40 +550,165 @@ export function calculateSRI(
   return round1((weightedSum / totalWeight) * 100);
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Confidence and uncertainty
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Metrics currently supplied by a verified automated source, mapped to the ISO
+ * date each was last fetched.
+ *
+ * The date matters as much as the membership: an automated value is only
+ * trustworthy while it is being refetched. A source that broke three months ago
+ * still appears here, and its confidence must decay from its last successful
+ * fetch rather than from whatever `verifiedAt` the compiled-in default carries.
+ *
+ * Passed in rather than read from a module-level store so this file stays pure
+ * and testable; the server and the client each know their own overlay.
+ */
+export type AutomatedMetrics = ReadonlyMap<MetricId, string>;
+
+const NO_AUTOMATION: AutomatedMetrics = new Map<MetricId, string>();
+
+/**
+ * Uncertainty of the index, in percentage points.
+ *
+ * Derived from how much each input is trusted, not from any statistical
+ * property of the values themselves — the honest statement is "a third of this
+ * number rests on our own estimates", and that is what this quantifies.
+ */
+export function calculateSRIUncertainty(
+  thresholds: DomainThresholds[] = SINGULARITY_THRESHOLDS,
+  automated: AutomatedMetrics = NO_AUTOMATION,
+  now: Date = new Date()
+): number {
+  const perDomain = thresholds.map(domain => ({
+    weight: domain.weight,
+    uncertainty: combineAsMean(
+      domain.metrics.map(m =>
+        metricUncertainty(
+          metricConfidence(confidenceInputFor(m, automated), now)
+        )
+      )
+    ),
+  }));
+
+  return round1(combineWeighted(perDomain) * 100);
+}
+
+/**
+ * Confidence inputs for one metric.
+ *
+ * An automated metric is dated by its last successful fetch, not by the
+ * compiled-in `verifiedAt` — otherwise a live source would inherit the
+ * staleness of the fallback value it replaced.
+ */
+function confidenceInputFor(
+  metric: MetricThreshold,
+  automated: AutomatedMetrics
+) {
+  const fetchedAt = automated.get(metric.id);
+  return {
+    provenance: metric.provenance,
+    verifiedAt: fetchedAt ?? metric.verifiedAt,
+    automated: fetchedAt !== undefined,
+  };
+}
+
+/** Share of each provenance kind across the metric set. */
+export function getProvenanceMix(
+  thresholds: DomainThresholds[] = SINGULARITY_THRESHOLDS,
+  automated: AutomatedMetrics = NO_AUTOMATION
+): ProvenanceMix {
+  const counts = { measured: 0, reported: 0, estimated: 0 };
+  let measuredWeight = 0;
+  let totalWeight = 0;
+
+  for (const domain of thresholds) {
+    const perMetricWeight =
+      domain.metrics.length === 0 ? 0 : domain.weight / domain.metrics.length;
+
+    for (const metric of domain.metrics) {
+      const kind = automated.has(metric.id) ? "measured" : metric.provenance;
+      counts[kind] += 1;
+      totalWeight += perMetricWeight;
+      if (kind === "measured") measuredWeight += perMetricWeight;
+    }
+  }
+
+  return {
+    ...counts,
+    measuredWeightShare: totalWeight === 0 ? 0 : measuredWeight / totalWeight,
+  };
+}
+
+export interface MetricBreakdown {
+  id: MetricId;
+  name: string;
+  current: number;
+  threshold: number;
+  unit: string;
+  /** 0-100 */
+  progress: number;
+  inverse: boolean;
+  provenance: MetricProvenance;
+  verifiedAt: string;
+  /** 0-1; how much the index trusts this value right now. */
+  confidence: number;
+  /** True when a verified automated source is supplying it. */
+  automated: boolean;
+}
+
 export interface DomainBreakdown {
   key: DomainKey;
   name: string;
   weight: number;
   /** 0-100 */
   score: number;
-  metrics: {
-    name: string;
-    current: number;
-    threshold: number;
-    unit: string;
-    /** 0-100 */
-    progress: number;
-    inverse: boolean;
-  }[];
+  /** ± percentage points on `score`. */
+  uncertainty: number;
+  metrics: MetricBreakdown[];
 }
 
 export function getSRIBreakdown(
-  thresholds: DomainThresholds[] = SINGULARITY_THRESHOLDS
+  thresholds: DomainThresholds[] = SINGULARITY_THRESHOLDS,
+  automated: AutomatedMetrics = NO_AUTOMATION,
+  now: Date = new Date()
 ): DomainBreakdown[] {
-  return thresholds.map(domain => ({
-    key: domain.key,
-    name: domain.name,
-    weight: domain.weight,
-    score: round1(calcDomainScore(domain) * 100),
-    metrics: domain.metrics.map(m => ({
-      name: m.name,
-      current: m.current,
-      threshold: m.threshold,
-      unit: m.unit,
-      progress: round1(calcMetricProgress(m) * 100),
-      inverse: Boolean(m.inverse),
-    })),
-  }));
+  return thresholds.map(domain => {
+    const metrics = domain.metrics.map(m => {
+      const isAutomated = automated.has(m.id);
+      const confidence = metricConfidence(
+        confidenceInputFor(m, automated),
+        now
+      );
+
+      return {
+        id: m.id,
+        name: m.name,
+        current: m.current,
+        threshold: m.threshold,
+        unit: m.unit,
+        progress: round1(calcMetricProgress(m) * 100),
+        inverse: Boolean(m.inverse),
+        provenance: isAutomated ? ("measured" as const) : m.provenance,
+        verifiedAt: m.verifiedAt,
+        confidence: Math.round(confidence * 100) / 100,
+        automated: isAutomated,
+      };
+    });
+
+    return {
+      key: domain.key,
+      name: domain.name,
+      weight: domain.weight,
+      score: round1(calcDomainScore(domain) * 100),
+      uncertainty: round1(
+        combineAsMean(metrics.map(m => metricUncertainty(m.confidence))) * 100
+      ),
+      metrics,
+    };
+  });
 }
 
 function round1(value: number): number {
@@ -598,6 +758,33 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /** Epoch for the time axis: the first historical observation. */
 const T0_MS = new Date(HISTORICAL_SRI[0].date).getTime();
+
+/**
+ * Splice recorded observations onto the reconstruction.
+ *
+ * `HISTORICAL_SRI` is the weakest input to the whole model: it was written by
+ * hand to describe what the index *would* have read before the index existed.
+ * Every scheduled run now records the real value (`sri_snapshots`), and those
+ * rows are passed in here. Reconstructed points from the observed era are
+ * dropped — where a real measurement exists, the guess about the same period is
+ * not evidence — so the invented prefix shrinks on its own as the deployment
+ * keeps running, with nobody maintaining it.
+ *
+ * Observations are assumed unique per date (the store enforces one row per day)
+ * and are sorted defensively; a caller passing an unordered page still gets a
+ * correctly ordered series.
+ */
+export function mergeObservedHistory(
+  observed: readonly SRIDataPoint[] = [],
+  reconstruction: readonly SRIDataPoint[] = HISTORICAL_SRI
+): SRIDataPoint[] {
+  if (observed.length === 0) return [...reconstruction];
+
+  const sorted = [...observed].sort((a, b) => a.date.localeCompare(b.date));
+  const firstObserved = sorted[0].date;
+
+  return [...reconstruction.filter(p => p.date < firstObserved), ...sorted];
+}
 
 /** Logit transform. The logistic model is linear in this space. */
 function logit(sriPercent: number): number {
@@ -754,6 +941,15 @@ export interface ScenarioEstimate {
   daysRemaining: number;
   /** True when the sanity window, not the model, determined the date. */
   clamped: boolean;
+  /**
+   * Date range implied by the index's uncertainty band.
+   *
+   * A single date claims a precision the inputs cannot support: a third of the
+   * index is this project's own estimates. Projecting SRI±σ through the same
+   * curve turns that into an honest interval.
+   */
+  earliest: Date;
+  latest: Date;
 }
 
 /**
@@ -766,13 +962,15 @@ export interface ScenarioEstimate {
 export function extrapolateSingularityDateForScenario(
   scenario: ScenarioType,
   currentSRI?: number,
-  now: Date = new Date()
+  now: Date = new Date(),
+  /** Recorded snapshots, which replace the reconstruction where they overlap. */
+  observed: readonly SRIDataPoint[] = []
 ): { date: Date; clamped: boolean } {
   const sri = currentSRI ?? calculateSRI();
   const config = SCENARIOS[scenario];
 
   const series: SRIDataPoint[] = [
-    ...HISTORICAL_SRI,
+    ...mergeObservedHistory(observed).filter(p => p.date < toISODate(now)),
     { date: toISODate(now), sri },
   ];
 
@@ -811,7 +1009,11 @@ function addYears(from: Date, years: number): Date {
 
 export function getAllScenarioEstimates(
   currentSRI?: number,
-  now: Date = new Date()
+  now: Date = new Date(),
+  /** ± percentage points on the index; 0 reproduces the old point estimate. */
+  uncertainty = 0,
+  /** Recorded snapshots, which replace the reconstruction where they overlap. */
+  observed: readonly SRIDataPoint[] = []
 ): ScenarioEstimate[] {
   const sri = currentSRI ?? calculateSRI();
 
@@ -819,8 +1021,25 @@ export function getAllScenarioEstimates(
     const { date, clamped } = extrapolateSingularityDateForScenario(
       type,
       sri,
-      now
+      now,
+      observed
     );
+
+    // A higher index means an earlier date, so the upper SRI bound gives the
+    // earliest plausible date and vice versa.
+    const earliest = extrapolateSingularityDateForScenario(
+      type,
+      Math.min(99.5, sri + uncertainty),
+      now,
+      observed
+    ).date;
+    const latest = extrapolateSingularityDateForScenario(
+      type,
+      Math.max(0.5, sri - uncertainty),
+      now,
+      observed
+    ).date;
+
     const totalDays = Math.max(
       0,
       Math.floor((date.getTime() - now.getTime()) / MS_PER_DAY)
@@ -833,6 +1052,8 @@ export function getAllScenarioEstimates(
       yearsRemaining: years,
       daysRemaining: totalDays - years * 365,
       clamped,
+      earliest,
+      latest,
     };
   });
 }
@@ -844,9 +1065,19 @@ export function getAllScenarioEstimates(
 export interface SingularityEstimate {
   date: Date;
   sri: number;
+  /** ± percentage points on `sri`, from how much the inputs are trusted. */
+  uncertainty: number;
+  /** Counts and weight share by provenance, for "how solid is this" display. */
+  provenanceMix: ProvenanceMix;
   breakdown: DomainBreakdown[];
   fit: LogisticFit;
-  confidence: "low" | "medium" | "high";
+  /**
+   * Overall data quality, 0-1: the weight-share of the index carried by
+   * measured inputs. Distinct from `fitQuality`, which is about the curve.
+   */
+  dataQuality: number;
+  /** How well the logistic curve explains the series. */
+  fitQuality: "low" | "medium" | "high";
   methodology: string;
   metricsAsOf: string;
   scenario: ScenarioType;
@@ -854,30 +1085,54 @@ export interface SingularityEstimate {
   allScenarios: ScenarioEstimate[];
 }
 
-export function getSingularityEstimate(
-  scenario: ScenarioType = "base",
-  now: Date = new Date(),
+/**
+ * Everything the estimate needs beyond the scenario and the clock.
+ *
+ * Grouped rather than appended as three more positional parameters: each of
+ * these is optional, callers set different subsets, and a call site reading
+ * `getSingularityEstimate(scenario, now, undefined, undefined, rows)` tells the
+ * reader nothing.
+ */
+export interface SRIInputs {
   /**
    * Threshold set to score against. Pass an overlay-applied set (see
    * `applyMetricOverlay`) to compute the index from automatically ingested
    * values; defaults to the compiled-in, hand-verified numbers.
    */
-  thresholds: DomainThresholds[] = SINGULARITY_THRESHOLDS
+  thresholds?: DomainThresholds[];
+  /** Metrics currently served by a verified automated source, with fetch dates. */
+  automated?: AutomatedMetrics;
+  /** Recorded index snapshots, which supersede the reconstruction. */
+  observed?: readonly SRIDataPoint[];
+}
+
+export function getSingularityEstimate(
+  scenario: ScenarioType = "base",
+  now: Date = new Date(),
+  {
+    thresholds = SINGULARITY_THRESHOLDS,
+    automated = NO_AUTOMATION,
+    observed = [],
+  }: SRIInputs = {}
 ): SingularityEstimate {
   const sri = calculateSRI(thresholds);
   const { date, clamped } = extrapolateSingularityDateForScenario(
     scenario,
     sri,
-    now
+    now,
+    observed
   );
   const fit = fitLogisticTrend([
-    ...HISTORICAL_SRI,
+    ...mergeObservedHistory(observed).filter(p => p.date < toISODate(now)),
     { date: toISODate(now), sri },
   ]);
 
-  // Confidence tracks how well the logistic curve explains the series, not how
-  // sure we are about the future.
-  const confidence: "low" | "medium" | "high" =
+  const uncertainty = calculateSRIUncertainty(thresholds, automated, now);
+  const provenanceMix = getProvenanceMix(thresholds, automated);
+
+  // Two separate qualities, previously conflated into one "confidence" field:
+  // how well the curve fits the series, and how much the inputs are worth.
+  const fitQuality: "low" | "medium" | "high" =
     fit.r2 >= 0.98 ? "high" : fit.r2 >= 0.9 ? "medium" : "low";
 
   const weights = thresholds
@@ -887,19 +1142,27 @@ export function getSingularityEstimate(
   return {
     date,
     sri,
-    breakdown: getSRIBreakdown(thresholds),
+    uncertainty,
+    provenanceMix,
+    breakdown: getSRIBreakdown(thresholds, automated, now),
     fit,
-    confidence,
+    dataQuality: provenanceMix.measuredWeightShare,
+    fitQuality,
     scenario,
     clamped,
     metricsAsOf: METRICS_AS_OF,
-    allScenarios: getAllScenarioEstimates(sri, now),
+    allScenarios: getAllScenarioEstimates(sri, now, uncertainty, observed),
     methodology:
       `SRI is the weighted mean of ${thresholds.length} domains (${weights}). ` +
       `The date is a logistic curve fitted by least squares to ${fit.points} data points ` +
+      `(${observed.length} of them recorded by this deployment, the rest reconstructed) ` +
       `(R²=${fit.r2.toFixed(3)}), scaled by the ${SCENARIOS[scenario].label} growth ` +
       `multiplier of ${SCENARIOS[scenario].growthMultiplier}x and solved for SRI ≥ ` +
-      `${SCENARIOS[scenario].targetSRI}%. Historical points before ${METRICS_AS_OF} are ` +
-      `reconstructed estimates, so this is a trend illustration rather than a forecast.`,
+      `${SCENARIOS[scenario].targetSRI}%. Reconstructed points estimate what today's ` +
+      `formula would have produced, so this is a trend illustration rather than a forecast. ` +
+      `Inputs: ${provenanceMix.measured} measured, ${provenanceMix.reported} reported, ` +
+      `${provenanceMix.estimated} estimated by this project — ` +
+      `${Math.round(provenanceMix.measuredWeightShare * 100)}% of index weight rests on ` +
+      `objective measurements, which is why the index carries ±${uncertainty} points.`,
   };
 }

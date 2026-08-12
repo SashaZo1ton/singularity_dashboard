@@ -26,7 +26,7 @@ Key features:
 | Voice    | Whisper (transcription), Web Speech API (synthesis) |
 | Storage  | Manus Forge storage proxy                           |
 | Bundler  | Vite 7                                              |
-| Testing  | Vitest (379 tests)                                  |
+| Testing  | Vitest (433 tests)                                  |
 
 ## Project structure
 
@@ -124,6 +124,44 @@ Three caveats the dashboard states in the UI and this README repeats:
 - Most metric values are **maintained by hand**. Each carries its own `verifiedAt` date; the header badge turns amber once any metric passes 60 days and names the stalest one.
 - The pre-2026 history is a **reconstruction**, not a record — the index did not exist then. Those points estimate what today's formula would have produced.
 - The projected date is therefore a **trend illustration, not a forecast**.
+
+### Why the index is shown as a band
+
+The eighteen inputs are not equally solid. Five are measured against a public
+benchmark, five are figures the organisations involved report about themselves,
+and eight are this project's own estimates. Averaging them into one figure to
+one decimal place claimed a precision they cannot support.
+
+Each metric therefore carries a **provenance** and a confidence that decays from
+its verification date on a provenance-dependent half-life (a leaderboard from six
+months ago is probably superseded; an annual investment total probably is not).
+Those confidences propagate into a ± band on the index, and the band is projected
+through the same logistic curve to give every scenario an earliest and latest
+date rather than a single day.
+
+Two things this deliberately does **not** do:
+
+- **Confidence never moves the index**, only the band around it. An index that
+  drifted because a value went stale would be reporting our ignorance as though
+  it were change in the world.
+- **A verified automated source is dated by its last successful fetch**, not by
+  the `verifiedAt` of the compiled-in value it replaced — so a source that broke
+  three months ago decays like the stale value it is, instead of looking fresh
+  forever.
+
+The practical consequence: automating a metric narrows the band. That is the
+mechanism by which this dashboard gets more trustworthy over time, and it needs
+no maintenance to happen.
+
+### The history records itself
+
+`HISTORICAL_SRI` is the reconstruction described above. Every scheduled run now
+also records what the index _actually_ read, one row per day in `sri_snapshots`.
+The client merges those over the reconstruction — where a real measurement
+exists, the guess about the same period is dropped — so the invented prefix
+shrinks on its own as the deployment keeps running. The trend chart marks where
+the reconstruction ends and shows the recorded share of the fit (`N/M REC`).
+Nothing has to be maintained for this to improve.
 
 ### Refreshing the hand-maintained values
 

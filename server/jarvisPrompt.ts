@@ -1,13 +1,19 @@
 import {
   applyMetricOverlay,
   calculateSRI,
+  calculateSRIUncertainty,
   getAllScenarioEstimates,
+  getProvenanceMix,
   getSRIBreakdown,
   METRICS_AS_OF,
   SINGULARITY_THRESHOLDS,
+  type AutomatedMetrics,
   type DomainThresholds,
+  type MetricId,
+  type SRIDataPoint,
 } from "@shared/sri";
 import { loadMetricOverlay } from "./metrics/store";
+import { getObservedHistory } from "./metrics/snapshots";
 
 /**
  * Build the JARVIS system prompt from live dashboard state.
@@ -21,25 +27,31 @@ import { loadMetricOverlay } from "./metrics/store";
  */
 export function buildJarvisSystemPrompt(
   now: Date = new Date(),
-  thresholds: DomainThresholds[] = SINGULARITY_THRESHOLDS
+  thresholds: DomainThresholds[] = SINGULARITY_THRESHOLDS,
+  automated: AutomatedMetrics = new Map<MetricId, string>(),
+  observed: readonly SRIDataPoint[] = []
 ): string {
   const sri = calculateSRI(thresholds);
-  const breakdown = getSRIBreakdown(thresholds);
-  const scenarios = getAllScenarioEstimates(sri, now);
+  const uncertainty = calculateSRIUncertainty(thresholds, automated, now);
+  const mix = getProvenanceMix(thresholds, automated);
+  const breakdown = getSRIBreakdown(thresholds, automated, now);
+  const scenarios = getAllScenarioEstimates(sri, now, uncertainty, observed);
 
   const domainLines = breakdown
     .map(domain => {
       const metrics = domain.metrics
-        .map(m => `${m.name} ${formatValue(m.current)}${m.unit}`)
+        .map(
+          m => `${m.name} ${formatValue(m.current)}${m.unit} (${m.provenance})`
+        )
         .join(", ");
-      return `- ${domain.name} (weight ${Math.round(domain.weight * 100)}%, domain score ${domain.score}%): ${metrics}`;
+      return `- ${domain.name} (weight ${Math.round(domain.weight * 100)}%, domain score ${domain.score}% ±${domain.uncertainty}): ${metrics}`;
     })
     .join("\n");
 
   const scenarioLines = scenarios
     .map(
       e =>
-        `- ${e.scenario.label}: target SRI ${e.scenario.targetSRI}%, projected ${e.date.getUTCFullYear()} (${e.yearsRemaining}y ${e.daysRemaining}d away)`
+        `- ${e.scenario.label}: target SRI ${e.scenario.targetSRI}%, projected ${e.date.getUTCFullYear()} (range ${e.earliest.getUTCFullYear()}–${e.latest.getUTCFullYear()}, ${e.yearsRemaining}y ${e.daysRemaining}d away)`
     )
     .join("\n");
 
@@ -47,8 +59,10 @@ export function buildJarvisSystemPrompt(
 
 ## Live dashboard state (authoritative — quote these numbers, never invent others)
 
-Singularity Readiness Index: ${sri}%
+Singularity Readiness Index: ${sri}% ± ${uncertainty} points
 Metric values last verified: ${METRICS_AS_OF}
+
+How solid this is: of ${mix.measured + mix.reported + mix.estimated} inputs, ${mix.measured} are measured against a public benchmark, ${mix.reported} are figures reported by the organisations involved, and ${mix.estimated} are this project's own estimates. ${Math.round(mix.measuredWeightShare * 100)}% of the index weight rests on measurement. That is where the ± comes from, and it is why single-year predictions are not defensible.
 
 ${domainLines}
 
@@ -66,6 +80,7 @@ Provide insight, context and forecasts across these domains. Ground every claim 
 - Speak with the confident precision of Tony Stark's JARVIS.
 - Use technical terms correctly; lead with the number, then the interpretation.
 - Express measured optimism about technological progress, and acknowledge uncertainty where the data is thin.
+- Quote dates as ranges, not single years, and say when a figure is this project's own estimate rather than a measurement.
 - Keep responses under 200 words — they are read aloud by speech synthesis.
 - Write speakable prose: no markdown, no bullet lists, no tables.
 - Answer in the language the user asked in.`;
@@ -88,13 +103,26 @@ export async function buildLiveJarvisSystemPrompt(
   now: Date = new Date()
 ): Promise<string> {
   try {
-    const overlay = await loadMetricOverlay();
+    const [overlay, observed] = await Promise.all([
+      loadMetricOverlay(),
+      getObservedHistory(),
+    ]);
+
     const values = new Map(
       Array.from(overlay.entries(), ([id, entry]) => [id, entry.value])
     );
+    const automated = new Map<MetricId, string>(
+      Array.from(overlay.entries(), ([id, entry]) => [
+        id,
+        entry.fetchedAt.toISOString().slice(0, 10),
+      ])
+    );
+
     return buildJarvisSystemPrompt(
       now,
-      applyMetricOverlay(values, SINGULARITY_THRESHOLDS)
+      applyMetricOverlay(values, SINGULARITY_THRESHOLDS),
+      automated,
+      observed
     );
   } catch (error) {
     console.error("[JARVIS] Falling back to compiled-in metrics:", error);

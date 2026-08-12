@@ -2,11 +2,11 @@ import { useMemo } from "react";
 import {
   calculateSRI,
   fitLogisticTrend,
-  HISTORICAL_SRI,
+  mergeObservedHistory,
   SCENARIOS,
   SCENARIO_LIST,
-  type DomainThresholds,
   type ScenarioType,
+  type SRIInputs,
 } from "@shared/sri";
 
 /**
@@ -34,17 +34,17 @@ const MS_PER_YEAR = 365.25 * 24 * 60 * 60 * 1000;
 
 interface Props {
   activeScenario: ScenarioType;
-  /** Overlay-applied thresholds, so the chart matches the live index. */
-  thresholds?: DomainThresholds[];
+  /** Live values and recorded history, so the chart matches the countdown. */
+  inputs?: SRIInputs;
   className?: string;
 }
 
 export function SRITrendChart({
   activeScenario,
-  thresholds,
+  inputs,
   className = "",
 }: Props) {
-  const model = useMemo(() => buildModel(thresholds), [thresholds]);
+  const model = useMemo(() => buildModel(inputs), [inputs]);
 
   return (
     <div className={`w-full ${className}`}>
@@ -139,6 +139,31 @@ export function SRITrendChart({
           strokeLinejoin="round"
         />
 
+        {/* Where the reconstruction ends and recorded observations begin.
+            Drawn only once this deployment has recorded something. */}
+        {model.recordedX !== null && (
+          <>
+            <line
+              x1={model.recordedX}
+              x2={model.recordedX}
+              y1={PADDING.top}
+              y2={HEIGHT - PADDING.bottom}
+              stroke="rgba(0,240,255,0.2)"
+              strokeWidth="1"
+              strokeDasharray="1 4"
+            />
+            <text
+              x={model.recordedX + 4}
+              y={HEIGHT - PADDING.bottom - 4}
+              fill="rgba(0,240,255,0.35)"
+              fontSize="7"
+              fontFamily="Share Tech Mono, monospace"
+            >
+              RECORDED
+            </text>
+          </>
+        )}
+
         {/* "Today" divider — everything right of it is extrapolation */}
         <line
           x1={model.todayX}
@@ -181,8 +206,13 @@ export function SRITrendChart({
         <span
           className="text-[6px] text-cyan-500/30 tracking-[0.1em]"
           style={{ fontFamily: "Share Tech Mono, monospace" }}
+          title={
+            `Logistic fit over ${model.points} points, ` +
+            `${model.recordedCount} of them recorded by this deployment and the ` +
+            `rest reconstructed.`
+          }
         >
-          R²={model.r2.toFixed(3)}
+          R²={model.r2.toFixed(3)} · {model.recordedCount}/{model.points} REC
         </span>
       </div>
     </div>
@@ -223,28 +253,37 @@ function LegendSwatch({
   );
 }
 
-/** Everything geometric, computed once per threshold change. */
-function buildModel(thresholds?: DomainThresholds[]) {
+/** Everything geometric, computed once per input change. */
+function buildModel(inputs?: SRIInputs) {
   const now = new Date();
-  const currentSRI = calculateSRI(thresholds);
+  const today = now.toISOString().slice(0, 10);
+  const currentSRI = calculateSRI(inputs?.thresholds);
 
-  const observed = [
-    ...HISTORICAL_SRI.map(p => ({
-      t: new Date(`${p.date}T00:00:00Z`).getTime(),
-      sri: p.sri,
-    })),
-    { t: now.getTime(), sri: currentSRI },
+  // Recorded snapshots supersede the reconstruction where the two overlap, so
+  // the drawn line becomes real data as the deployment accumulates history.
+  const series = [
+    ...mergeObservedHistory(inputs?.observed).filter(p => p.date < today),
+    { date: today, sri: currentSRI },
   ];
 
-  const fit = fitLogisticTrend([
-    ...HISTORICAL_SRI,
-    { date: now.toISOString().slice(0, 10), sri: currentSRI },
-  ]);
+  const points = series.map(p => ({
+    t: new Date(`${p.date}T00:00:00Z`).getTime(),
+    sri: p.sri,
+  }));
+
+  // Where the reconstruction ends and this deployment's own record begins.
+  const firstRecorded = inputs?.observed?.length
+    ? Math.min(
+        ...inputs.observed.map(p => new Date(`${p.date}T00:00:00Z`).getTime())
+      )
+    : null;
+
+  const fit = fitLogisticTrend(series);
 
   // Horizon: far enough to show the slowest scenario bending, capped so the
   // conservative curve cannot squash everything else into the left edge.
   const HORIZON_YEARS = 16;
-  const tMin = observed[0].t;
+  const tMin = points[0].t;
   const tMax = now.getTime() + HORIZON_YEARS * MS_PER_YEAR;
 
   const xScale = (t: number) =>
@@ -252,10 +291,10 @@ function buildModel(thresholds?: DomainThresholds[]) {
   const yScale = (sri: number) =>
     PADDING.top + (1 - Math.min(100, Math.max(0, sri)) / 100) * PLOT_H;
 
-  const historyPoints = observed.map(p => `${xScale(p.t)},${yScale(p.sri)}`);
+  const historyPoints = points.map(p => `${xScale(p.t)},${yScale(p.sri)}`);
   const historyLine = `M ${historyPoints.join(" L ")}`;
   const historyArea =
-    `${historyLine} L ${xScale(observed[observed.length - 1].t)},` +
+    `${historyLine} L ${xScale(points[points.length - 1].t)},` +
     `${yScale(0)} L ${xScale(tMin)},${yScale(0)} Z`;
 
   // Project each scenario forward from today using the same anchoring the
@@ -291,11 +330,14 @@ function buildModel(thresholds?: DomainThresholds[]) {
     historyArea,
     projections,
     todayX: xScale(now.getTime()),
+    recordedX: firstRecorded === null ? null : xScale(firstRecorded),
+    recordedCount: inputs?.observed?.length ?? 0,
     yScale,
     yearTicks,
     startYear,
     endYear,
     r2: fit.r2,
+    points: fit.points,
   };
 }
 

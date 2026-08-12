@@ -145,9 +145,59 @@ Runs entirely client-side so scenario switching is instant:
 
 0. `applyMetricOverlay()` substitutes any automatically ingested values over the compiled-in ones, falling back to the hand-verified numbers wherever ingestion has produced nothing.
 1. `calculateSRI()` scores each metric against its threshold, averages per domain, weights across domains.
-2. `fitLogisticTrend()` fits `SRI(t) = 100/(1 + e^(−k(t − t_mid)))` by least squares on the logit-transformed series, and reports R².
-3. `extrapolateSingularityDateForScenario()` scales k by the scenario multiplier, re-anchors the curve through today's actual SRI, and solves for the scenario's target.
-4. A wide sanity window guards against a degenerate fit. When it binds, the result is flagged `clamped` rather than silently presented as a projection.
+2. `mergeObservedHistory()` splices this deployment's recorded snapshots onto the reconstructed prefix, dropping reconstructed points from the observed era.
+3. `fitLogisticTrend()` fits `SRI(t) = 100/(1 + e^(−k(t − t_mid)))` by least squares on the logit-transformed series, and reports R².
+4. `extrapolateSingularityDateForScenario()` scales k by the scenario multiplier, re-anchors the curve through today's actual SRI, and solves for the scenario's target.
+5. `calculateSRIUncertainty()` turns per-metric confidence into a ± band, which is projected through the same curve to give each scenario an `earliest`/`latest`.
+6. A wide sanity window guards against a degenerate fit. When it binds, the result is flagged `clamped` rather than silently presented as a projection.
+
+`getSingularityEstimate(scenario, now, inputs)` composes all of the above;
+`inputs` carries the overlay-applied thresholds, the automated-metric map and the
+recorded history, and every field is optional so the bundle alone renders a
+correct dashboard.
+
+### Confidence and uncertainty
+
+The index has always been a weighted mean of eighteen numbers, but those numbers
+are not equally solid: five are measured against a public benchmark, five are
+figures the organisations involved report about themselves, and eight are this
+project's own estimates. Presenting their mean as a single figure claimed a
+precision the inputs cannot support.
+
+`shared/confidence.ts` quantifies that:
+
+```
+metricConfidence()   base by provenance (measured 1.0 / reported 0.75 / estimated 0.45)
+                     × 0.5 ^ (age / half-life), floored at 0.1
+metricUncertainty()  (1 − confidence) × 0.2
+combineAsMean()      √(Σσᵢ²)/n            — metrics within a domain
+combineWeighted()    √(Σ(wᵢσᵢ)²)/Σwᵢ      — domains within the index
+```
+
+Two properties are deliberate:
+
+- **Confidence does not move the index.** It produces a band around it. An index
+  that drifted because a value went stale would be reporting our ignorance as
+  though it were change in the world.
+- **A metric served by a verified automated source is dated by its last
+  successful fetch**, not by the compiled-in `verifiedAt` it replaced — hence
+  `AutomatedMetrics` being a `Map<MetricId, isoDate>` rather than a set. A source
+  that broke three months ago decays like the stale value it is.
+
+### Recorded history
+
+`HISTORICAL_SRI` is a reconstruction: the index did not exist before this
+dashboard, so every point before 2026 estimates what today's formula would have
+produced. Fitting a projection to invented data was the weakest part of the
+model.
+
+Every scheduled run now calls `recordSRISnapshot()`, which computes the index
+from live data and writes one row per day to `sri_snapshots` (re-running a day
+overwrites it, so a manual refresh cannot double-count). `metrics.history`
+serves those rows publicly, the client merges them over the reconstruction, and
+the invented prefix shrinks on its own as the deployment keeps running — with
+nobody maintaining it. The trend chart marks where the reconstruction ends and
+reports the recorded share of the fit as `N/M REC`.
 
 ### JARVIS
 
@@ -179,11 +229,12 @@ The system prompt is **generated per request** from the live index rather than w
 
 ## Database schema
 
-Four tables (`drizzle/schema.ts`):
+Seven tables (`drizzle/schema.ts`):
 
 - **`users`** — OAuth identity and role. `OWNER_OPEN_ID` is promoted to `admin` on login.
 - **`metric_values`** — current automated value per index metric, with provenance.
 - **`metric_readings`** — append-only log of every ingestion attempt and why it was rejected.
+- **`sri_snapshots`** — one row per day: the index, its uncertainty band, the measured weight share and how many metrics were automated at the time. Unique on `observedOn`, so a re-run overwrites rather than skewing the fit.
 - **`news_articles`** — articles with enrichment and analysis state. Indexed on `isAnalyzed`, `publishedAt`, `(category, publishedAt)` and `llmEnriched`, matching the four hot query paths.
 - **`breakthrough_alerts`** — detected breakthroughs with severity and matched keywords.
 - **`alert_settings`** — key/value notification preferences.
@@ -192,11 +243,14 @@ Four tables (`drizzle/schema.ts`):
 
 ## Testing
 
-379 tests, all hermetic — no network, no database, no API keys. `vitest.setup.ts` injects fake credentials and removes `DATABASE_URL` so the data layer takes its documented degraded path.
+433 tests, all hermetic — no network, no database, no API keys. `vitest.setup.ts` injects fake credentials and removes `DATABASE_URL` so the data layer takes its documented degraded path.
 
 | Area                 | Covered                                                               |
 | -------------------- | --------------------------------------------------------------------- |
 | `shared/sri`         | Metric scoring, weighting, curve fitting, scenario ordering, clamping |
+| `shared/sri`         | History merging, and that recorded snapshots move the projected date  |
+| `shared/confidence`  | Provenance ordering, half-life decay, floor, uncertainty propagation  |
+| `jarvisPrompt`       | The prompt quotes the live index and discloses its provenance mix     |
 | `shared/newsSources` | Registry integrity, tier lookup, legacy id normalisation              |
 | `rssParser`          | RSS and Atom fixtures, CDATA, entities, malformed input, item caps    |
 | `newsClassifier`     | Noise filter, category detection, feed-category override rules        |

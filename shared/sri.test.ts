@@ -3,7 +3,9 @@ import {
   applyMetricOverlay,
   calcMetricProgress,
   calculateSRI,
+  calculateSRIUncertainty,
   extrapolateSingularityDateForScenario,
+  getProvenanceMix,
   fitLogisticTrend,
   getAllScenarioEstimates,
   getDomain,
@@ -12,6 +14,7 @@ import {
   getMetricsFreshness,
   getSRIBreakdown,
   HISTORICAL_SRI,
+  mergeObservedHistory,
   METRICS_AS_OF,
   METRICS_STALE_AFTER_DAYS,
   SCENARIO_LIST,
@@ -38,6 +41,7 @@ const metric = (over: Partial<MetricThreshold> = {}): MetricThreshold => ({
   plausibleMin: 0,
   plausibleMax: 100,
   verifiedAt: "2026-03-14",
+  provenance: "measured",
   ...over,
 });
 
@@ -274,6 +278,126 @@ describe("per-metric verification metadata", () => {
   });
 });
 
+describe("index uncertainty", () => {
+  it("carries a non-zero band, because a third of the inputs are estimates", () => {
+    expect(
+      calculateSRIUncertainty(SINGULARITY_THRESHOLDS, undefined, NOW)
+    ).toBeGreaterThan(0);
+  });
+
+  it("narrows when metrics are served by automated sources", () => {
+    const today = NOW.toISOString().slice(0, 10);
+    const withoutAutomation = calculateSRIUncertainty(
+      SINGULARITY_THRESHOLDS,
+      new Map<MetricId, string>(),
+      NOW
+    );
+    const withAutomation = calculateSRIUncertainty(
+      SINGULARITY_THRESHOLDS,
+      new Map<MetricId, string>([
+        ["swe_bench_verified", today],
+        ["arc_agi_2", today],
+        ["gpqa_diamond", today],
+        ["flop_cost", today],
+      ]),
+      NOW
+    );
+
+    // This is the payoff of automation: the index gets more trustworthy, not
+    // merely more current.
+    expect(withAutomation).toBeLessThan(withoutAutomation);
+  });
+
+  it("widens as the metric set ages", () => {
+    const fresh = calculateSRIUncertainty(
+      SINGULARITY_THRESHOLDS,
+      undefined,
+      new Date(`${METRICS_AS_OF}T00:00:00Z`)
+    );
+    const aged = calculateSRIUncertainty(
+      SINGULARITY_THRESHOLDS,
+      undefined,
+      new Date("2028-01-01T00:00:00Z")
+    );
+    expect(aged).toBeGreaterThan(fresh);
+  });
+
+  it("stays a sane fraction of the index rather than swamping it", () => {
+    const uncertainty = calculateSRIUncertainty(
+      SINGULARITY_THRESHOLDS,
+      undefined,
+      NOW
+    );
+    expect(uncertainty).toBeLessThan(calculateSRI() / 2);
+  });
+});
+
+describe("getProvenanceMix", () => {
+  it("accounts for every metric exactly once", () => {
+    const mix = getProvenanceMix();
+    const total = mix.measured + mix.reported + mix.estimated;
+    expect(total).toBe(SINGULARITY_THRESHOLDS.flatMap(d => d.metrics).length);
+  });
+
+  it("reports the measured share of index weight in [0, 1]", () => {
+    const mix = getProvenanceMix();
+    expect(mix.measuredWeightShare).toBeGreaterThan(0);
+    expect(mix.measuredWeightShare).toBeLessThanOrEqual(1);
+  });
+
+  it("counts an automated metric as measured whatever it declares", () => {
+    const before = getProvenanceMix();
+    const after = getProvenanceMix(
+      SINGULARITY_THRESHOLDS,
+      new Map<MetricId, string>([["autonomy_level", "2026-08-11"]])
+    );
+
+    expect(after.measured).toBe(before.measured + 1);
+    expect(after.estimated).toBe(before.estimated - 1);
+    expect(after.measuredWeightShare).toBeGreaterThan(
+      before.measuredWeightShare
+    );
+  });
+});
+
+describe("scenario date ranges", () => {
+  it("brackets the point estimate", () => {
+    const [estimate] = getAllScenarioEstimates(56.2, NOW, 3);
+    expect(estimate.earliest.getTime()).toBeLessThanOrEqual(
+      estimate.date.getTime()
+    );
+    expect(estimate.latest.getTime()).toBeGreaterThanOrEqual(
+      estimate.date.getTime()
+    );
+  });
+
+  it("collapses to the point estimate at zero uncertainty", () => {
+    const [estimate] = getAllScenarioEstimates(56.2, NOW, 0);
+    expect(estimate.earliest.getTime()).toBe(estimate.date.getTime());
+    expect(estimate.latest.getTime()).toBe(estimate.date.getTime());
+  });
+
+  it("widens the range as uncertainty grows", () => {
+    const span = (uncertainty: number) => {
+      const [e] = getAllScenarioEstimates(56.2, NOW, uncertainty);
+      return e.latest.getTime() - e.earliest.getTime();
+    };
+    expect(span(6)).toBeGreaterThan(span(2));
+  });
+
+  it("puts the earlier date on the higher index, not the lower", () => {
+    // A higher SRI means less distance left to cover, so it must project
+    // earlier — getting this backwards would invert the whole band.
+    const [estimate] = getAllScenarioEstimates(56.2, NOW, 5);
+    const higher = extrapolateSingularityDateForScenario(
+      "optimistic",
+      61.2,
+      NOW
+    ).date;
+    expect(estimate.earliest.getTime()).toBeCloseTo(higher.getTime(), -5);
+  });
+});
+
 describe("applyMetricOverlay", () => {
   it("substitutes a live value for the compiled-in one", () => {
     const overlay = new Map<MetricId, number>([["swe_bench_verified", 91.4]]);
@@ -416,6 +540,113 @@ describe("fitLogisticTrend", () => {
   });
 });
 
+describe("mergeObservedHistory", () => {
+  it("returns the reconstruction untouched when nothing was recorded", () => {
+    expect(mergeObservedHistory([])).toEqual([...HISTORICAL_SRI]);
+  });
+
+  it("does not return the reconstruction array itself", () => {
+    // Callers filter and concatenate the result; handing out the exported
+    // constant invites a mutation that would corrupt every later fit.
+    expect(mergeObservedHistory([])).not.toBe(HISTORICAL_SRI);
+  });
+
+  it("drops reconstructed points from the observed era", () => {
+    // Where a real measurement exists, the guess about the same period is not
+    // evidence and must not be fitted alongside it.
+    const merged = mergeObservedHistory([
+      { date: "2025-01-01", sri: 46.0 },
+      { date: "2025-07-01", sri: 49.5 },
+    ]);
+
+    expect(merged.some(p => p.date >= "2025-01-01" && p.sri === 47.5)).toBe(
+      false
+    );
+    expect(merged.filter(p => p.date >= "2025-01-01")).toHaveLength(2);
+  });
+
+  it("keeps reconstructed points from before the first observation", () => {
+    const merged = mergeObservedHistory([{ date: "2026-03-01", sri: 54 }]);
+    expect(merged[0]).toEqual(HISTORICAL_SRI[0]);
+    expect(merged).toHaveLength(HISTORICAL_SRI.length + 1);
+  });
+
+  it("orders the result even when observations arrive unsorted", () => {
+    const merged = mergeObservedHistory([
+      { date: "2026-05-01", sri: 55 },
+      { date: "2026-03-01", sri: 54 },
+    ]);
+
+    const dates = merged.map(p => p.date);
+    expect([...dates].sort()).toEqual(dates);
+  });
+
+  it("lets observations replace the reconstruction entirely", () => {
+    const observed = [
+      { date: "2019-01-01", sri: 10 },
+      { date: "2020-01-01", sri: 12 },
+    ];
+    expect(mergeObservedHistory(observed)).toEqual(observed);
+  });
+});
+
+describe("observed history in the projection", () => {
+  const observed = [
+    { date: "2026-03-01", sri: 60 },
+    { date: "2026-05-01", sri: 68 },
+    { date: "2026-07-01", sri: 76 },
+  ];
+
+  it("changes the fitted date — recorded data is load bearing", () => {
+    const withoutObserved = extrapolateSingularityDateForScenario(
+      "base",
+      56.2,
+      NOW
+    ).date;
+    const withObserved = extrapolateSingularityDateForScenario(
+      "base",
+      56.2,
+      NOW,
+      observed
+    ).date;
+
+    expect(withObserved.getTime()).not.toBe(withoutObserved.getTime());
+  });
+
+  it("pulls the date in when the recorded trend is steeper", () => {
+    const withoutObserved = extrapolateSingularityDateForScenario(
+      "base",
+      56.2,
+      NOW
+    ).date;
+    const withObserved = extrapolateSingularityDateForScenario(
+      "base",
+      56.2,
+      NOW,
+      observed
+    ).date;
+
+    expect(withObserved.getTime()).toBeLessThan(withoutObserved.getTime());
+  });
+
+  it("counts recorded points in the fit and says so in the methodology", () => {
+    const estimate = getSingularityEstimate("base", NOW, { observed });
+
+    // Reconstruction points from the observed era are dropped, so the total is
+    // not simply reconstruction + observations.
+    expect(estimate.fit.points).toBeGreaterThan(observed.length);
+    expect(estimate.methodology).toContain(
+      `${observed.length} of them recorded`
+    );
+  });
+
+  it("keeps the index itself untouched — history moves the date, not the score", () => {
+    expect(getSingularityEstimate("base", NOW, { observed }).sri).toBe(
+      getSingularityEstimate("base", NOW).sri
+    );
+  });
+});
+
 describe("SCENARIOS", () => {
   it("defines exactly the three listed scenarios", () => {
     expect(SCENARIO_LIST).toEqual(["optimistic", "base", "conservative"]);
@@ -510,7 +741,7 @@ describe("getSingularityEstimate", () => {
     expect(estimate.breakdown).toHaveLength(SINGULARITY_THRESHOLDS.length);
     expect(estimate.allScenarios).toHaveLength(3);
     expect(estimate.scenario).toBe("base");
-    expect(["low", "medium", "high"]).toContain(estimate.confidence);
+    expect(["low", "medium", "high"]).toContain(estimate.fitQuality);
   });
 
   it("defaults to the base scenario", () => {
@@ -528,9 +759,9 @@ describe("getSingularityEstimate", () => {
     expect(estimate.methodology).toContain("least squares");
   });
 
-  it("bases confidence on goodness of fit", () => {
+  it("bases fit quality on goodness of fit", () => {
     const estimate = getSingularityEstimate("base", NOW);
     expect(estimate.fit.r2).toBeGreaterThan(0.9);
-    expect(estimate.confidence).not.toBe("low");
+    expect(estimate.fitQuality).not.toBe("low");
   });
 });

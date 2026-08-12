@@ -213,3 +213,30 @@ export const metricReadings = mysqlTable("metric_readings", {
 
 export type MetricReading = typeof metricReadings.$inferSelect;
 export type InsertMetricReading = typeof metricReadings.$inferInsert;
+
+/**
+ * Recorded index values, one per scheduled run.
+ *
+ * The compiled-in `HISTORICAL_SRI` series is a reconstruction — the index did
+ * not exist before this dashboard, so those points estimate what today's
+ * formula would have produced. Every scheduled run now records what the index
+ * actually was, so that invented prefix is progressively replaced by observed
+ * data and the projection stops resting on guesswork.
+ */
+export const sriSnapshots = mysqlTable("sri_snapshots", {
+  id: int("id").autoincrement().primaryKey(),
+  /** Date of the observation. One row per day; re-running a day overwrites it. */
+  observedOn: varchar("observedOn", { length: 10 }).notNull().unique(),
+  /** Index value, 0-100. */
+  sri: double("sri").notNull(),
+  /** ± percentage points, from the confidence model. */
+  uncertainty: double("uncertainty").notNull(),
+  /** Share of index weight carried by measured inputs at the time, 0-1. */
+  dataQuality: double("dataQuality").notNull(),
+  /** How many metrics were served by automated sources at the time. */
+  automatedMetrics: int("automatedMetrics").default(0).notNull(),
+  recordedAt: timestamp("recordedAt").defaultNow().notNull(),
+});
+
+export type SRISnapshot = typeof sriSnapshots.$inferSelect;
+export type InsertSRISnapshot = typeof sriSnapshots.$inferInsert;

@@ -16,7 +16,7 @@ import {
 import { BreakthroughToast } from "@/components/BreakthroughToast";
 import { UpdateStatus } from "@/components/UpdateStatus";
 import { DataFreshness } from "@/components/DataFreshness";
-import { useLiveThresholds } from "@/hooks/useLiveThresholds";
+import { useSRIInputs } from "@/hooks/useSRIInputs";
 import {
   oneOf,
   STORAGE_KEYS,
@@ -88,12 +88,18 @@ export default function Home() {
     "base",
     oneOf(SCENARIO_LIST)
   );
-  // Automatically ingested values where available, hand-verified ones elsewhere.
-  const { thresholds } = useLiveThresholds();
+  // Ingested values and recorded history where available, compiled-in
+  // hand-verified numbers and the reconstruction elsewhere.
+  const inputs = useSRIInputs();
   const estimate = useMemo(
-    () => getSingularityEstimate(activeScenario, new Date(), thresholds),
-    [activeScenario, thresholds]
+    () => getSingularityEstimate(activeScenario, new Date(), inputs),
+    [activeScenario, inputs]
   );
+  // The active scenario's projection, including its uncertainty range. Passed
+  // to the countdown so the clock and the headline cannot disagree.
+  const activeEstimate =
+    estimate.allScenarios.find(s => s.scenario.type === activeScenario) ??
+    estimate.allScenarios[0];
 
   useEffect(() => {
     if (isInitialized && !isMuted) {
@@ -183,11 +189,16 @@ export default function Home() {
               {SCENARIOS[activeScenario].label.toUpperCase()}
             </span>
             <span className="text-[6px] sm:text-[7px] text-cyan-500/30">│</span>
+            {/* The band, not just the figure: a third of the index rests on
+                this project's own estimates, and a bare number would claim a
+                precision the inputs cannot support. */}
             <span
               className="text-[6px] sm:text-[7px] text-cyan-500/50 tracking-[0.15em]"
               style={{ fontFamily: "Space Grotesk, sans-serif" }}
+              title={`SRI ${estimate.sri} ± ${estimate.uncertainty} points · ${Math.round(estimate.dataQuality * 100)}% of index weight is measured data`}
             >
-              SRI {estimate.sri}% / {SCENARIOS[activeScenario].targetSRI}%
+              SRI {estimate.sri} ± {estimate.uncertainty}% /{" "}
+              {SCENARIOS[activeScenario].targetSRI}%
             </span>
           </div>
           {/* Index inputs are hand-maintained — say so, and how old they are. */}
@@ -351,7 +362,7 @@ export default function Home() {
             */}
             <div className="lg:absolute lg:inset-0 flex flex-col items-center justify-center py-3 lg:py-0 lg:pointer-events-none">
               <div className="px-4 sm:px-8 py-2 pointer-events-auto flex flex-col items-center gap-2 w-full max-w-[420px]">
-                <CountdownTimer scenario={activeScenario} />
+                <CountdownTimer estimate={activeEstimate} />
                 <ScenarioSwitcher
                   activeScenario={activeScenario}
                   onScenarioChange={setActiveScenario}
@@ -1105,7 +1116,7 @@ export default function Home() {
           open={showTrend}
           onClose={() => setShowTrend(false)}
           activeScenario={activeScenario}
-          thresholds={thresholds}
+          inputs={inputs}
         />
       </Suspense>
 

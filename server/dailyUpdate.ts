@@ -9,6 +9,7 @@ import {
 import { notifyOwner } from "./_core/notification";
 import { enrichNewArticles } from "./newsEnricher";
 import { ingestAllMetrics } from "./metrics/ingest";
+import { recordSRISnapshot } from "./metrics/snapshots";
 
 // ============================================================
 // DAILY UPDATE SYSTEM
@@ -381,6 +382,19 @@ async function runQuickRefresh(): Promise<void> {
       metricError
     );
     error = describeError(metricError);
+  }
+
+  // Record what the index actually is today. This is what progressively
+  // replaces the reconstructed HISTORICAL_SRI prefix with observed data.
+  try {
+    const snapshot = await recordSRISnapshot();
+    console.log(
+      `[DailyUpdate] SRI ${snapshot.sri} ±${snapshot.uncertainty} ` +
+        `(${Math.round(snapshot.dataQuality * 100)}% measured)` +
+        (snapshot.recorded ? "" : " — not persisted, no database")
+    );
+  } catch (snapshotError) {
+    console.error("[DailyUpdate] Snapshot error (non-fatal):", snapshotError);
   }
 
   try {
