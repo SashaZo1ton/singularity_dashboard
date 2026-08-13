@@ -579,7 +579,12 @@ export function NewsFeed() {
 
       {/* Filter tabs. Taxonomy comes from @shared/categories rather than a
           hand-written list, so the feed cannot drift from the database enum. */}
-      <div className="flex gap-1 mb-2.5 overflow-x-auto no-scrollbar border-b border-cyan-500/10 pb-2">
+      {/* Wraps instead of scrolling. It was an `overflow-x-auto no-scrollbar`
+          row, so on a phone the last filter was cut mid-word with no scrollbar
+          and no other affordance to say the row continued — the Cybersecurity
+          filter was effectively undiscoverable. The chips fit one line on a
+          desktop panel anyway, so wrapping costs nothing there. */}
+      <div className="flex flex-wrap gap-1 mb-2.5 border-b border-cyan-500/10 pb-2">
         {(["all", ...FILTERABLE_CATEGORIES] as FilterType[]).map(filter => {
           // Cybersecurity is tracked in the feed but deliberately excluded from
           // the index — it has no agreed quantitative threshold. Marking it here

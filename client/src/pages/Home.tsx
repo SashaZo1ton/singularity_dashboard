@@ -11,11 +11,10 @@ import {
   Brain,
   Bot,
   Activity,
-  Settings,
 } from "lucide-react";
 import { BreakthroughToast } from "@/components/BreakthroughToast";
 import { UpdateStatus } from "@/components/UpdateStatus";
-import { DataFreshness } from "@/components/DataFreshness";
+import { IndexSummary } from "@/components/IndexSummary";
 import { useSRIInputs } from "@/hooks/useSRIInputs";
 import {
   oneOf,
@@ -24,7 +23,6 @@ import {
 } from "@/hooks/usePersistentState";
 import {
   getSingularityEstimate,
-  SCENARIOS,
   SCENARIO_LIST,
   type ScenarioType,
 } from "@shared/sri";
@@ -124,146 +122,125 @@ export default function Home() {
       <div className="fixed top-1/4 left-1/4 w-96 h-96 bg-cyan-500/3 rounded-full blur-3xl pointer-events-none z-0" />
       <div className="fixed bottom-1/4 right-1/4 w-64 h-64 bg-blue-500/3 rounded-full blur-3xl pointer-events-none z-0" />
 
-      {/* === HEADER === */}
+      {/*
+        === HEADER ===
+
+        Two tiers below `lg`, one above. The three groups (brand, index,
+        controls) each assumed desktop room; at 320px they collided — the
+        wordmark wrapped into the index figure and the band wrapped onto three
+        lines. Below `lg` the index gets its own full-width row instead.
+      */}
       <header
-        className="flex-none border-b border-cyan-500/15 bg-[#030810]/90 backdrop-blur-md flex items-center justify-between px-3 sm:px-4 lg:px-6 py-2 relative z-20"
+        className="flex-none border-b border-cyan-500/15 bg-[#030810]/90 backdrop-blur-md relative z-20"
         style={{ boxShadow: "0 1px 20px rgba(0, 240, 255, 0.03)" }}
       >
-        {/* Logo */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          <div
-            className="w-7 h-7 sm:w-8 sm:h-8 border border-cyan-500/40 rounded-full flex items-center justify-center animate-[spin_10s_linear_infinite] relative"
-            style={{ filter: "drop-shadow(0 0 4px rgba(0, 240, 255, 0.3))" }}
-          >
-            <div className="w-4 h-4 sm:w-5 sm:h-5 border border-cyan-400/50 rounded-full animate-[spin_3s_linear_infinite_reverse]" />
-            <div className="absolute inset-0 rounded-full bg-cyan-500/5 blur-sm" />
+        <div className="flex items-center justify-between gap-2 px-3 sm:px-4 lg:px-6 py-2">
+          {/* Logo */}
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <div
+              className="w-7 h-7 sm:w-8 sm:h-8 flex-shrink-0 border border-cyan-500/40 rounded-full flex items-center justify-center animate-[spin_10s_linear_infinite] relative"
+              style={{ filter: "drop-shadow(0 0 4px rgba(0, 240, 255, 0.3))" }}
+            >
+              <div className="w-4 h-4 sm:w-5 sm:h-5 border border-cyan-400/50 rounded-full animate-[spin_3s_linear_infinite_reverse]" />
+              <div className="absolute inset-0 rounded-full bg-cyan-500/5 blur-sm" />
+            </div>
+            {/* Wraps to two lines below `sm` and only there. The brand box
+                shrinks to share the row, but a nowrap heading keeps its full
+                intrinsic width and spills out of that box — which is how the
+                wordmark ended up drawn over the voice controls at 320px. */}
+            <h1
+              className="text-[10px] leading-[1.2] sm:text-lg lg:text-xl font-bold text-white tracking-[0.08em] sm:tracking-[0.2em] hud-text-glow sm:whitespace-nowrap"
+              style={{ fontFamily: "Orbitron, sans-serif" }}
+            >
+              SINGULARITY <span className="text-cyan-400">INDEX</span>
+            </h1>
           </div>
-          <h1
-            className="text-sm sm:text-lg lg:text-xl font-bold text-white tracking-[0.15em] sm:tracking-[0.2em] hud-text-glow"
-            style={{ fontFamily: "Orbitron, sans-serif" }}
-          >
-            SINGULARITY <span className="text-cyan-400">INDEX</span>
-          </h1>
+
+          {/* Index — centre column on wide screens only; see the mobile row
+              below. Clicking opens the trend chart, breakdown and methodology,
+              since the figure is where "where does this come from?" is asked. */}
+          <IndexSummary
+            className="hidden lg:flex"
+            layout="stacked"
+            scenario={activeScenario}
+            sri={estimate.sri}
+            uncertainty={estimate.uncertainty}
+            dataQuality={estimate.dataQuality}
+            onOpen={() => {
+              playClickSound();
+              setShowTrend(true);
+            }}
+            onHover={playHoverSound}
+          />
+
+          {/* Right controls */}
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+            <Suspense fallback={null}>
+              <VoiceControl />
+            </Suspense>
+
+            <div className="hidden sm:flex items-center gap-1.5">
+              <div className="w-20 h-4">
+                <Suspense fallback={null}>
+                  <AudioVisualizer />
+                </Suspense>
+              </div>
+            </div>
+
+            <UpdateStatus />
+
+            {/* Volume slider + mute button group */}
+            <div className="flex items-center gap-1">
+              {!isMuted && (
+                <div className="hidden sm:flex items-center w-16 lg:w-20 relative group/vol">
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    value={Math.round(musicVolume * 100)}
+                    onChange={e => {
+                      e.stopPropagation();
+                      setMusicVolume(Number(e.target.value) / 100);
+                    }}
+                    className="volume-slider w-full h-1 appearance-none cursor-pointer"
+                    title={`Volume: ${Math.round(musicVolume * 100)}%`}
+                    onClick={e => e.stopPropagation()}
+                  />
+                </div>
+              )}
+              <button
+                onClick={e => {
+                  e.stopPropagation();
+                  toggleMute();
+                  playClickSound();
+                }}
+                className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center hover:bg-cyan-500/10 rounded-full transition-colors border border-cyan-500/20 hover:border-cyan-400/40"
+                title={isMuted ? "Включить звук" : "Выключить звук"}
+              >
+                {isMuted ? (
+                  <VolumeX size={14} className="text-cyan-500/60" />
+                ) : (
+                  <Volume2 size={14} className="text-cyan-400/80" />
+                )}
+              </button>
+            </div>
+          </div>
         </div>
 
-        {/* Center — SRI Index + scenario progress. Clicking opens the trend
-            chart, breakdown and methodology; the figure is the natural place to
-            ask "where does this number come from?". */}
-        <button
-          type="button"
-          onClick={() => {
+        {/* Index — its own row below `lg`, where the top row has no room. */}
+        <IndexSummary
+          className="lg:hidden border-t border-cyan-500/10"
+          layout="inline"
+          scenario={activeScenario}
+          sri={estimate.sri}
+          uncertainty={estimate.uncertainty}
+          dataQuality={estimate.dataQuality}
+          onOpen={() => {
             playClickSound();
             setShowTrend(true);
           }}
-          onMouseEnter={playHoverSound}
-          title="How this index is calculated"
-          className="flex flex-col items-center justify-center gap-0.5 rounded px-2 py-0.5 transition-colors hover:bg-cyan-500/5 cursor-pointer"
-        >
-          <div className="flex items-center gap-2">
-            {/* Scenario color dot */}
-            <div
-              className="w-2 h-2 rounded-full animate-pulse"
-              style={{
-                backgroundColor: SCENARIOS[activeScenario].color,
-                boxShadow: `0 0 6px ${SCENARIOS[activeScenario].color}80, 0 0 12px ${SCENARIOS[activeScenario].color}40`,
-              }}
-            />
-            <div
-              className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white leading-none hud-text-glow"
-              style={{ fontFamily: "Orbitron, sans-serif" }}
-            >
-              {Math.round(
-                (estimate.sri / SCENARIOS[activeScenario].targetSRI) * 1000
-              ) / 10}
-              %
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span
-              className="text-[6px] sm:text-[7px] font-bold tracking-[0.15em]"
-              style={{
-                color: SCENARIOS[activeScenario].color,
-                fontFamily: "Space Grotesk, sans-serif",
-              }}
-            >
-              {SCENARIOS[activeScenario].label.toUpperCase()}
-            </span>
-            <span className="text-[6px] sm:text-[7px] text-cyan-500/30">│</span>
-            {/* The band, not just the figure: a third of the index rests on
-                this project's own estimates, and a bare number would claim a
-                precision the inputs cannot support. */}
-            <span
-              className="text-[6px] sm:text-[7px] text-cyan-500/50 tracking-[0.15em]"
-              style={{ fontFamily: "Space Grotesk, sans-serif" }}
-              title={`SRI ${estimate.sri} ± ${estimate.uncertainty} points · ${Math.round(estimate.dataQuality * 100)}% of index weight is measured data`}
-            >
-              SRI {estimate.sri} ± {estimate.uncertainty}% /{" "}
-              {SCENARIOS[activeScenario].targetSRI}%
-            </span>
-          </div>
-          {/* Index inputs are hand-maintained — say so, and how old they are. */}
-          <DataFreshness className="mt-0.5" />
-        </button>
-
-        {/* Right controls */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          <Suspense fallback={null}>
-            <VoiceControl />
-          </Suspense>
-
-          <div className="hidden sm:flex items-center gap-1.5">
-            <div className="w-20 h-4">
-              <Suspense fallback={null}>
-                <AudioVisualizer />
-              </Suspense>
-            </div>
-          </div>
-
-          <UpdateStatus />
-
-          <button
-            className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center hover:bg-cyan-500/10 rounded-full transition-colors border border-cyan-500/20 hover:border-cyan-400/40"
-            onMouseEnter={playHoverSound}
-          >
-            <Settings size={14} className="text-cyan-500/60" />
-          </button>
-
-          {/* Volume slider + mute button group */}
-          <div className="flex items-center gap-1">
-            {!isMuted && (
-              <div className="hidden sm:flex items-center w-16 lg:w-20 relative group/vol">
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  value={Math.round(musicVolume * 100)}
-                  onChange={e => {
-                    e.stopPropagation();
-                    setMusicVolume(Number(e.target.value) / 100);
-                  }}
-                  className="volume-slider w-full h-1 appearance-none cursor-pointer"
-                  title={`Volume: ${Math.round(musicVolume * 100)}%`}
-                  onClick={e => e.stopPropagation()}
-                />
-              </div>
-            )}
-            <button
-              onClick={e => {
-                e.stopPropagation();
-                toggleMute();
-                playClickSound();
-              }}
-              className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center hover:bg-cyan-500/10 rounded-full transition-colors border border-cyan-500/20 hover:border-cyan-400/40"
-              title={isMuted ? "Включить звук" : "Выключить звук"}
-            >
-              {isMuted ? (
-                <VolumeX size={14} className="text-cyan-500/60" />
-              ) : (
-                <Volume2 size={14} className="text-cyan-400/80" />
-              )}
-            </button>
-          </div>
-        </div>
+          onHover={playHoverSound}
+        />
       </header>
 
       {/* === MAIN CONTENT === */}
@@ -841,13 +818,25 @@ export default function Home() {
                   >
                     {">"} SYS:
                   </span>
-                  <div className="overflow-hidden flex-1">
+                  {/*
+                    Wraps rather than clipping. The row was a nowrap flex line
+                    inside a narrower box: the items shrank below their content
+                    but the text did not, so "Boston Dynamics" was drawn
+                    underneath "Tesla" on a phone and the tail was cut off.
+                    `flex-shrink-0` keeps each name intact, `flex-wrap` gives
+                    the overflow somewhere to go — a nested scroll would be the
+                    alternative, but the whole panel is a click target.
+                  */}
+                  <div className="flex-1 min-w-0">
                     <div
-                      className="flex gap-3 text-[7px] text-cyan-500/40 whitespace-nowrap"
+                      className="flex flex-wrap gap-x-3 gap-y-1 text-[7px] text-cyan-500/40"
                       style={{ fontFamily: "Share Tech Mono, monospace" }}
                     >
                       {SINGULARITY_DATA.robotics.keyPlayers.map((p, i) => (
-                        <span key={i} className="flex items-center gap-1">
+                        <span
+                          key={i}
+                          className="flex items-center gap-1 flex-shrink-0 whitespace-nowrap"
+                        >
                           <span className="w-1 h-1 rounded-full bg-cyan-500/30" />
                           {p}
                         </span>
