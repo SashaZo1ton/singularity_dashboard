@@ -206,6 +206,34 @@ The news feed also tracks a **Cybersecurity** category. It is reported but delib
 
 30 sources across six categories, each carrying a credibility tier (1 = lab announcements and top journals, 4 = unclassified). The registry is `shared/newsSources.ts`; add a source there and the parser, the tier lookup and the UI all pick it up.
 
+## Load speed
+
+The first paint costs **170 kB gzipped** across nine requests. What is _not_ in
+that number is the point:
+
+| Kept off the critical path | gzip    | Loaded when                     |
+| -------------------------- | ------- | ------------------------------- |
+| chart.js                   | 57.4 kB | a domain detail modal is opened |
+| framer-motion              | 25.2 kB | either modal is opened          |
+| 404 page                   | 0.8 kB  | an unknown route is visited     |
+
+Two rules keep it that way:
+
+1. **Code splitting only defers what is not rendered.** `React.lazy` starts its
+   import when the component is _rendered_, not when it becomes visible. Both
+   modals used to be mounted permanently with `open={false}`, so their chunks —
+   chart.js among them — were fetched on every page load for dialogs nobody had
+   opened. `useMountAfterFirstOpen` latches the mount instead: not rendered
+   until first opened, still rendered afterwards so the exit animation survives.
+2. **A component nothing renders is still a download.** A `<Toaster>` no
+   `toast()` ever reached and a `<TooltipProvider>` wrapping no `<Tooltip>` cost
+   every visitor sonner, next-themes and `@radix-ui/react-tooltip`. If a
+   provider is mounted in `App.tsx`, something had better use it.
+
+Also: static assets are served with a one-year immutable cache, HTML with
+`no-cache`; the Manus preview runtime is dev-only because it inlines ~367 kB
+into the document.
+
 ## Deployment notes
 
 - Set `VITE_PUBLIC_SITE_URL` before building. `pnpm seo` uses it to emit `sitemap.xml`, `robots.txt` and `llms.txt` with absolute URLs.

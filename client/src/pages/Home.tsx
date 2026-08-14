@@ -16,6 +16,7 @@ import { BreakthroughToast } from "@/components/BreakthroughToast";
 import { UpdateStatus } from "@/components/UpdateStatus";
 import { IndexSummary } from "@/components/IndexSummary";
 import { useSRIInputs } from "@/hooks/useSRIInputs";
+import { useMountAfterFirstOpen } from "@/hooks/useMountAfterFirstOpen";
 import {
   oneOf,
   STORAGE_KEYS,
@@ -93,6 +94,10 @@ export default function Home() {
     () => getSingularityEstimate(activeScenario, new Date(), inputs),
     [activeScenario, inputs]
   );
+  // Keep each modal's chunk off the critical path until it is first opened.
+  const trendMounted = useMountAfterFirstOpen(showTrend);
+  const detailMounted = useMountAfterFirstOpen(modalType !== null);
+
   // The active scenario's projection, including its uncertainty range. Passed
   // to the countdown so the clock and the headline cannot disagree.
   const activeEstimate =
@@ -1100,27 +1105,37 @@ export default function Home() {
       {/* Breakthrough Toast Notifications */}
       <BreakthroughToast />
 
-      <Suspense fallback={null}>
-        <SRITrendModal
-          open={showTrend}
-          onClose={() => setShowTrend(false)}
-          activeScenario={activeScenario}
-          inputs={inputs}
-        />
-      </Suspense>
+      {/*
+        Both modals are code-split, but splitting only defers the download if
+        the component is not rendered. They used to be mounted unconditionally
+        with `open={false}`, so `React.lazy` fetched both chunks — chart.js
+        included — on first paint, for dialogs nobody had opened.
+      */}
+      {trendMounted && (
+        <Suspense fallback={null}>
+          <SRITrendModal
+            open={showTrend}
+            onClose={() => setShowTrend(false)}
+            activeScenario={activeScenario}
+            inputs={inputs}
+          />
+        </Suspense>
+      )}
 
       {/* Detail Modal — lazy loaded (uses Chart.js) */}
-      <Suspense fallback={null}>
-        <DetailModal
-          isOpen={!!modalType}
-          onClose={() => {
-            setModalType(null);
-            playModalCloseSound();
-          }}
-          data={modalType ? SINGULARITY_DATA.details[modalType] : null}
-          type={modalType || "ai"}
-        />
-      </Suspense>
+      {detailMounted && (
+        <Suspense fallback={null}>
+          <DetailModal
+            isOpen={!!modalType}
+            onClose={() => {
+              setModalType(null);
+              playModalCloseSound();
+            }}
+            data={modalType ? SINGULARITY_DATA.details[modalType] : null}
+            type={modalType || "ai"}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

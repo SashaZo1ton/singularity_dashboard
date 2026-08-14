@@ -41,6 +41,9 @@
       scenario — so automating a metric visibly narrows the band
 - [x] The index records itself: one `sri_snapshots` row per scheduled run,
       merged over the reconstruction, so the invented history shrinks unattended
+- [x] First paint 283 → 170 kB gzip: dropped six dependencies nothing rendered,
+      and gated the lazy modals so chart.js and framer-motion stop loading for
+      dialogs nobody opened
 
 ## Backlog
 
@@ -67,8 +70,8 @@
 
 ### Product
 
-- [ ] Mobile layout pass — the stacked layout works and the switcher clipping is
-      fixed; remaining work is polish, not repair
+- [ ] Mobile layout pass — header, feed filters and the key-player ticker are
+      repaired; remaining work is polish, not repair
 - [ ] News bookmarking / read-later
 - [ ] Push notifications for breakthrough alerts
 - [ ] Owner panel for managing sources and thresholds

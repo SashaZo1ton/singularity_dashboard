@@ -223,7 +223,7 @@ The system prompt is **generated per request** from the live index rather than w
 | Regex RSS parsing                      | Six fields from well-formed feeds; a full XML parser is not worth the dependency |
 | Public reads, metered AI, admin writes | Keeps the dashboard a public artefact without making the owner's budget public   |
 | In-memory rate limiting                | Correct for the single-instance deployment; no infrastructure to run             |
-| Lazy-loaded panels                     | Charts and voice control stay off the initial payload                            |
+| Lazy-loaded panels and modals          | Charts, motion and voice control stay off the initial payload                    |
 | SVG countdown                          | Pixel-exact concentric geometry that CSS cannot express                          |
 | Manus runtime in dev only              | It inlines ~367 kB into the HTML document                                        |
 
