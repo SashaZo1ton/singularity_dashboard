@@ -1,45 +1,113 @@
-# Singularity Dashboard — TODO
+# Singularity Index Dashboard — TODO
 
-## Completed
+## Готово
 
-- [x] Core HUD dashboard with JARVIS aesthetic
-- [x] SRI calculation with logistic extrapolation model
-- [x] Three-scenario countdown timer (Optimistic/Base/Conservative)
-- [x] Eye-pattern SVG design in CountdownTimer
-- [x] News feed with 25+ curated RSS sources (6 categories)
-- [x] LLM-powered article enrichment (summaries, relevance, tiers)
-- [x] Breakthrough detection & notification system
-- [x] JARVIS voice assistant (Whisper + multi-model LLM)
-- [x] Audio engine with ambient sounds & wake word
-- [x] Interactive detail modals (AI, Compute, Robotics, Fusion)
-- [x] Cybersecurity category added to news feed
-- [x] Project cleanup & refactoring for GitHub readiness
-- [x] Server routers split into modules (alerts, news, jarvis, dailyUpdate)
-- [x] Removed 40+ unused files and components
-- [x] README.md and ARCHITECTURE.md documentation
+### Продукт
 
-## Backlog
+- [x] HUD-дашборд с пятью доменными панелями и модальными деталями
+- [x] SRI с логистической проекцией и тремя сценариями
+- [x] Countdown Timer с SVG-геометрией «глаз»
+- [x] Лента новостей: 30 отобранных RSS-источников, 6 категорий, фильтры и релевантность
+- [x] LLM-обогащение статей: оценка релевантности и краткая сводка
+- [x] Детектор прорывов с оценкой важности и уведомлениями владельцу
+- [x] Голосовой JARVIS: Whisper, GPT/Gemini/Claude и wake word
+- [x] Аудиодвижок с синтезированными UI-звуками и ambient-треком
+- [x] Убрана бегущая строка из NewsFeed; исправлен визуальный глюк переключения категорий
 
-- [ ] Mobile-responsive layout optimization
-- [ ] Dark/light theme toggle in UI
-- [ ] User preferences persistence (scenario, mute state)
-- [ ] News bookmarking / read-later
-- [ ] Historical SRI chart with interactive timeline
-- [ ] Push notifications for breakthrough alerts
-- [ ] Admin panel for managing sources and thresholds
+### Инженерная база
 
-## Исправления NewsFeed — Jul 29, 2026
+- [x] ESLint, строгий TypeScript и CI с полным quality gate
+- [x] Удалён неиспользуемый код и служебные .manus/db-артефакты
+- [x] Контроль доступа tRPC, rate limit, security headers, сжатие и redacted errors
+- [x] Единый источник правды для метрик, источников и категорий в shared/
+- [x] Исправлены очередь прорывов и присвоение source tier
+- [x] Метрики: ingestion, валидация, provenance, confidence, staleness и SRI snapshots
+- [x] SRI Trend Chart построен на фактической fitted-модели
+- [x] Сценарий и фильтры новостей сохраняются между сессиями
+- [x] Первая загрузка оптимизирована: HTML 380 KB → 14 KB; тяжёлые модали отложены
+- [x] Исправлено противоречивое отображение SRI в шапке; крупное значение и детализация используют одну формулу
+- [x] Усилен фильтр новостей и удалены сохранённые consumer-статьи вне тематики индекса
+- [x] На mobile дашборд переведён на естественную вертикальную прокрутку, доступны все панели
+- [x] SEO-файлы sitemap/robots/llms генерируются при сборке
 
-- [x] Убрать бегущую строку (ticker) сверху новостей — освободить место под статьи
-- [x] Исправить глюк заливки текста при переключении категорий
+## Релизный цикл — Aug 2026
 
-## Аудит GitHub — Aug 12, 2026
+- [x] Синхронизировать и критически оценить ветку Claude без потери stable main
+- [x] Выполнить технический аудит, проверку TypeScript, ESLint, тестов и production build
+- [x] Завершить безопасную интеграцию изменений Claude в main
+- [x] Визуально проверить ключевые сценарии на desktop и mobile
+- [x] Настроить безопасный pipeline обновления метрик и индикацию свежести данных
+- [x] Прогнать финальный quality gate и сохранить milestone-чекпоинт
 
-- [x] Проанализировать изменения в удалённой ветке main и оценить их влияние на проект
+## Backlog — данные и достоверность
 
-## Отложено по решению владельца — верификация SRI-источников
+- [x] Прозондировать и включить подтверждённые источники метрик через pnpm metrics:probe (ARC Prize Results verified; остальные остаются disabled)
+- [ ] Обновить вручную проверенные значения всех 18 метрик через pnpm metrics:update
+- [ ] Добавлять machine-readable источники для 14 текущих manual-only метрик
+- [ ] Постепенно заменить реконструированную HISTORICAL_SRI реальными snapshots
 
-- [ ] Провести первичную проверку и при необходимости ручное обновление SWE-bench Verified только по воспроизводимому официальному leaderboard
-- [ ] Провести первичную проверку MMLU и GPQA Diamond; не подменять сравнимость метрик маркетинговыми результатами моделей
-- [ ] Проверить FLOP Cost и Global AI Compute по воспроизводимым первичным данным перед изменением estimated-показателей
-- [ ] Вернуться к поиску machine-readable источников для manual-only метрик только после отдельного запроса владельца
+## Backlog — продукт
+
+- [x] Финальная mobile-полировка header, фильтров ленты и интерактивных панелей
+- [x] News bookmarking / read-later
+- [x] Браузерные уведомления о high/critical breakthrough alerts при неактивной вкладке
+- [ ] Background Web Push через service worker и VAPID, если уведомления должны приходить после закрытия вкладки
+- [x] Панель владельца: управление порогами и категориями alert-уведомлений, статус источников SRI
+- [x] Добавить ручной allowlist только для верифицированных metric sources после успешного probe
+
+## Backlog — инфраструктура
+
+- [ ] Перенести rate limit в Redis/KV при запуске на нескольких инстансах
+- [x] Принять решение: Manus Forge остаётся production runtime; portability — через будущие server-side adapters
+- [x] Перенести legacy ambient audio, HUD background и OG image в project-linked asset storage
+- [x] Устранить оставшиеся lint warnings в платформенном \_core-слое
+- [x] Устранены предупреждения lint в клиентских эффектах, Audio и Web Speech hooks; pnpm lint проходит без предупреждений
+
+## Дополнительная полировка — Aug 2026
+
+- [x] Браузерные уведомления high/critical alert после явного согласия владельца; активируются только при неактивной вкладке
+- [x] Статус ленты различает SYNCING, LIVE и OFFLINE; первая загрузка больше не выглядит как ошибка сети
+- [x] Усилен фильтр tutorial-материалов и спекулятивного stock-шума; добавлены регрессионные тесты
+- [x] Статус устаревших SRI-данных явно маркируется в шапке
+
+## Операционная готовность — Aug 2026
+
+- [x] Подготовить OPERATIONS.md: безопасное обновление данных, alerts, quality gate и production checklist
+- [x] Установить production canonical URL для sitemap, robots и social metadata
+- [x] Добавить canonical и OG URL в HTML-шаблон, убрать дублирующую загрузку шрифтов
+- [x] Показать в SRI-модальном окне компактный список метрик, источников и дат верификации
+- [x] Обновить ARC-AGI-2 с 77.1% до 92.5% по официальной странице ARC Prize Results (2026-08-16)
+- [x] Устранить статичное дублирование ARC-AGI-2 в AI-панели и деталях после обновления модели SRI
+
+## Отложено по решению владельца — production integrations
+
+- [ ] Подключить VAPID_PUBLIC_KEY и VAPID_PRIVATE_KEY, затем реализовать Web Push после закрытия вкладки
+- [ ] Подключить REDIS_URL или KV-провайдер и перенести rate limit из памяти процесса в распределённое хранилище
+
+- [x] Добавить и верифицировать безопасный regex-max extractor для официальной страницы ARC Prize Results
+
+- [x] Добавить owner-only ручное обновление метрик с валидацией, provenance и журналом чтений
+- [x] Обновить fusion investment: 11.2 → 14.24 млрд долларов по FIA Global Fusion Industry Report 2026 (2026-08-16)
+
+- [x] Принять решение: Manus Forge остаётся production runtime; portability реализуется через будущие узкие server-side adapters
+- [x] Скорректировать субъективный autonomy level: 4.8 → 2.5, явно обозначить его как internal maturity rubric, не как стандартизованную шкалу
+- [x] Явно маркировать SRI history как сочетание reconstructed и recorded points в легенде графика
+- [x] Развести NIF target gain и коммерческую готовность fusion в HUD и SRI-описаниях; убрать вводящую в заблуждение надпись Q=10 commercial
+- [x] Документировать безопасные prerequisites и fallback для VAPID Web Push и Redis/KV в OPERATIONS.md
+- [x] Ограничить Cybersecurity incidents AI/robotics-контекстом и удалить из ленты generic cybercrime без такой связи
+- [x] Отфильтровать generic cybercrime, PC-market и solar-шум из сохранённой intelligence feed; сохранить только AI/robotics cybersecurity-инциденты
+- [x] Обновить Logical Qubits: 200 → 96 по первичной публикации QuEra (2026-08-16) и показать manual source links в SRI ledger
+- [x] Исключить generic hack-back policy из intelligence feed с регрессионным тестом
+- [x] Зафиксировать первый recorded SRI snapshot: 53.8 ±3.1, data quality 30%, 1 automated metric (2026-08-16)
+- [x] Обновить Quantum Volume: 1,500 → 8,388,608 по первичному результату Quantinuum; перекалибровать порог до 10M и вывести source link в SRI ledger
+- [x] Исправить открытие SRI methodology modal и визуально проверить provenance links в ledger (ARC Prize, QuEra, Quantinuum, FIA)
+- [x] Восстановить historical robotics sparkline после точечной Quantum Volume калибровки
+- [x] Уточнить fusion HUD: заменить неоднозначный ITER label на MULTI-SOURCE и добавить контекст разделённых experimental / construction метрик
+- [x] Стабилизировать owner access-тест metrics.refresh: изолировать его от outbound ingestion mock-ом
+- [x] Обновить Unit Cost: $15,000 → $13,500 по официальной базовой цене Unitree G1; явно обозначить показатель как per-model proxy и вывести manual source link
+- [x] Связать HUD Global AI Compute с единой SRI-метрикой и явно пометить 155K ExaFLOPs как project estimate
+- [x] Подтвердить EAST plasma confinement 1,066s по первичной публикации Chinese Academy of Sciences, обновить verifiedAt и вывести manual source link
+- [x] Исправить helper pnpm metrics:update: повторная верификация того же значения теперь обновляет verifiedAt; добавить регрессионный plasma test
+- [x] Явно пометить 55,000 deployed humanoids как PROJECT EST. UNITS в Robotics HUD
+- [x] Сделать в шапке SRI число stale metrics явным: STALE · n/18 REVIEW вместо одной неоднозначной даты
+- [x] Обновить NIF target gain: 4.2 → 4.13 по LLNL FY2025 Annual Report; добавить manual source link и сохранить distinction от facility net energy

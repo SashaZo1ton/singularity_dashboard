@@ -1,126 +1,250 @@
 # Singularity Index Dashboard
 
-A real-time command center monitoring humanity's progress toward technological singularity. Built with a JARVIS-inspired HUD aesthetic, it aggregates data across six domains: **AI**, **Compute**, **Quantum Computing**, **Robotics**, **Nuclear Fusion**, and **Cybersecurity**.
+A real-time command center tracking humanity's measurable progress toward technological singularity, presented as a JARVIS-inspired HUD.
 
 ## Overview
 
-The dashboard calculates a **Singularity Readiness Index (SRI)** using a logistic extrapolation model fitted on 20+ historical data points. It provides three scenario projections (Optimistic, Base, Conservative) and a live countdown timer to the estimated singularity date.
+The dashboard computes a **Singularity Readiness Index (SRI)** — a weighted mean of five domain scores — and projects when it reaches a chosen threshold using a logistic curve fitted to the historical series. Alongside it runs a news pipeline that aggregates 30 curated RSS sources across six categories, scores each article for relevance and credibility, and raises alerts on likely breakthroughs.
 
 Key features:
 
-- **Real-time news aggregation** from 25+ curated RSS sources with LLM-powered enrichment
-- **Breakthrough detection** — automatic alerts when significant advances are published
-- **JARVIS voice assistant** — ask questions via voice (supports Russian and English)
-- **Interactive visualizations** — radar charts, compute growth curves, fusion reactor status
-- **Scenario modeling** — switch between optimistic/base/conservative projections
-- **Audio-reactive UI** — ambient sounds, voice synthesis, wake-word activation
+- **Live news aggregation** from 30 curated sources with LLM relevance scoring and a four-tier credibility rating
+- **Breakthrough detection** — keyword scoring with severity levels and owner notifications
+- **JARVIS voice assistant** — ask questions by voice or text; answers are grounded in the dashboard's own figures
+- **Scenario modelling** — optimistic / base / conservative projections with a live countdown
+- **Index transparency** — click the headline figure for the trend chart, domain breakdown and methodology
+- **Interactive HUD panels** for AI, compute, quantum, robotics and fusion
 
-## Tech Stack
+## Tech stack
 
-| Layer | Technology |
-|-------|-----------|
-| Frontend | React 19, TypeScript, Tailwind CSS 4, Chart.js |
-| Backend | Express 4, tRPC 11, Drizzle ORM |
-| Database | MySQL (TiDB) |
-| AI/LLM | OpenAI GPT, Google Gemini, Anthropic Claude (via Manus Forge) |
-| Voice | Whisper (transcription), Web Speech API (synthesis) |
-| Storage | AWS S3 |
-| Bundler | Vite 6 |
-| Testing | Vitest |
+| Layer    | Technology                                          |
+| -------- | --------------------------------------------------- |
+| Frontend | React 19, TypeScript 5.9, Tailwind CSS 4            |
+| Backend  | Express 4, tRPC 11, Drizzle ORM                     |
+| Database | MySQL / TiDB                                        |
+| AI / LLM | GPT, Gemini and Claude via Manus Forge              |
+| Voice    | Whisper (transcription), Web Speech API (synthesis) |
+| Storage  | Manus Forge storage proxy                           |
+| Bundler  | Vite 7                                              |
+| Testing  | Vitest (459 tests)                                  |
 
-## Project Structure
+## Project structure
 
 ```
 ├── client/src/
-│   ├── components/       # UI components (CountdownTimer, NewsFeed, etc.)
-│   ├── hooks/            # Custom hooks (useAudioEngine, useWakeWord, etc.)
-│   ├── contexts/         # React contexts (ThemeContext)
-│   ├── lib/              # Utilities (sriCalculator, data, trpc client)
-│   └── pages/            # Page components (Home, NotFound)
+│   ├── components/       # HUD panels, news feed, countdown, voice control
+│   ├── hooks/            # useAudioEngine, useSession, useVoiceRecorder, useWakeWord
+│   ├── contexts/         # ThemeContext
+│   ├── lib/              # data.ts (presentation), trpc client, utils
+│   └── pages/            # Home, NotFound
 ├── server/
-│   ├── routers/          # tRPC route modules (alerts, news, jarvis, dailyUpdate)
-│   ├── routers.ts        # Root router composition
-│   ├── newsParser.ts     # RSS feed aggregation & filtering
-│   ├── newsEnricher.ts   # LLM-powered article enrichment
-│   ├── breakthroughDetector.ts  # Breakthrough scoring & alerts
-│   ├── dailyUpdate.ts    # Scheduled refresh & reporting
-│   ├── db.ts             # Database query helpers
-│   ├── storage.ts        # S3 file storage
-│   └── _core/            # Framework internals (auth, LLM, SDK)
-├── drizzle/              # Database schema & migrations
-├── shared/               # Shared types & constants
-└── vitest.config.ts      # Test configuration
+│   ├── routers/          # tRPC modules: news, alerts, jarvis, dailyUpdate
+│   ├── procedures.ts     # access levels (public / metered / admin)
+│   ├── rateLimit.ts      # per-IP budgets for the metered routes
+│   ├── newsParser.ts     # feed fetching and persistence
+│   ├── rssParser.ts      # RSS/Atom extraction
+│   ├── newsClassifier.ts # category detection and noise filtering
+│   ├── newsEnricher.ts   # LLM relevance scoring
+│   ├── breakthroughDetector.ts
+│   ├── jarvisPrompt.ts   # system prompt generated from live metrics
+│   ├── metrics/          # automated metric ingestion (extract/validate/store)
+│   └── _core/            # platform integration (auth, LLM, storage, OAuth)
+├── shared/
+│   ├── sri.ts            # the index: metrics, weights, model  ← source of truth
+│   ├── newsSources.ts    # source registry: ids, names, tiers, feeds
+│   ├── metricSources.ts  # where each index metric can be fetched from
+│   └── categories.ts     # domain taxonomy
+├── drizzle/              # schema and migrations
+└── scripts/              # build-time SEO file generation
 ```
 
-## Getting Started
+### Two rules worth knowing before editing
+
+1. **Every number the app quotes comes from `shared/sri.ts`.** The HUD panels, the countdown and the JARVIS system prompt all read it. Do not re-type a metric value anywhere else — that duplication is what previously let the dashboard, the index and the assistant disagree with each other.
+2. **Every tRPC route declares its access level** via `server/procedures.ts`. `server/access.test.ts` fails if a new route is added without being classified.
+
+## Getting started
 
 ### Prerequisites
 
 - Node.js 22+
-- pnpm 9+
+- pnpm 10+
 
-### Installation
+### Setup
 
 ```bash
 pnpm install
+cp .env.example .env    # then fill in the values
+pnpm db:push            # generate and apply migrations
+pnpm dev                # http://localhost:3000
 ```
 
-### Environment Variables
+The app boots without a database or API keys; DB-backed and AI features degrade gracefully so the UI can still be worked on.
 
-Copy `.env.example` and fill in the required values:
+### Commands
+
+| Command               | Purpose                                             |
+| --------------------- | --------------------------------------------------- |
+| `pnpm dev`            | Dev server with HMR                                 |
+| `pnpm build`          | Generate SEO files, build client and server         |
+| `pnpm start`          | Run the production build                            |
+| `pnpm check`          | TypeScript, no emit                                 |
+| `pnpm lint`           | ESLint                                              |
+| `pnpm test`           | Vitest (no network access required)                 |
+| `pnpm metrics:probe`  | Check each metric source against its live endpoint  |
+| `pnpm metrics:update` | Guided refresh of the hand-maintained metric values |
+| `pnpm verify`         | check + lint + format check + test                  |
+
+Run `pnpm verify` before pushing.
+See [OPERATIONS.md](./OPERATIONS.md) for the release, data-refresh and incident-response runbook.
+
+## Access model
+
+The dashboard is public; the pipeline behind it is not.
+
+| Level          | Routes                                                                        | Rule                                                       |
+| -------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Public read    | `news.list/stats/sources`, `alerts.list/stats/keywords`, `dailyUpdate.status` | Anonymous, loosely rate limited                            |
+| Metered public | `jarvis.askText`, `jarvis.processVoice`                                       | Anonymous, tight per-IP budget — each call bills the owner |
+| Owner only     | Everything that crawls, enriches, deletes, notifies or changes settings       | Requires the `admin` role                                  |
+
+The `admin` role is granted on login to the account matching `OWNER_OPEN_ID`. Owner-only controls are hidden in the UI, but hiding is never the boundary — the server enforces every rule independently.
+
+## The SRI, honestly
+
+| Domain   | Weight | Key metrics                                                  |
+| -------- | ------ | ------------------------------------------------------------ |
+| AI       | 30%    | SWE-bench, ARC-AGI-2, MMLU, GPQA, multimodal, training speed |
+| Compute  | 30%    | Cost per FLOP, global AI compute, accelerator maturity       |
+| Robotics | 20%    | Units deployed, unit cost, autonomy level                    |
+| Quantum  | 10%    | Logical qubits, error rate, quantum volume                   |
+| Fusion   | 10%    | Q-factor, plasma confinement, investment                     |
+
+Three caveats the dashboard states in the UI and this README repeats:
+
+- Most metric values are **maintained by hand**. Each carries its own `verifiedAt` date; the header badge turns amber once any metric passes 60 days and names the stalest one.
+- The pre-2026 history is a **reconstruction**, not a record — the index did not exist then. Those points estimate what today's formula would have produced.
+- The projected date is therefore a **trend illustration, not a forecast**.
+
+### Why the index is shown as a band
+
+The eighteen inputs are not equally solid. Five are measured against a public
+benchmark, five are figures the organisations involved report about themselves,
+and eight are this project's own estimates. Averaging them into one figure to
+one decimal place claimed a precision they cannot support.
+
+Each metric therefore carries a **provenance** and a confidence that decays from
+its verification date on a provenance-dependent half-life (a leaderboard from six
+months ago is probably superseded; an annual investment total probably is not).
+Those confidences propagate into a ± band on the index, and the band is projected
+through the same logistic curve to give every scenario an earliest and latest
+date rather than a single day.
+
+Two things this deliberately does **not** do:
+
+- **Confidence never moves the index**, only the band around it. An index that
+  drifted because a value went stale would be reporting our ignorance as though
+  it were change in the world.
+- **A verified automated source is dated by its last successful fetch**, not by
+  the `verifiedAt` of the compiled-in value it replaced — so a source that broke
+  three months ago decays like the stale value it is, instead of looking fresh
+  forever.
+
+The practical consequence: automating a metric narrows the band. That is the
+mechanism by which this dashboard gets more trustworthy over time, and it needs
+no maintenance to happen.
+
+### The history records itself
+
+`HISTORICAL_SRI` is the reconstruction described above. Every scheduled run now
+also records what the index _actually_ read, one row per day in `sri_snapshots`.
+The client merges those over the reconstruction — where a real measurement
+exists, the guess about the same period is dropped — so the invented prefix
+shrinks on its own as the deployment keeps running. The trend chart marks where
+the reconstruction ends and shows the recorded share of the fit (`N/M REC`).
+Nothing has to be maintained for this to improve.
+
+### Refreshing the hand-maintained values
 
 ```bash
-cp .env.example .env
+pnpm metrics:update            # walk the metrics that have gone stale
+pnpm metrics:update --all      # review every metric
+pnpm metrics:update mmlu       # just one
+pnpm metrics:update --dry-run  # show the diff, write nothing
 ```
 
-### Database Setup
+For each metric it prints the description, unit, current value, target and — where one exists — the page to check it against, then asks for a new value. Entries outside the metric's plausible range are refused, and a move over 50% asks for confirmation, because a mistyped figure is otherwise indistinguishable from a real edit until someone notices the countdown jumped. Only the metrics you actually change get their `verifiedAt` re-dated, so a partial refresh cannot claim freshness it does not have.
 
-```bash
-pnpm db:push
-```
+### Automated metric ingestion
 
-### Development
+`shared/metricSources.ts` describes where a metric can be fetched from and how
+to extract the number; `server/metrics/` fetches, validates and stores it. A
+stored value overrides the compiled-in one, so the hand-verified number is
+always the fallback.
 
-```bash
-pnpm dev
-```
+Two rules govern this, both deliberate:
 
-The app runs at `http://localhost:3000`.
+1. **A source is used only after it has been probed.** Descriptors ship with
+   `verified: false` and the pipeline skips them. Run `pnpm metrics:probe`,
+   confirm the extracted number matches what a human reads on the publisher's
+   page, then set `verified: true`. A scraper that silently returns the wrong
+   number is worse than a stale value someone vouched for.
+2. **A bad reading never overwrites a good one.** Every value must land inside
+   explicit plausibility bounds, respect the metric's direction of travel, and
+   not jump further than `maxRelativeChange`. Failures are logged to
+   `metric_readings` — a source that starts failing validation is how a quietly
+   redesigned page announces itself.
 
-### Testing
+Most metrics cannot be automated at all: humanoid deployment counts and fusion
+investment are analyst estimates in prose reports, and per-vendor quantum
+figures use incompatible conventions. Those are listed in `MANUAL_ONLY` with the
+reason, and `metricSources.test.ts` fails if a metric is neither sourced nor
+explained.
 
-```bash
-pnpm test
-```
+The news feed also tracks a **Cybersecurity** category. It is reported but deliberately excluded from the index, because there is no agreed quantitative threshold for it.
 
-## News Sources
+## News sources
 
-The dashboard aggregates news from authoritative first-party sources:
+30 sources across six categories, each carrying a credibility tier (1 = lab announcements and top journals, 4 = unclassified). The registry is `shared/newsSources.ts`; add a source there and the parser, the tier lookup and the UI all pick it up.
 
-| Category | Sources |
-|----------|---------|
-| AI | OpenAI Blog, HuggingFace, MIT Tech Review, TechCrunch AI, arXiv cs.AI |
-| Quantum | The Quantum Insider, arXiv quant-ph, Nature Physics |
-| Robotics | The Robot Report, IEEE Spectrum Robotics, arXiv cs.RO |
-| Fusion | ANS Nuclear Newswire, World Nuclear News, Nature Energy |
-| Compute | Next Platform, Tom's Hardware, EE Times, Ars Technica |
-| Cybersecurity | The Hacker News, SecurityWeek, BleepingComputer, Dark Reading, Schneier |
+## Load speed
 
-## SRI Calculation
+The first paint costs **170 kB gzipped** across nine requests. What is _not_ in
+that number is the point:
 
-The Singularity Readiness Index is computed as a weighted average of six domain scores:
+| Kept off the critical path | gzip    | Loaded when                     |
+| -------------------------- | ------- | ------------------------------- |
+| chart.js                   | 57.4 kB | a domain detail modal is opened |
+| framer-motion              | 25.2 kB | either modal is opened          |
+| 404 page                   | 0.8 kB  | an unknown route is visited     |
 
-| Domain | Weight | Key Metrics |
-|--------|--------|-------------|
-| AI | 30% | MMLU, SWE-bench, ARC-AGI, reasoning benchmarks |
-| Compute | 20% | PetaFLOPs, cost per FLOP, cluster scale |
-| Quantum | 15% | Logical qubits, error rates, quantum volume |
-| Robotics | 15% | Unit count, autonomy level, cost per unit |
-| Fusion | 10% | Q-factor, plasma duration, investment |
-| Cybersecurity | 10% | Incident frequency, AI safety maturity |
+Two rules keep it that way:
 
-Date extrapolation uses a logistic S-curve model with scenario-specific growth multipliers.
+1. **Code splitting only defers what is not rendered.** `React.lazy` starts its
+   import when the component is _rendered_, not when it becomes visible. Both
+   modals used to be mounted permanently with `open={false}`, so their chunks —
+   chart.js among them — were fetched on every page load for dialogs nobody had
+   opened. `useMountAfterFirstOpen` latches the mount instead: not rendered
+   until first opened, still rendered afterwards so the exit animation survives.
+2. **A component nothing renders is still a download.** A `<Toaster>` no
+   `toast()` ever reached and a `<TooltipProvider>` wrapping no `<Tooltip>` cost
+   every visitor sonner, next-themes and `@radix-ui/react-tooltip`. If a
+   provider is mounted in `App.tsx`, something had better use it.
+
+Also: static assets are served with a one-year immutable cache, HTML with
+`no-cache`; the Manus preview runtime is dev-only because it inlines ~367 kB
+into the document.
+
+## Deployment notes
+
+- Set `VITE_PUBLIC_SITE_URL` before building. `pnpm seo` uses it to emit `sitemap.xml`, `robots.txt` and `llms.txt` with absolute URLs.
+- Static assets are served with a one-year immutable cache; HTML is served `no-cache` so a deploy is picked up immediately.
+- The Manus preview runtime is applied in dev only. It inlines ~367 kB into the HTML document, which does not belong in production.
 
 ## License
 
-Private — All rights reserved.
+Private — all rights reserved.
+
+## Architecture decisions
+
+See [ADR-001](./docs/ADR-001-runtime-integrations.md) for the production runtime and portability decision.
