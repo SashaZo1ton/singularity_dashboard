@@ -91,3 +91,4 @@
 
 - [x] Принять решение: Manus Forge остаётся production runtime; portability реализуется через будущие узкие server-side adapters
 - [x] Скорректировать субъективный autonomy level: 4.8 → 2.5, явно обозначить его как internal maturity rubric, не как стандартизованную шкалу
+- [x] Явно маркировать SRI history как сочетание reconstructed и recorded points в легенде графика
