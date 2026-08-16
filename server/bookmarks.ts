@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { getDb } from "./db";
 import { newsArticles, newsBookmarks } from "../drizzle/schema";
 
@@ -86,4 +86,36 @@ export async function pruneMissingBookmarks(userId: number): Promise<number> {
     );
 
   return staleIds.length;
+}
+
+/** Return the user's saved articles newest bookmark first. */
+export async function listBookmarkedArticles(userId: number, limit: number) {
+  const db = await getDb();
+  if (!db) return [];
+
+  return db
+    .select({
+      id: newsArticles.id,
+      sourceId: newsArticles.sourceId,
+      source: newsArticles.source,
+      category: newsArticles.category,
+      title: newsArticles.title,
+      summary: newsArticles.summary,
+      url: newsArticles.url,
+      author: newsArticles.author,
+      publishedAt: newsArticles.publishedAt,
+      imageUrl: newsArticles.imageUrl,
+      isFeatured: newsArticles.isFeatured,
+      fetchedAt: newsArticles.fetchedAt,
+      relevanceScore: newsArticles.relevanceScore,
+      aiSummary: newsArticles.aiSummary,
+      llmEnriched: newsArticles.llmEnriched,
+      sourceTier: newsArticles.sourceTier,
+      bookmarkedAt: newsBookmarks.createdAt,
+    })
+    .from(newsBookmarks)
+    .innerJoin(newsArticles, eq(newsBookmarks.articleId, newsArticles.id))
+    .where(eq(newsBookmarks.userId, userId))
+    .orderBy(desc(newsBookmarks.createdAt))
+    .limit(limit);
 }

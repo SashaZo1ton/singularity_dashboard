@@ -52,6 +52,7 @@ const OWNER_ONLY: Route[] = [
 
 /** Personal actions. A session is required, but an admin role is not. */
 const USER_ONLY: Route[] = [
+  { path: "bookmarks.list", input: { limit: 10 } },
   { path: "bookmarks.ids" },
   { path: "bookmarks.add", input: { articleId: 1 } },
   { path: "bookmarks.remove", input: { articleId: 1 } },

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import {
   addBookmark,
+  listBookmarkedArticles,
   listBookmarkArticleIds,
   removeBookmark,
 } from "../bookmarks";
@@ -11,6 +12,12 @@ const bookmarkInput = z.object({ articleId: z.number().int().positive() });
 
 /** Personal read-later list. Every route requires an authenticated session. */
 export const bookmarksRouter = router({
+  list: userWriteProcedure
+    .input(z.object({ limit: z.number().int().min(1).max(100).default(50) }))
+    .query(({ ctx, input }) =>
+      listBookmarkedArticles(ctx.user.id, input.limit)
+    ),
+
   ids: userWriteProcedure.query(({ ctx }) =>
     listBookmarkArticleIds(ctx.user.id)
   ),

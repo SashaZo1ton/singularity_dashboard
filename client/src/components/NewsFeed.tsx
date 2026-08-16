@@ -194,6 +194,7 @@ export function NewsFeed() {
     numberBetween(0, 100)
   );
   const [showFilters, setShowFilters] = useState(false);
+  const [showSaved, setShowSaved] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [newArticleIds, setNewArticleIds] = useState<Set<number>>(new Set());
   // listKey increments on every filter/sort change to force remount + stagger animation
@@ -230,15 +231,28 @@ export function NewsFeed() {
 
   const utils = trpc.useUtils();
   const { data: bookmarkIds = [] } = trpc.bookmarks.ids.useQuery(undefined, {
+    // IDs keep bookmark icons in sync; full cards load only when Saved is open.
     enabled: isAuthenticated,
     staleTime: 5 * 60 * 1000,
   });
+  const { data: savedArticles = [], isLoading: isSavedLoading } =
+    trpc.bookmarks.list.useQuery(
+      { limit: 100 },
+      { enabled: isAuthenticated && showSaved, staleTime: 60 * 1000 }
+    );
+
   const bookmarkedIds = useMemo(() => new Set(bookmarkIds), [bookmarkIds]);
   const addBookmarkMutation = trpc.bookmarks.add.useMutation({
-    onSuccess: () => utils.bookmarks.ids.invalidate(),
+    onSuccess: () => {
+      utils.bookmarks.ids.invalidate();
+      utils.bookmarks.list.invalidate();
+    },
   });
   const removeBookmarkMutation = trpc.bookmarks.remove.useMutation({
-    onSuccess: () => utils.bookmarks.ids.invalidate(),
+    onSuccess: () => {
+      utils.bookmarks.ids.invalidate();
+      utils.bookmarks.list.invalidate();
+    },
   });
 
   const refreshMutation = trpc.news.refresh.useMutation({
@@ -308,7 +322,7 @@ export function NewsFeed() {
     return () => {
       if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
     };
-  }, [activeFilter, timeRange, sortBy, minRelevance]);
+  }, [activeFilter, timeRange, sortBy, minRelevance, showSaved]);
 
   const handleTimeRangeChange = (range: TimeRange) => {
     if (range === timeRange) return;
@@ -338,9 +352,16 @@ export function NewsFeed() {
   };
 
   const handleFilterChange = (filter: FilterType) => {
-    if (filter === activeFilter) return;
+    if (filter === activeFilter && !showSaved) return;
     playClickSound();
+    setShowSaved(false);
     setActiveFilter(filter);
+  };
+
+  const handleSavedToggle = () => {
+    if (!isAuthenticated) return;
+    playClickSound();
+    setShowSaved(value => !value);
   };
 
   const handleSortChange = (sort: "date" | "relevance") => {
@@ -353,8 +374,14 @@ export function NewsFeed() {
     setMinRelevance(value);
   };
 
-  const displayArticles =
-    articles && articles.length > 0 ? articles : error ? FALLBACK_DATA : [];
+  const displayArticles = showSaved
+    ? savedArticles
+    : articles && articles.length > 0
+      ? articles
+      : error
+        ? FALLBACK_DATA
+        : [];
+  const isListLoading = showSaved ? isSavedLoading : isLoading;
   const isOnline = !error && articles !== undefined;
 
   const formatTimeAgo = (date: Date | string | null) => {
@@ -617,7 +644,7 @@ export function NewsFeed() {
                   : undefined
               }
               className={`px-2 py-0.5 text-[7px] sm:text-[8px] border transition-all whitespace-nowrap uppercase tracking-wider ${
-                activeFilter === filter
+                !showSaved && activeFilter === filter
                   ? "border-cyan-400/40 bg-cyan-500/10 text-cyan-300"
                   : "border-cyan-500/8 text-cyan-500/25 hover:border-cyan-400/20 hover:text-cyan-400/50"
               }`}
@@ -630,6 +657,22 @@ export function NewsFeed() {
             </button>
           );
         })}
+        {isAuthenticated && (
+          <button
+            type="button"
+            onClick={handleSavedToggle}
+            onMouseEnter={playHoverSound}
+            className={`px-2 py-0.5 text-[7px] sm:text-[8px] border transition-all whitespace-nowrap uppercase tracking-wider ${
+              showSaved
+                ? "border-cyan-300/55 bg-cyan-500/15 text-cyan-100"
+                : "border-cyan-500/8 text-cyan-500/25 hover:border-cyan-400/20 hover:text-cyan-400/50"
+            }`}
+            style={{ fontFamily: "Space Grotesk, sans-serif" }}
+            title="Сохранённые статьи"
+          >
+            SAVED{bookmarkIds.length > 0 ? ` · ${bookmarkIds.length}` : ""}
+          </button>
+        )}
       </div>
 
       {activeFilter === "cybersecurity" && (
@@ -643,7 +686,7 @@ export function NewsFeed() {
 
       {/* Single clean list */}
       <div className="flex-1 overflow-y-auto custom-scrollbar">
-        {isLoading ? (
+        {isListLoading ? (
           /* Skeleton placeholders while loading */
           <div className="space-y-0 pt-1">
             {Array.from({ length: 6 }).map((_, i) => (
