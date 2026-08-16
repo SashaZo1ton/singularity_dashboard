@@ -29,3 +29,8 @@
 - Primary source: https://shop.unitree.com/products/unitree-g1
 - Official base list price: US$13,500, excluding tax and shipping.
 - Applied manual update: humanoid_unit_cost 15,000 → 13,500. This is a Unitree G1 per-model proxy, not a blended fleet-cost series.
+
+### EAST plasma-confinement source review — 2026-08-16
+
+- Primary source: Chinese Academy of Sciences, 2025-01-21: https://english.cas.cn/newsroom/cas_media/202501/t20250121_899052.shtml
+- EAST maintained steady-state high-confinement plasma for 1,066 seconds on 2025-01-20. Source describes a plasma-duration record, not a commercial energy-gain measure.

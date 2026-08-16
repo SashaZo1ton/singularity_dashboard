@@ -140,6 +140,11 @@ export const MANUAL_ONLY: Partial<Record<MetricId, string>> = {
 export const MANUAL_REFERENCES: Partial<
   Record<MetricId, { label: string; homepage: string }>
 > = {
+  plasma_confinement: {
+    label: "Chinese Academy of Sciences · EAST",
+    homepage:
+      "https://english.cas.cn/newsroom/cas_media/202501/t20250121_899052.shtml",
+  },
   humanoid_unit_cost: {
     label: "Unitree G1",
     homepage: "https://shop.unitree.com/products/unitree-g1",

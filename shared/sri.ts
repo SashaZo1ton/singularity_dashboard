@@ -420,7 +420,7 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         description: "Sustained plasma duration (24h = commercial)",
         plausibleMin: 0,
         plausibleMax: 31536000,
-        verifiedAt: "2026-03-14",
+        verifiedAt: "2026-08-16",
         provenance: "reported",
       },
       {

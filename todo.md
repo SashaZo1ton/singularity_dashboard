@@ -106,3 +106,5 @@
 - [x] Стабилизировать owner access-тест metrics.refresh: изолировать его от outbound ingestion mock-ом
 - [x] Обновить Unit Cost: $15,000 → $13,500 по официальной базовой цене Unitree G1; явно обозначить показатель как per-model proxy и вывести manual source link
 - [x] Связать HUD Global AI Compute с единой SRI-метрикой и явно пометить 155K ExaFLOPs как project estimate
+- [x] Подтвердить EAST plasma confinement 1,066s по первичной публикации Chinese Academy of Sciences, обновить verifiedAt и вывести manual source link
+- [x] Исправить helper pnpm metrics:update: повторная верификация того же значения теперь обновляет verifiedAt; добавить регрессионный plasma test
