@@ -45,7 +45,10 @@ export function IndexSummary({
   return (
     <button
       type="button"
-      onClick={onOpen}
+      onClick={event => {
+        event.stopPropagation();
+        onOpen();
+      }}
       onMouseEnter={onHover}
       title="How this index is calculated"
       className={`flex rounded transition-colors hover:bg-cyan-500/5 cursor-pointer ${

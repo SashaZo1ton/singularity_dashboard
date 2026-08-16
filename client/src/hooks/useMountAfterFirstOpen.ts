@@ -17,9 +17,7 @@ import { useState } from "react";
 export function useMountAfterFirstOpen(isOpen: boolean): boolean {
   const [mounted, setMounted] = useState(isOpen);
 
-  // Setting state during render of the same component is React's supported way
-  // to derive state from props; it re-renders before committing, so the modal
-  // appears in the same frame rather than one frame late.
+  // Latch on the first opening so the heavy chunk is not fetched on initial paint.
   if (isOpen && !mounted) setMounted(true);
 
   return mounted;

@@ -95,7 +95,6 @@ export default function Home() {
     [activeScenario, inputs]
   );
   // Keep each modal's chunk off the critical path until it is first opened.
-  const trendMounted = useMountAfterFirstOpen(showTrend);
   const detailMounted = useMountAfterFirstOpen(modalType !== null);
 
   // The active scenario's projection, including its uncertainty range. Passed
@@ -457,7 +456,7 @@ export default function Home() {
 
                   {/* Mini production growth sparkline */}
                   <div className="mt-2 flex items-end gap-[2px] h-6">
-                    {[50, 200, 8, 388, 608, 8000, 25000, 55000].map((v, i) => (
+                    {[50, 200, 1500, 8000, 25000, 55000].map((v, i) => (
                       <div
                         key={i}
                         className="flex-1 rounded-t-sm transition-all"
@@ -1111,10 +1110,10 @@ export default function Home() {
         with `open={false}`, so `React.lazy` fetched both chunks — chart.js
         included — on first paint, for dialogs nobody had opened.
       */}
-      {trendMounted && (
+      {showTrend && (
         <Suspense fallback={null}>
           <SRITrendModal
-            open={showTrend}
+            open
             onClose={() => setShowTrend(false)}
             activeScenario={activeScenario}
             inputs={inputs}

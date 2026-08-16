@@ -100,3 +100,5 @@
 - [x] Исключить generic hack-back policy из intelligence feed с регрессионным тестом
 - [x] Зафиксировать первый recorded SRI snapshot: 53.8 ±3.1, data quality 30%, 1 automated metric (2026-08-16)
 - [x] Обновить Quantum Volume: 1,500 → 8,388,608 по первичному результату Quantinuum; перекалибровать порог до 10M и вывести source link в SRI ledger
+- [x] Исправить открытие SRI methodology modal и визуально проверить provenance links в ledger (ARC Prize, QuEra, Quantinuum, FIA)
+- [x] Восстановить historical robotics sparkline после точечной Quantum Volume калибровки
