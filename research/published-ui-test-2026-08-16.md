@@ -57,3 +57,7 @@ HTML-кнопка **ASK JARVIS** остаётся доступной и реаг
 ## Public security and API checks
 
 Production homepage отвечает по HTTPS с HSTS, CSP, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN` и `Referrer-Policy: strict-origin-when-cross-origin`. Публичный GET `news.stats` вернул HTTP 200 и согласованный набор статистики с общим количеством 10 981. Неавторизованный запрос к `bookmarks.ids` корректно заблокирован HTTP 401 (`UNAUTHORIZED`), что подтверждает защиту private read-later API.
+
+## Persistent scenario state
+
+После повторного открытия production-домена ранее выбранный **Optimistic** countdown-сценарий сохранился: header остался в состоянии `OPTIMISTIC`, target — 85%, а таймер показывает 3 года 26 дней. Лента также восстановилась в `LIVE` с 20 статьями, что подтверждает persistence сценария без регрессии загрузки.
