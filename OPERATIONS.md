@@ -37,6 +37,8 @@ the trend model and the JARVIS prompt. Do not duplicate a value in a component.
 5. Run `pnpm verify`, then open the index trend modal and confirm that the
    displayed SRI, uncertainty band and scenario dates are coherent.
 
+The owner can also use **Data Update Control → Manual Metric Review** to submit a reviewed value, publisher and HTTPS primary-source URL. The same server validation, provenance journal and SRI snapshot rules apply.
+
 The header shows `STALE` when inputs have passed their freshness threshold.
 Never hide or reset this signal merely to make the dashboard look current.
 
