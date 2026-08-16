@@ -53,3 +53,7 @@ HTML-кнопка **ASK JARVIS** остаётся доступной и реаг
 ## Auth and audio prerequisites
 
 Повторная проверка `auth.me` на production-домене вернула HTTP 200 и пустого пользователя: текущая browser-сессия действительно не авторизована. Поэтому private bookmark e2e невозможно выполнить без входа и это не является дефектом публичного UI. Браузер поддерживает `speechSynthesis`, `AudioContext` и `mediaDevices`; страница работает в secure context. Технические предпосылки для JARVIS audio выполнены, а фактическая слышимость требует ручного подтверждения пользователя на устройстве с активным аудиоканалом.
+
+## Public security and API checks
+
+Production homepage отвечает по HTTPS с HSTS, CSP, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN` и `Referrer-Policy: strict-origin-when-cross-origin`. Публичный GET `news.stats` вернул HTTP 200 и согласованный набор статистики с общим количеством 10 981. Неавторизованный запрос к `bookmarks.ids` корректно заблокирован HTTP 401 (`UNAUTHORIZED`), что подтверждает защиту private read-later API.
