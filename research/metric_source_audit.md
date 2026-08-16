@@ -15,3 +15,7 @@ Decision: preserve verified:false for all candidate sources and retain the UI fr
 - ARC-AGI-2 official page: https://arcprize.org/arc-agi/2. It documents the 85% target and public/semi-private/private evaluation sets, but no stable public leaderboard value endpoint; it remains manual-only until such an endpoint exists.
 - Epoch AI SWE-bench methodology: https://epoch.ai/benchmarks/swe-bench-verified. It describes a 484-sample evaluation variant and versioned methodology, but the page is prose rather than a stable numeric API.
 - Epoch AI Machine Learning Hardware: https://epoch.ai/data/machine-learning-hardware. It documents official CSV availability at `https://epoch.ai/data/ml_hardware.csv`, updated 2026-08-13, and its CC BY 4.0 terms. It can support a future explicitly documented cost-per-performance calculation, but must not replace the $/PetaFLOP metric without a defined, reviewable derivation.
+
+### Probe run — 2026-08-16
+
+`pnpm metrics:probe` checked four candidate sources and accepted none: SWE-bench `verified.json` returned HTTP 404; ARC Prize, Epoch AI Benchmarking Hub and Epoch AI Machine Learning Hardware returned HTTP 200 but their current client-rendered pages did not match the configured extractors. No source was allowlisted and no SRI value was changed. This preserves the conservative policy: stale verified values are preferable to unverified scraped values.

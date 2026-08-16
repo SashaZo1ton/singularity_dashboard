@@ -69,3 +69,8 @@
 - [x] Статус ленты различает SYNCING, LIVE и OFFLINE; первая загрузка больше не выглядит как ошибка сети
 - [x] Усилен фильтр tutorial-материалов и спекулятивного stock-шума; добавлены регрессионные тесты
 - [x] Статус устаревших SRI-данных явно маркируется в шапке
+
+## Операционная готовность — Aug 2026
+
+- [x] Подготовить OPERATIONS.md: безопасное обновление данных, alerts, quality gate и production checklist
+- [x] Установить production canonical URL для sitemap, robots и social metadata
