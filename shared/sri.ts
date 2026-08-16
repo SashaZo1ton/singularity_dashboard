@@ -335,10 +335,11 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
       {
         id: "autonomy_level",
         name: "Autonomy Level",
-        current: 4.8,
+        current: 2.5,
         threshold: 5.0,
         unit: "level (1-5)",
-        description: "Full autonomy = Level 5",
+        description:
+          "Internal maturity rubric; not a standardized autonomy taxonomy",
         plausibleMin: 1,
         plausibleMax: 5,
         verifiedAt: "2026-03-14",

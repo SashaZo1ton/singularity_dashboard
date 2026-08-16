@@ -90,3 +90,4 @@
 - [x] Обновить fusion investment: 11.2 → 14.24 млрд долларов по FIA Global Fusion Industry Report 2026 (2026-08-16)
 
 - [x] Принять решение: Manus Forge остаётся production runtime; portability реализуется через будущие узкие server-side adapters
+- [x] Скорректировать субъективный autonomy level: 4.8 → 2.5, явно обозначить его как internal maturity rubric, не как стандартизованную шкалу
