@@ -140,6 +140,10 @@ export const MANUAL_ONLY: Partial<Record<MetricId, string>> = {
 export const MANUAL_REFERENCES: Partial<
   Record<MetricId, { label: string; homepage: string }>
 > = {
+  quantum_volume: {
+    label: "Quantinuum",
+    homepage: "https://www.quantinuum.com/blog/quantum-volume-milestone",
+  },
   logical_qubits: {
     label: "QuEra",
     homepage:

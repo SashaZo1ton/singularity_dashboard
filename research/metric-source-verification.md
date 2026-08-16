@@ -15,3 +15,11 @@
 
 - First recorded snapshot: SRI 53.8 ±3.1, data quality 30%, 1 automated metric.
 - The historical chart now has an auditable observed baseline; it will gain one upserted observation per active daily update run.
+
+### Quantum Volume source review — 2026-08-16
+
+- Primary source: https://www.quantinuum.com/blog/quantum-volume-milestone
+- Quantinuum reported System Model H2 Quantum Volume of 2^23 = 8,388,608 on 2025-05-12.
+- Existing SRI value is 1,500 and requires a manual review because QV is a vendor-specific benchmark; do not overwrite without reconciling the dashboard scaling and threshold semantics.
+- Manual update applied: quantum_volume 1,500 → 8,388,608; threshold recalibrated to 10,000,000 to retain meaningful progress scaling.
+- Source reference added to SRI ledger: Quantinuum System Model H2, reported 2025-05-12.
