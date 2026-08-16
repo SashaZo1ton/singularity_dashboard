@@ -48,7 +48,7 @@
 
 ## Backlog — продукт
 
-- [ ] Финальная mobile-полировка header, фильтров ленты и интерактивных панелей
+- [x] Финальная mobile-полировка header, фильтров ленты и интерактивных панелей
 - [x] News bookmarking / read-later
 - [ ] Push-уведомления о breakthrough alerts
 - [x] Панель владельца: управление порогами и категориями alert-уведомлений, статус источников SRI
@@ -59,4 +59,5 @@
 - [ ] Перенести rate limit в Redis/KV при запуске на нескольких инстансах
 - [ ] Принять решение: Manus Forge или адаптер для LLM/storage/notifications
 - [ ] Самостоятельно хостить ambient audio и OG image вместо Manus CDN
-- [ ] Устранить оставшиеся lint warnings в платформенном \_core-слое
+- [x] Устранить оставшиеся lint warnings в платформенном \_core-слое
+- [x] Устранены предупреждения lint в клиентских эффектах, Audio и Web Speech hooks; pnpm lint проходит без предупреждений

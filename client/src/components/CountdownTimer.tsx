@@ -203,7 +203,7 @@ export function CountdownTimer({ estimate }: CountdownTimerProps) {
       }
     }, 10);
     return () => clearInterval(interval);
-  }, []);
+  }, [playTickSound]);
 
   const d1 = hovered ? "4s" : "20s";
   const d2 = hovered ? "3s" : "14s";
@@ -212,7 +212,7 @@ export function CountdownTimer({ estimate }: CountdownTimerProps) {
   return (
     <div
       className="relative mx-auto cursor-pointer"
-      style={{ width: "min(340px, 90vw)", aspectRatio: "1 / 1" }}
+      style={{ width: "min(340px, calc(100vw - 32px))", aspectRatio: "1 / 1" }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >

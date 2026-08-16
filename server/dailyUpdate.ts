@@ -15,6 +15,15 @@ import { recordSRISnapshot } from "./metrics/snapshots";
 // DAILY UPDATE SYSTEM
 // ============================================================
 
+type NewsStats = Awaited<ReturnType<typeof getNewsStats>>;
+type BreakthroughScan = Awaited<ReturnType<typeof scanForBreakthroughs>>;
+type RecentBreakthrough = {
+  title: string;
+  severity: string;
+  score: number;
+  category: string;
+};
+
 export interface DailyUpdateResult {
   timestamp: string;
   news: {
@@ -73,10 +82,10 @@ export async function runDailyUpdate(
 
   // Step 2: Scan for breakthroughs
   console.log("[DailyUpdate] Step 2: Scanning for breakthroughs...");
-  let breakthroughResult = {
+  let breakthroughResult: BreakthroughScan = {
     scanned: 0,
     breakthroughs: 0,
-    alerts: [] as any[],
+    alerts: [],
   };
   try {
     breakthroughResult = await scanForBreakthroughs();
@@ -101,13 +110,8 @@ export async function runDailyUpdate(
 
   // Step 4: Gather statistics
   console.log("[DailyUpdate] Step 4: Gathering statistics...");
-  let newsStats = { total: 0, byCategory: [] as any[], bySource: [] as any[] };
-  let recentBreakthroughs: {
-    title: string;
-    severity: string;
-    score: number;
-    category: string;
-  }[] = [];
+  let newsStats: NewsStats = { total: 0, byCategory: [], bySource: [] };
+  let recentBreakthroughs: RecentBreakthrough[] = [];
 
   try {
     newsStats = await getNewsStats();
@@ -202,7 +206,7 @@ interface ReportData {
   newsResult: { added: number; updated: number; errors: number };
   breakthroughResult: { scanned: number; found: number };
   notificationResult: { sent: number; failed: number };
-  newsStats: { total: number; byCategory: any[]; bySource: any[] };
+  newsStats: NewsStats;
   recentBreakthroughs: {
     title: string;
     severity: string;
@@ -241,22 +245,22 @@ function generateDailyReport(data: ReportData): {
     robotics: "🦾",
     fusion: "☢️",
     compute: "💻",
+    cybersecurity: "🔐",
     general: "📰",
   };
 
   // Build category stats
   const categoryLines = data.newsStats.byCategory
     .map(
-      (c: any) =>
-        `  ${categoryEmoji[c.category] || "📄"} ${c.category}: ${c.count}`
+      c => `  ${categoryEmoji[c.category] || "📄"} ${c.category}: ${c.count}`
     )
     .join("\n");
 
   // Build source stats
   const sourceLines = data.newsStats.bySource
-    .sort((a: any, b: any) => b.count - a.count)
+    .sort((a, b) => b.count - a.count)
     .slice(0, 5)
-    .map((s: any) => `  • ${s.source}: ${s.count}`)
+    .map(s => `  • ${s.source}: ${s.count}`)
     .join("\n");
 
   // Build breakthroughs section

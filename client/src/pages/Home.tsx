@@ -108,11 +108,11 @@ export default function Home() {
     if (isInitialized && !isMuted) {
       playSystemVoice();
     }
-  }, [isInitialized]);
+  }, [isInitialized, isMuted, playSystemVoice]);
 
   return (
     <div
-      className="min-h-[100dvh] lg:h-[100dvh] w-screen flex flex-col bg-[#030810] text-cyan-500 selection:bg-cyan-500/30 overflow-x-hidden"
+      className="min-h-[100dvh] lg:h-[100dvh] w-full max-w-[100dvw] flex flex-col bg-[#030810] text-cyan-500 selection:bg-cyan-500/30 overflow-x-hidden"
       onClick={!isInitialized ? initAudio : undefined}
     >
       {/* SEO: visually hidden H2 for crawlers */}
@@ -249,9 +249,9 @@ export default function Home() {
       </header>
 
       {/* === MAIN CONTENT === */}
-      <main className="flex-none lg:flex-1 min-h-0 p-2 sm:p-3 lg:p-4 grid grid-cols-1 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4 relative z-10 overflow-visible lg:overflow-hidden">
+      <main className="flex-none lg:flex-1 min-h-0 p-2 sm:p-3 lg:p-4 grid grid-cols-1 lg:grid-cols-4 min-w-0 gap-2 sm:gap-3 lg:gap-4 relative z-10 overflow-visible lg:overflow-hidden">
         {/* LEFT COLUMN: AI Radar + Compute Chart */}
-        <div className="flex flex-col gap-2 sm:gap-3 lg:gap-4 h-auto lg:h-full order-2 lg:order-1">
+        <div className="flex flex-col min-w-0 gap-2 sm:gap-3 lg:gap-4 h-auto lg:h-full order-2 lg:order-1">
           {/* AI Panel */}
           <div
             onClick={() => {
@@ -331,7 +331,7 @@ export default function Home() {
         </div>
 
         {/* Center Column: The Core (Double Width) */}
-        <div className="lg:col-span-2 flex flex-col gap-3 sm:gap-4 lg:gap-6 h-auto lg:h-full relative order-1 lg:order-2">
+        <div className="lg:col-span-2 flex min-w-0 flex-col gap-3 sm:gap-4 lg:gap-6 h-auto lg:h-full relative order-1 lg:order-2">
           {/* 3D Core Visualization */}
           <div className="flex-[2] relative min-h-[250px] sm:min-h-[300px] lg:min-h-0 rounded-lg border border-cyan-500/10 bg-transparent lg:overflow-hidden">
             {/*
@@ -343,7 +343,7 @@ export default function Home() {
               scenario selection was unreachable on mobile.
             */}
             <div className="lg:absolute lg:inset-0 flex flex-col items-center justify-center py-3 lg:py-0 lg:pointer-events-none">
-              <div className="px-4 sm:px-8 py-2 pointer-events-auto flex flex-col items-center gap-2 w-full max-w-[420px]">
+              <div className="px-2 sm:px-8 py-2 pointer-events-auto flex min-w-0 flex-col items-center gap-2 w-full max-w-[420px]">
                 <CountdownTimer estimate={activeEstimate} />
                 <ScenarioSwitcher
                   activeScenario={activeScenario}
@@ -398,7 +398,7 @@ export default function Home() {
         </div>
 
         {/* RIGHT COLUMN: Robotics & Fusion */}
-        <div className="flex flex-col gap-2 sm:gap-3 lg:gap-4 h-auto lg:h-full order-3 lg:order-3">
+        <div className="flex min-w-0 flex-col gap-2 sm:gap-3 lg:gap-4 h-auto lg:h-full order-3 lg:order-3">
           {/* Robotics Panel — HUD Blueprint Style */}
           <div
             onClick={() => {

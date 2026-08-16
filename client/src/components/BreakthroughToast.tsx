@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
 import { useSession } from "@/hooks/useSession";
@@ -10,16 +10,6 @@ import {
   AlertCircle,
   Info,
 } from "lucide-react";
-
-interface Alert {
-  id: number;
-  severity: "low" | "medium" | "high" | "critical";
-  category: string;
-  score: number;
-  title: string;
-  articleUrl: string;
-  isAcknowledged: boolean;
-}
 
 const SEVERITY_CONFIG = {
   critical: {
@@ -53,7 +43,6 @@ const SEVERITY_CONFIG = {
 };
 
 export function BreakthroughToast() {
-  const [visibleAlerts, setVisibleAlerts] = useState<Alert[]>([]);
   const [dismissedIds, setDismissedIds] = useState<Set<number>>(new Set());
   const { playClickSound } = useAudioEngine();
 
@@ -66,18 +55,17 @@ export function BreakthroughToast() {
   const { isOwner } = useSession();
   const acknowledgeMutation = trpc.alerts.acknowledge.useMutation();
 
-  // Update visible alerts when new ones come in
-  useEffect(() => {
-    if (alerts) {
-      const newAlerts = alerts.filter(
-        a =>
-          !dismissedIds.has(a.id) &&
-          (a.severity === "critical" || a.severity === "high")
-      );
-      setVisibleAlerts(newAlerts.slice(0, 3)); // Show max 3 toasts
-    }
-  }, [alerts, dismissedIds]);
-
+  const visibleAlerts = useMemo(
+    () =>
+      (alerts ?? [])
+        .filter(
+          alert =>
+            !dismissedIds.has(alert.id) &&
+            (alert.severity === "critical" || alert.severity === "high")
+        )
+        .slice(0, 3),
+    [alerts, dismissedIds]
+  );
   const handleDismiss = (alertId: number) => {
     playClickSound();
     // Dismissal is always local so any visitor can clear a toast. Marking the

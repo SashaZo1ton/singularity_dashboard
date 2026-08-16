@@ -8,3 +8,10 @@ Probe result: all four candidate automated sources remain disabled because extra
 - Epoch AI hardware page https://epoch.ai/data/machine-learning-hardware documents the CSV https://epoch.ai/data/ml_hardware.csv. It exposes price and performance columns, but project-specific $/PetaFLOP needs a reviewed derivation before ingestion.
 
 Decision: preserve verified:false for all candidate sources and retain the UI freshness badge rather than ingesting unvalidated values.
+
+## Official-source check — 2026-08-16
+
+- SWE-bench Verified official leaderboard: https://www.swebench.com/verified.html. The human-validated benchmark consists of 500 instances; the rendered page does not expose the candidate `/verified.json` endpoint as a documented public API, so it remains unverified for automated ingestion.
+- ARC-AGI-2 official page: https://arcprize.org/arc-agi/2. It documents the 85% target and public/semi-private/private evaluation sets, but no stable public leaderboard value endpoint; it remains manual-only until such an endpoint exists.
+- Epoch AI SWE-bench methodology: https://epoch.ai/benchmarks/swe-bench-verified. It describes a 484-sample evaluation variant and versioned methodology, but the page is prose rather than a stable numeric API.
+- Epoch AI Machine Learning Hardware: https://epoch.ai/data/machine-learning-hardware. It documents official CSV availability at `https://epoch.ai/data/ml_hardware.csv`, updated 2026-08-13, and its CC BY 4.0 terms. It can support a future explicitly documented cost-per-performance calculation, but must not replace the $/PetaFLOP metric without a defined, reviewable derivation.

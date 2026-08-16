@@ -310,16 +310,17 @@ export function NewsFeed() {
     // Cancel any pending exit timer
     if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
 
-    // Start exit phase
-    setListPhase("exiting");
-    exitTimerRef.current = setTimeout(() => {
-      setListKey(k => k + 1);
-      setListPhase("entering");
-      // After enter animation completes, go idle
-      exitTimerRef.current = setTimeout(() => setListPhase("idle"), 400);
-    }, 180); // matches news-list-fade-out duration
+    const transitionStartTimer = window.setTimeout(() => {
+      setListPhase("exiting");
+      exitTimerRef.current = setTimeout(() => {
+        setListKey(k => k + 1);
+        setListPhase("entering");
+        exitTimerRef.current = setTimeout(() => setListPhase("idle"), 400);
+      }, 180);
+    }, 0);
 
     return () => {
+      clearTimeout(transitionStartTimer);
       if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
     };
   }, [activeFilter, timeRange, sortBy, minRelevance, showSaved]);
