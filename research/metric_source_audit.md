@@ -23,3 +23,18 @@ Decision: preserve verified:false for all candidate sources and retain the UI fr
 ### Manual verification — ARC-AGI-2 (2026-08-16)
 
 Official ARC Prize Results page listed GPT-5.6 Sol at 92.5% on ARC-AGI-2 (dated 2026-07-09). The hand-maintained `arc_agi_2` input was updated from 77.1% to 92.5% through `pnpm metrics:update arc_agi_2`; its verification date is now 2026-08-16. The candidate ARC Prize scraper remains unverified because the probe extractor does not yet target the current rendered leaderboard safely.
+
+### SWE-bench review — 2026-08-16
+
+The official leaderboard page confirms the benchmark's methodology but its current row values are rendered client-side and were not reproducibly retrievable by the configured probe or a lightweight static fetch. No SWE-bench value was changed. This avoids replacing a previously reviewed number with a search snippet or an unverified scrape.
+
+### GPQA review — 2026-08-16
+
+Epoch AI Benchmarking Hub confirms the GPQA Diamond methodology and a documented Grok 4 run at 87% (±2%), but the page does not supply a directly comparable current record for the dashboard metric. The existing 95.8% value was not changed without a direct, method-compatible primary record.
+
+### Quantum and fusion source review — 2026-08-16
+
+- ITER states its target is 500 MW fusion output and documents that the magnetic-confinement power record belongs to JET: https://www.iter.org/few-lines
+- Los Alamos explains fusion-gain baselines and reports JET at Q=0.67 in its overview: https://www.lanl.gov/media/publications/national-security-science/fusion-from-then-to-now
+- Fusion Industry Association announced its 2026 Global Fusion Industry Report and cited nearly USD 4.5B annual private investment: https://www.fusionindustryassociation.org/fia-launches-the-2026-global-fusion-industry-report-in-new-york-city-washington-d-c-and-london/
+- No quantum metric was changed: the search returned no single official, comparable cross-vendor logical-qubit, error-rate or quantum-volume series.
