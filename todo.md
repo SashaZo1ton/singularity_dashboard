@@ -104,3 +104,4 @@
 - [x] Восстановить historical robotics sparkline после точечной Quantum Volume калибровки
 - [x] Уточнить fusion HUD: заменить неоднозначный ITER label на MULTI-SOURCE и добавить контекст разделённых experimental / construction метрик
 - [x] Стабилизировать owner access-тест metrics.refresh: изолировать его от outbound ingestion mock-ом
+- [x] Обновить Unit Cost: $15,000 → $13,500 по официальной базовой цене Unitree G1; явно обозначить показатель как per-model proxy и вывести manual source link

@@ -23,3 +23,9 @@
 - Existing SRI value is 1,500 and requires a manual review because QV is a vendor-specific benchmark; do not overwrite without reconciling the dashboard scaling and threshold semantics.
 - Manual update applied: quantum_volume 1,500 → 8,388,608; threshold recalibrated to 10,000,000 to retain meaningful progress scaling.
 - Source reference added to SRI ledger: Quantinuum System Model H2, reported 2025-05-12.
+
+### Unitree G1 unit-cost source review — 2026-08-16
+
+- Primary source: https://shop.unitree.com/products/unitree-g1
+- Official base list price: US$13,500, excluding tax and shipping.
+- Applied manual update: humanoid_unit_cost 15,000 → 13,500. This is a Unitree G1 per-model proxy, not a blended fleet-cost series.

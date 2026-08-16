@@ -322,13 +322,14 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
       {
         id: "humanoid_unit_cost",
         name: "Unit Cost",
-        current: 15000,
+        current: 13500,
         threshold: 5000,
         unit: "$",
-        description: "Cost per humanoid unit (lower = better)",
+        description:
+          "Unitree G1 base list-price proxy (lower = better; not a blended fleet cost)",
         plausibleMin: 100,
         plausibleMax: 10000000,
-        verifiedAt: "2026-03-14",
+        verifiedAt: "2026-08-16",
         provenance: "reported",
         inverse: true,
       },
