@@ -448,10 +448,11 @@ export default function Home() {
                     {SINGULARITY_DATA.robotics.humanoidsProduced.toLocaleString()}
                   </div>
                   <div
+                    title="Project estimate; see SRI methodology for provenance"
                     className="text-[7px] sm:text-[8px] text-cyan-500/40 tracking-[0.2em] mt-0.5"
                     style={{ fontFamily: "Space Grotesk, sans-serif" }}
                   >
-                    ACTIVE HUMANOIDS
+                    PROJECT EST. UNITS
                   </div>
 
                   {/* Mini production growth sparkline */}
