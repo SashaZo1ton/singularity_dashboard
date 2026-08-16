@@ -145,3 +145,12 @@
 - [x] P2: синхронизировать sitemap changefreq с фактической freshness SRI-метрик (weekly + regression test)
 - [x] P2: добавить CI dependency audit, public-domain smoke test и coverage policy
 - [ ] P3: выполнить bundle analysis и оптимизировать vendor chunk без разрыва React graph
+
+## Финальное тестирование опубликованной версии — Aug 2026
+
+- [x] Проверить загрузку основного домена, HUD, таймер и SRI methodology
+- [x] Проверить фильтры ленты, публичное auth-gated состояние Saved и ключевые интерактивные сценарии
+- [x] Проверить mobile viewport, browser console и критические public endpoints
+
+- [ ] Выполнить e2e-проверку добавления и удаления bookmark в авторизованной пользовательской сессии
+- [ ] Вручную подтвердить аудиовыход ASK JARVIS в браузере с включённым звуком
