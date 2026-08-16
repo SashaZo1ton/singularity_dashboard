@@ -106,3 +106,12 @@ adapters before moving to a non-Manus host.
 - [ ] Alert policy reviewed by the owner
 - [ ] Canonical domain configured in `VITE_PUBLIC_SITE_URL`
 - [ ] A checkpoint is saved before using the Publish button
+
+## Deferred production integrations
+
+| Capability                | Required configuration                          | Current safe fallback                                     | Enable only when                                                                          |
+| ------------------------- | ----------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Background Web Push       | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`         | Browser notifications while the dashboard tab is inactive | The owner explicitly wants alerts after a tab is closed and supplies VAPID keys securely. |
+| Distributed rate limiting | `REDIS_URL` or a compatible managed KV endpoint | In-memory per-instance limits                             | The app is deployed to multiple concurrent instances or needs globally consistent quotas. |
+
+Do not add either value to source control. Configure them through the deployment secret manager, then add an integration-specific test before enabling the corresponding feature.
