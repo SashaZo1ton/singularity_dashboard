@@ -23,41 +23,6 @@ const RETRIABLE_ERRORS = ["network", "audio-capture", "not-allowed"];
 
 // Max retry attempts before giving up
 const MAX_RETRY_ATTEMPTS = 3;
-interface SpeechRecognitionAlternative {
-  transcript: string;
-}
-interface SpeechRecognitionResultLike {
-  isFinal: boolean;
-  [index: number]: SpeechRecognitionAlternative;
-}
-interface SpeechRecognitionEventLike {
-  resultIndex: number;
-  results: { length: number; [index: number]: SpeechRecognitionResultLike };
-}
-interface SpeechRecognitionErrorEventLike {
-  error: string;
-}
-interface SpeechRecognitionInstance {
-  continuous: boolean;
-  interimResults: boolean;
-  lang: string;
-  maxAlternatives: number;
-  onstart: (() => void) | null;
-  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
-  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-}
-interface SpeechRecognitionConstructor {
-  new (): SpeechRecognitionInstance;
-}
-type SpeechRecognitionWindow = Window &
-  typeof globalThis & {
-    webkitSpeechRecognition?: SpeechRecognitionConstructor;
-    SpeechRecognition?: SpeechRecognitionConstructor;
-  };
-
 const RETRY_DELAY_MS = 2000;
 
 export interface UseWakeWordReturn {
@@ -79,12 +44,9 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
   const [error, setError] = useState<string | null>(null);
   const [lastTranscript, setLastTranscript] = useState("");
 
-  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
-  const initRecognitionRef = useRef<() => SpeechRecognitionInstance | null>(
-    () => null
-  );
+  const recognitionRef = useRef<any>(null);
   const isListeningRef = useRef(false);
-  const restartTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const restartTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const retryCountRef = useRef(0);
   const shouldBeListeningRef = useRef(false);
 
@@ -125,9 +87,8 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
     }
 
     const SpeechRecognition =
-      (window as SpeechRecognitionWindow).webkitSpeechRecognition ||
-      (window as SpeechRecognitionWindow).SpeechRecognition;
-    if (!SpeechRecognition) return null;
+      (window as any).webkitSpeechRecognition ||
+      (window as any).SpeechRecognition;
     const recognition = new SpeechRecognition();
 
     // Configure for continuous listening
@@ -143,7 +104,7 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
       setError(null);
     };
 
-    recognition.onresult = (event: SpeechRecognitionEventLike) => {
+    recognition.onresult = (event: any) => {
       // Safety check for event and results
       if (!event || !event.results) {
         return;
@@ -185,7 +146,7 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
       }
     };
 
-    recognition.onerror = (event: SpeechRecognitionErrorEventLike) => {
+    recognition.onerror = (event: any) => {
       const errorCode = event.error;
 
       // Ignore "no-speech" and "aborted" errors - they're normal
@@ -196,7 +157,7 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
             if (shouldBeListeningRef.current && recognitionRef.current) {
               try {
                 recognitionRef.current.start();
-              } catch (_e) {
+              } catch (e) {
                 // Ignore if already started
               }
             }
@@ -225,15 +186,15 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
           if (shouldBeListeningRef.current && recognitionRef.current) {
             try {
               recognitionRef.current.start();
-            } catch (_e) {
+            } catch (e) {
               // If start fails, try reinitializing
               recognitionRef.current = null;
               if (shouldBeListeningRef.current) {
-                recognitionRef.current = initRecognitionRef.current();
+                recognitionRef.current = initRecognition();
                 if (recognitionRef.current) {
                   try {
                     recognitionRef.current.start();
-                  } catch (_e2) {
+                  } catch (e2) {
                     // Give up
                     const msg = getErrorMessage(errorCode);
                     if (msg) setError(msg);
@@ -270,7 +231,7 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
           if (shouldBeListeningRef.current && recognitionRef.current) {
             try {
               recognitionRef.current.start();
-            } catch (_e) {
+            } catch (e) {
               // Ignore if already started
             }
           }
@@ -280,10 +241,6 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
 
     return recognition;
   }, [containsWakeWord, onWakeWordDetected, state, getErrorMessage]);
-
-  useEffect(() => {
-    initRecognitionRef.current = initRecognition;
-  }, [initRecognition]);
 
   const startListening = useCallback(() => {
     if (!isSpeechRecognitionSupported()) {
@@ -299,7 +256,7 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
 
     // Initialize if needed
     if (!recognitionRef.current) {
-      recognitionRef.current = initRecognitionRef.current();
+      recognitionRef.current = initRecognition();
     }
 
     if (recognitionRef.current && !isListeningRef.current) {
@@ -313,13 +270,13 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
           setState("listening");
         } else {
           // Try reinitializing
-          recognitionRef.current = initRecognitionRef.current();
+          recognitionRef.current = initRecognition();
           if (recognitionRef.current) {
             try {
               recognitionRef.current.start();
               setState("listening");
               setError(null);
-            } catch (_e2) {
+            } catch (e2) {
               setError("Не удалось запустить распознавание речи");
               setState("error");
             }
@@ -327,7 +284,7 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
         }
       }
     }
-  }, []);
+  }, [initRecognition]);
 
   const stopListening = useCallback(() => {
     shouldBeListeningRef.current = false;
@@ -342,7 +299,7 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
     if (recognitionRef.current) {
       try {
         recognitionRef.current.stop();
-      } catch (_e) {
+      } catch (e) {
         // Ignore errors when stopping
       }
     }
@@ -362,7 +319,7 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
       if (recognitionRef.current) {
         try {
           recognitionRef.current.stop();
-        } catch (_e) {
+        } catch (e) {
           // Ignore
         }
       }

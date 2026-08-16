@@ -1,25 +1,17 @@
 import { useState, useEffect, useCallback } from "react";
-import { Mic, Loader2, Volume2, X, Radio, CircleOff } from "lucide-react";
+import {
+  Mic,
+  MicOff,
+  Loader2,
+  Volume2,
+  X,
+  Radio,
+  CircleOff,
+} from "lucide-react";
 import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
 import { useWakeWord } from "@/hooks/useWakeWord";
 import { trpc } from "@/lib/trpc";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
-
-/**
- * Bar heights for the idle "listening for wake word" indicator, in px.
- * Fixed rather than randomised so the bars stay put across re-renders — the
- * CSS `animate-pulse` supplies the motion.
- */
-const IDLE_BAR_HEIGHTS = [10, 16, 12, 18, 9];
-
-/**
- * Per-bar weights for the recording level meter. A static asymmetric profile
- * scaled by the live `audioLevel` reads as a spectrum without making render
- * impure — the amplitude is real, only the shape is fixed.
- */
-const LEVEL_BAR_PROFILE = [
-  0.35, 0.55, 0.78, 0.94, 1.0, 0.88, 0.72, 0.9, 0.98, 0.7, 0.5, 0.32,
-];
 
 interface VoiceControlProps {
   onResponse?: (response: string) => void;
@@ -62,10 +54,12 @@ export function VoiceControl({
   }, [startRecording]);
 
   const {
+    state: wakeWordState,
     isListening: isWakeWordListening,
     startListening: startWakeWord,
     stopListening: stopWakeWord,
     error: wakeWordError,
+    lastTranscript: wakeWordTranscript,
   } = useWakeWord(handleWakeWordDetected);
 
   const processVoiceMutation = trpc.jarvis.processVoice.useMutation({
@@ -229,6 +223,8 @@ export function VoiceControl({
     selectedModel,
   ]);
 
+  const isActive = state === "recording" || isProcessing || isSpeaking;
+
   return (
     <div className={`relative flex items-center gap-1 sm:gap-2 ${className}`}>
       {/* Wake Word Toggle Button */}
@@ -380,12 +376,12 @@ export function VoiceControl({
               !isSpeaking && (
                 <div className="flex items-center justify-center gap-2 py-2">
                   <div className="flex gap-1">
-                    {IDLE_BAR_HEIGHTS.map((height, i) => (
+                    {[...Array(5)].map((_, i) => (
                       <div
                         key={i}
                         className="w-1 bg-green-400 rounded-full animate-pulse"
                         style={{
-                          height: `${height}px`,
+                          height: `${8 + Math.random() * 12}px`,
                           animationDelay: `${i * 0.1}s`,
                         }}
                       />
@@ -400,12 +396,12 @@ export function VoiceControl({
             {/* Recording Visualization */}
             {state === "recording" && (
               <div className="flex items-center justify-center gap-1 h-10 sm:h-8">
-                {LEVEL_BAR_PROFILE.map((weight, i) => (
+                {[...Array(12)].map((_, i) => (
                   <div
                     key={i}
                     className="w-1.5 sm:w-1 bg-cyan-400 rounded-full transition-all duration-75"
                     style={{
-                      height: `${Math.max(4, audioLevel * 0.8 * weight)}px`,
+                      height: `${Math.max(4, Math.random() * audioLevel * 0.8)}px`,
                       opacity: 0.5 + audioLevel / 200,
                     }}
                   />

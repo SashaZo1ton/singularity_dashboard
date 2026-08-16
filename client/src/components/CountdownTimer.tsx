@@ -1,6 +1,10 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
-import { type ScenarioEstimate } from "@shared/sri";
+import {
+  type ScenarioType,
+  extrapolateSingularityDateForScenario,
+  calculateSRI,
+} from "@/lib/sriCalculator";
 
 // ─────────────────────────────────────────────────────────────
 //  CountdownTimer — single square SVG, perfect circles
@@ -138,18 +142,10 @@ function generateRadialLines() {
 }
 
 interface CountdownTimerProps {
-  /**
-   * The active scenario's projection, computed once by the page.
-   *
-   * This component used to call `calculateSRI()` and re-extrapolate on its own,
-   * which meant it ignored ingested values and the recorded history that the
-   * headline figure and the trend chart both use — the clock could disagree
-   * with the number directly above it. One estimate, passed down.
-   */
-  estimate: ScenarioEstimate;
+  scenario?: ScenarioType;
 }
 
-export function CountdownTimer({ estimate }: CountdownTimerProps) {
+export function CountdownTimer({ scenario = "base" }: CountdownTimerProps) {
   const { playTickSound, speakTime } = useAudioEngine();
   const lastMinuteRef = useRef<number>(-1);
   const [hovered, setHovered] = useState(false);
@@ -167,8 +163,10 @@ export function CountdownTimer({ estimate }: CountdownTimerProps) {
   const targetDateRef = useRef<number>(0);
 
   useEffect(() => {
-    targetDateRef.current = estimate.date.getTime();
-  }, [estimate.date]);
+    const sri = calculateSRI();
+    const targetDate = extrapolateSingularityDateForScenario(scenario, sri);
+    targetDateRef.current = targetDate.getTime();
+  }, [scenario]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -203,7 +201,7 @@ export function CountdownTimer({ estimate }: CountdownTimerProps) {
       }
     }, 10);
     return () => clearInterval(interval);
-  }, [playTickSound]);
+  }, []);
 
   const d1 = hovered ? "4s" : "20s";
   const d2 = hovered ? "3s" : "14s";
@@ -212,7 +210,7 @@ export function CountdownTimer({ estimate }: CountdownTimerProps) {
   return (
     <div
       className="relative mx-auto cursor-pointer"
-      style={{ width: "min(340px, calc(100vw - 32px))", aspectRatio: "1 / 1" }}
+      style={{ width: "min(340px, 90vw)", aspectRatio: "1 / 1" }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
@@ -553,24 +551,6 @@ export function CountdownTimer({ estimate }: CountdownTimerProps) {
             </text>
           </g>
         )}
-
-        {/* The band, not just the instant. The clock necessarily shows one
-            millisecond; this says how much of that precision is real. */}
-        <text
-          x={CX}
-          y={CY + 92}
-          textAnchor="middle"
-          dominantBaseline="middle"
-          fill="rgba(0,200,255,0.35)"
-          fontSize="7"
-          fontFamily="'Share Tech Mono', monospace"
-          letterSpacing="1.5"
-        >
-          {estimate.clamped ? "≥ " : ""}
-          {estimate.date.getUTCFullYear()} · RANGE{" "}
-          {estimate.earliest.getUTCFullYear()}–
-          {estimate.latest.getUTCFullYear()}
-        </text>
       </svg>
     </div>
   );

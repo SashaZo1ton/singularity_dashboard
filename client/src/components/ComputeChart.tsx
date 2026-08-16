@@ -111,7 +111,7 @@ export function ComputeChart() {
                 className="text-xl sm:text-2xl font-bold text-white hud-text-glow-subtle"
                 style={{ fontFamily: "Orbitron, sans-serif" }}
               >
-                {Math.round(compute.globalCompute / 1000)}K
+                155K
               </span>
               <span
                 className="text-[6px] text-cyan-500/40 tracking-wider"
@@ -123,9 +123,8 @@ export function ComputeChart() {
             <div
               className="text-[7px] text-cyan-500/30 mt-0.5"
               style={{ fontFamily: "Share Tech Mono, monospace" }}
-              title="Project estimate; see SRI methodology for provenance"
             >
-              PROJECT ESTIMATE · 2026
+              GLOBAL AI COMPUTE · 2026
             </div>
           </div>
 

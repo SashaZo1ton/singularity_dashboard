@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback } from "react";
 
 export type RecordingState = "idle" | "recording" | "processing";
 
@@ -21,12 +21,6 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
   const streamRef = useRef<MediaStream | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const animationFrameRef = useRef<number | null>(null);
-  const stateRef = useRef<RecordingState>("idle");
-  const monitorAudioLevelRef = useRef<() => void>(() => undefined);
-
-  useEffect(() => {
-    stateRef.current = state;
-  }, [state]);
 
   // Audio level monitoring
   const monitorAudioLevel = useCallback(() => {
@@ -40,16 +34,10 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
     const normalizedLevel = Math.min(100, (average / 128) * 100);
     setAudioLevel(normalizedLevel);
 
-    if (stateRef.current === "recording") {
-      animationFrameRef.current = requestAnimationFrame(() =>
-        monitorAudioLevelRef.current()
-      );
+    if (state === "recording") {
+      animationFrameRef.current = requestAnimationFrame(monitorAudioLevel);
     }
-  }, []);
-
-  useEffect(() => {
-    monitorAudioLevelRef.current = monitorAudioLevel;
-  }, [monitorAudioLevel]);
+  }, [state]);
 
   const startRecording = useCallback(async () => {
     try {
@@ -92,7 +80,6 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
 
       mediaRecorder.start(100); // Collect data every 100ms
       setState("recording");
-      stateRef.current = "recording";
 
       // Start monitoring audio levels
       monitorAudioLevel();
@@ -101,19 +88,17 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
         err instanceof Error ? err.message : "Failed to access microphone";
       setError(message);
       setState("idle");
-      stateRef.current = "idle";
     }
   }, [monitorAudioLevel]);
 
   const stopRecording = useCallback(async (): Promise<string | null> => {
     return new Promise(resolve => {
-      if (!mediaRecorderRef.current || stateRef.current !== "recording") {
+      if (!mediaRecorderRef.current || state !== "recording") {
         resolve(null);
         return;
       }
 
       setState("processing");
-      stateRef.current = "processing";
 
       // Stop audio level monitoring
       if (animationFrameRef.current) {
@@ -141,13 +126,11 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
           // Remove data URL prefix (e.g., "data:audio/webm;base64,")
           const base64Data = base64.split(",")[1];
           setState("idle");
-          stateRef.current = "idle";
           resolve(base64Data);
         };
         reader.onerror = () => {
           setError("Failed to process audio");
           setState("idle");
-          stateRef.current = "idle";
           resolve(null);
         };
         reader.readAsDataURL(audioBlob);
@@ -155,7 +138,7 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
 
       mediaRecorderRef.current.stop();
     });
-  }, []);
+  }, [state]);
 
   const cancelRecording = useCallback(() => {
     // Stop audio level monitoring
@@ -166,7 +149,7 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
     setAudioLevel(0);
 
     // Stop recording
-    if (mediaRecorderRef.current && stateRef.current === "recording") {
+    if (mediaRecorderRef.current && state === "recording") {
       mediaRecorderRef.current.stop();
     }
 
@@ -178,8 +161,7 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
 
     audioChunksRef.current = [];
     setState("idle");
-    stateRef.current = "idle";
-  }, []);
+  }, [state]);
 
   return {
     state,

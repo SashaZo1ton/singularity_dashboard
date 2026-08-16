@@ -1,6 +1,5 @@
 import { SINGULARITY_DATA } from "@/lib/data";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
-import { getFrontierModels } from "@/lib/aiPresentation";
 import { useEffect, useRef, useState } from "react";
 
 // Neural network node positions (relative 0-1)
@@ -36,9 +35,15 @@ for (let i = 4; i < 9; i++)
 for (let i = 9; i < 13; i++)
   for (let j = 13; j < 16; j++) CONNECTIONS.push([i, j]);
 
+// Model leaderboard data
+const MODELS = [
+  { name: "GPT-5.4", score: 85.2, bench: "SWE-bench", color: "#00F0FF" },
+  { name: "Gemini 3.1", score: 77.1, bench: "ARC-AGI-2", color: "#4DFFDF" },
+  { name: "Claude S5", score: 83.5, bench: "SWE-bench", color: "#7DF9FF" },
+];
+
 export function AIRadarChart() {
   const { playHoverSound } = useAudioEngine();
-  const models = getFrontierModels();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animRef = useRef<number>(0);
   const [pulsePhase, setPulsePhase] = useState(0);
@@ -201,7 +206,7 @@ export function AIRadarChart() {
         >
           FRONTIER MODELS
         </div>
-        {models.map((model, idx) => (
+        {MODELS.map((model, idx) => (
           <div key={idx} className="flex items-center gap-1.5">
             <span
               className="text-[7px] sm:text-[8px] text-cyan-300/80 w-[52px] truncate"

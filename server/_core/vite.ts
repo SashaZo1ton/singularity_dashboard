@@ -13,17 +13,8 @@ export async function setupVite(app: Express, server: Server) {
     allowedHosts: true as const,
   };
 
-  // vite.config.ts exports a factory (it varies plugins by command), so it has
-  // to be invoked rather than spread. Spreading a function yields an empty
-  // object, which would silently start the dev server with no aliases and no
-  // plugins.
-  const resolvedConfig =
-    typeof viteConfig === "function"
-      ? await viteConfig({ command: "serve", mode: "development" })
-      : viteConfig;
-
   const vite = await createViteServer({
-    ...resolvedConfig,
+    ...viteConfig,
     configFile: false,
     server: serverOptions,
     appType: "custom",
@@ -67,33 +58,10 @@ export function serveStatic(app: Express) {
     );
   }
 
-  /**
-   * Cache policy.
-   *
-   * Everything Vite emits into /assets carries a content hash, so a URL's bytes
-   * can never change — those are safe to cache for a year and immutably. The
-   * HTML document must not be cached, or a deploy leaves visitors pointed at
-   * asset URLs that no longer exist. Everything else (sitemap, robots, audio)
-   * gets a short shared cache.
-   */
-  app.use(
-    express.static(distPath, {
-      index: false,
-      setHeaders(res, filePath) {
-        if (filePath.includes(`${path.sep}assets${path.sep}`)) {
-          res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
-        } else if (filePath.endsWith(".html")) {
-          res.setHeader("Cache-Control", "no-cache");
-        } else {
-          res.setHeader("Cache-Control", "public, max-age=3600");
-        }
-      },
-    })
-  );
+  app.use(express.static(distPath));
 
-  // SPA fallback: any unmatched path renders the app shell.
+  // fall through to index.html if the file doesn't exist
   app.use("*", (_req, res) => {
-    res.setHeader("Cache-Control", "no-cache");
     res.sendFile(path.resolve(distPath, "index.html"));
   });
 }

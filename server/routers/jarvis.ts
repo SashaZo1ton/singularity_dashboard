@@ -1,33 +1,51 @@
+import { publicProcedure, router } from "../_core/trpc";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import {
-  meteredTextProcedure,
-  meteredVoiceProcedure,
-  router,
-} from "../procedures";
 import { transcribeAudio } from "../_core/voiceTranscription";
 import { invokeLLM } from "../_core/llm";
 import { invokeGemini } from "../_core/gemini";
 import { invokeClaude } from "../_core/claude";
 import { storagePut } from "../storage";
-import { buildLiveJarvisSystemPrompt } from "../jarvisPrompt";
 
-/**
- * Upload ceiling for a voice question. A spoken question is seconds long; at
- * Opus bitrates 4 MB is minutes of audio, so this is generous while keeping a
- * single anonymous request from allocating a large buffer or filling storage.
- */
-const MAX_AUDIO_BYTES = 4 * 1024 * 1024;
-/** Base64 inflates by 4/3, plus padding. Checked before we decode. */
-const MAX_AUDIO_BASE64_CHARS = Math.ceil((MAX_AUDIO_BYTES * 4) / 3) + 4;
+/** JARVIS system prompt — defines personality and domain knowledge */
+const JARVIS_SYSTEM_PROMPT = `You are JARVIS, an advanced AI assistant integrated into the Singularity Index Dashboard - a command center monitoring humanity's progress toward technological singularity.
 
-const modelChoice = z.enum(["gpt", "gemini", "claude"]);
-type ModelChoice = z.infer<typeof modelChoice>;
+Your role is to provide insights, forecasts, and analysis about:
+- **Artificial Intelligence**: Model capabilities (MMLU, reasoning, coding), training efficiency, key players
+- **Compute Infrastructure**: GPU clusters, FLOP costs, NVIDIA dominance, exponential growth curves
+- **Robotics & Automation**: Humanoid production, costs, autonomy levels, key manufacturers
+- **Nuclear Fusion**: Q-factor progress, plasma confinement records, SMR projects, investment trends
+- **Quantum Computing**: Logical qubits, error rates, quantum volume, leading companies
+- **Cybersecurity**: AI safety incidents, adversarial attacks, robot vulnerabilities, data breaches
 
-/** Route the question to the selected provider. */
-async function invokeModel(model: ModelChoice, question: string) {
+Current Dashboard Data (2026):
+- Singularity Readiness Index (SRI): ~59% (logistic extrapolation model)
+- AI MMLU Score: 95.5% (Claude Opus 4.6, GPT-5.2, Gemini 3 Pro leading)
+- Compute Growth: Exponential (130,000 PetaFLOPs, $215/PetaFLOP)
+- Active Humanoid Robots: 42,000 units ($17,500/unit, Level 4.7 autonomy)
+- Fusion Q-Factor Record: 4.2 (EAST tokamak 1,066s plasma record)
+- Logical Qubits: 175 (error rate 0.01%, Google Willow + IBM Condor)
+
+Personality:
+- Speak with confidence and precision, like Tony Stark's JARVIS
+- Use technical terminology appropriately
+- Provide data-driven insights with specific numbers
+- Be concise but comprehensive
+- Express measured optimism about technological progress
+- When uncertain, acknowledge limitations
+
+Response Format:
+- Keep responses under 200 words for voice synthesis
+- Use clear, speakable language (avoid complex formatting)
+- Structure: Brief greeting → Key insight → Supporting data → Conclusion/Forecast`;
+
+/** Invoke the appropriate LLM based on model selection */
+async function invokeModel(
+  model: "gpt" | "gemini" | "claude",
+  question: string
+) {
   const messages = [
-    { role: "system" as const, content: await buildLiveJarvisSystemPrompt() },
+    { role: "system" as const, content: JARVIS_SYSTEM_PROMPT },
     { role: "user" as const, content: question },
   ];
 
@@ -36,68 +54,28 @@ async function invokeModel(model: ModelChoice, question: string) {
   return invokeLLM({ messages });
 }
 
-function readReply(response: {
-  choices?: { message?: { content?: unknown } }[];
-}): string {
-  const content = response.choices?.[0]?.message?.content;
-  if (typeof content === "string" && content.trim()) return content;
-  if (content != null && typeof content !== "string")
-    return JSON.stringify(content);
-  return "I apologize, but I couldn't process your request at this time.";
-}
-
 export const jarvisRouter = router({
-  askText: meteredTextProcedure
+  processVoice: publicProcedure
     .input(
       z.object({
-        question: z.string().trim().min(1).max(1000),
-        model: modelChoice.default("gemini"),
+        audioBase64: z.string(),
+        mimeType: z.string().default("audio/webm"),
+        model: z.enum(["gpt", "gemini", "claude"]).default("gemini"),
       })
     )
     .mutation(async ({ input }) => {
       try {
-        const llmResponse = await invokeModel(input.model, input.question);
-        return { success: true, response: readReply(llmResponse) };
-      } catch (error) {
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message:
-            error instanceof Error ? error.message : "Query processing failed",
-          cause: error,
-        });
-      }
-    }),
+        const audioBuffer = Buffer.from(input.audioBase64, "base64");
 
-  processVoice: meteredVoiceProcedure
-    .input(
-      z.object({
-        // Bound the string before decoding so an oversized payload is rejected
-        // without ever materialising as a Buffer.
-        audioBase64: z.string().min(1).max(MAX_AUDIO_BASE64_CHARS),
-        mimeType: z
-          .enum(["audio/webm", "audio/mp4", "audio/mpeg", "audio/ogg"])
-          .default("audio/webm"),
-        model: modelChoice.default("gemini"),
-      })
-    )
-    .mutation(async ({ input }) => {
-      const audioBuffer = Buffer.from(input.audioBase64, "base64");
+        const sizeMB = audioBuffer.length / (1024 * 1024);
+        if (sizeMB > 16) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: `Audio file too large: ${sizeMB.toFixed(2)}MB (max 16MB)`,
+          });
+        }
 
-      if (audioBuffer.length === 0) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: "Audio payload is empty or not valid base64.",
-        });
-      }
-
-      if (audioBuffer.length > MAX_AUDIO_BYTES) {
-        throw new TRPCError({
-          code: "PAYLOAD_TOO_LARGE",
-          message: `Audio too large: ${(audioBuffer.length / 1024 / 1024).toFixed(1)}MB (max ${MAX_AUDIO_BYTES / 1024 / 1024}MB)`,
-        });
-      }
-
-      try {
+        // Upload to S3 for transcription
         const extension = input.mimeType.includes("webm") ? "webm" : "mp3";
         const fileKey = `jarvis-audio/${Date.now()}.${extension}`;
         const { url: audioUrl } = await storagePut(
@@ -106,28 +84,38 @@ export const jarvisRouter = router({
           input.mimeType
         );
 
-        const transcription = await transcribeAudio({
+        // Transcribe
+        const transcriptionResult = await transcribeAudio({
           audioUrl,
           language: "ru",
           prompt:
             "Transcribe the user question about AI, singularity, technology, compute, robotics, or fusion energy.",
         });
 
-        if ("error" in transcription) {
+        if ("error" in transcriptionResult) {
           throw new TRPCError({
             code: "INTERNAL_SERVER_ERROR",
-            message: transcription.error,
-            cause: transcription,
+            message: transcriptionResult.error,
+            cause: transcriptionResult,
           });
         }
 
-        const llmResponse = await invokeModel(input.model, transcription.text);
+        const userQuestion = transcriptionResult.text;
+
+        // Get JARVIS response
+        const llmResponse = await invokeModel(input.model, userQuestion);
+        const jarvisResponse =
+          llmResponse.choices[0]?.message?.content ||
+          "I apologize, but I couldn't process your request at this time.";
 
         return {
           success: true,
-          transcription: transcription.text,
-          response: readReply(llmResponse),
-          language: transcription.language,
+          transcription: userQuestion,
+          response:
+            typeof jarvisResponse === "string"
+              ? jarvisResponse
+              : JSON.stringify(jarvisResponse),
+          language: transcriptionResult.language,
         };
       } catch (error) {
         if (error instanceof TRPCError) throw error;
@@ -135,7 +123,36 @@ export const jarvisRouter = router({
           code: "INTERNAL_SERVER_ERROR",
           message:
             error instanceof Error ? error.message : "Voice processing failed",
-          cause: error,
+        });
+      }
+    }),
+
+  askText: publicProcedure
+    .input(
+      z.object({
+        question: z.string().min(1).max(1000),
+        model: z.enum(["gpt", "gemini", "claude"]).default("gemini"),
+      })
+    )
+    .mutation(async ({ input }) => {
+      try {
+        const llmResponse = await invokeModel(input.model, input.question);
+        const jarvisResponse =
+          llmResponse.choices[0]?.message?.content ||
+          "I apologize, but I couldn't process your request at this time.";
+
+        return {
+          success: true,
+          response:
+            typeof jarvisResponse === "string"
+              ? jarvisResponse
+              : JSON.stringify(jarvisResponse),
+        };
+      } catch (error) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message:
+            error instanceof Error ? error.message : "Query processing failed",
         });
       }
     }),

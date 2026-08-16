@@ -1,8 +1,6 @@
-import { useMemo, useState } from "react";
+import { useState, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
-import { useBrowserAlerts } from "@/hooks/useBrowserAlerts";
-import { useSession } from "@/hooks/useSession";
 import {
   AlertTriangle,
   X,
@@ -11,6 +9,16 @@ import {
   AlertCircle,
   Info,
 } from "lucide-react";
+
+interface Alert {
+  id: number;
+  severity: "low" | "medium" | "high" | "critical";
+  category: string;
+  score: number;
+  title: string;
+  articleUrl: string;
+  isAcknowledged: boolean;
+}
 
 const SEVERITY_CONFIG = {
   critical: {
@@ -44,6 +52,7 @@ const SEVERITY_CONFIG = {
 };
 
 export function BreakthroughToast() {
+  const [visibleAlerts, setVisibleAlerts] = useState<Alert[]>([]);
   const [dismissedIds, setDismissedIds] = useState<Set<number>>(new Set());
   const { playClickSound } = useAudioEngine();
 
@@ -53,28 +62,24 @@ export function BreakthroughToast() {
     { refetchInterval: 15000 } // Check every 15 seconds
   );
 
-  const { isOwner } = useSession();
   const acknowledgeMutation = trpc.alerts.acknowledge.useMutation();
 
-  const visibleAlerts = useMemo(
-    () =>
-      (alerts ?? [])
-        .filter(
-          alert =>
-            !dismissedIds.has(alert.id) &&
-            (alert.severity === "critical" || alert.severity === "high")
-        )
-        .slice(0, 3),
-    [alerts, dismissedIds]
-  );
-  useBrowserAlerts(visibleAlerts);
+  // Update visible alerts when new ones come in
+  useEffect(() => {
+    if (alerts) {
+      const newAlerts = alerts.filter(
+        a =>
+          !dismissedIds.has(a.id) &&
+          (a.severity === "critical" || a.severity === "high")
+      );
+      setVisibleAlerts(newAlerts.slice(0, 3)); // Show max 3 toasts
+    }
+  }, [alerts, dismissedIds]);
+
   const handleDismiss = (alertId: number) => {
     playClickSound();
-    // Dismissal is always local so any visitor can clear a toast. Marking the
-    // alert acknowledged server-side is an owner action — it changes shared
-    // state and would otherwise let anyone silence the owner's alert queue.
     setDismissedIds(prev => new Set(Array.from(prev).concat(alertId)));
-    if (isOwner) acknowledgeMutation.mutate({ alertId });
+    acknowledgeMutation.mutate({ alertId });
   };
 
   const handleOpenArticle = (url: string, alertId: number) => {

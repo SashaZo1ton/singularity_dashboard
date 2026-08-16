@@ -1,65 +1,52 @@
-import { AlertTriangle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { AlertCircle, Home } from "lucide-react";
 import { useLocation } from "wouter";
 
-/**
- * 404, in the dashboard's own language.
- *
- * The previous version was a stock shadcn card on a light slate gradient —
- * white panel, blue button, rounded shadows — dropped into an app that is
- * cyan-on-near-black everywhere else. It was also the only consumer of
- * `ui/button` and `ui/card`, and through them of `@radix-ui/react-slot` and
- * `class-variance-authority`, which every visitor downloaded to render a page
- * almost nobody reaches. Plain markup here retires all four.
- */
 export default function NotFound() {
   const [, setLocation] = useLocation();
 
+  const handleGoHome = () => {
+    setLocation("/");
+  };
+
   return (
-    <div className="min-h-[100dvh] w-full flex items-center justify-center bg-[#030810] text-cyan-500 px-4 relative overflow-hidden">
-      <div className="fixed inset-0 hud-grid pointer-events-none" />
-      <div className="fixed inset-0 hud-scanlines pointer-events-none" />
-
-      <div className="hud-panel relative w-full max-w-md p-6 sm:p-8 text-center">
-        <div className="hud-panel-corners absolute inset-0 pointer-events-none" />
-
-        <div className="flex justify-center mb-5">
-          <div className="relative w-14 h-14 flex items-center justify-center">
-            <div className="absolute inset-0 rounded-full border border-amber-400/30 animate-[spin_8s_linear_infinite]" />
-            <AlertTriangle size={26} className="text-amber-400/80" />
+    <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100">
+      <Card className="w-full max-w-lg mx-4 shadow-lg border-0 bg-white/80 backdrop-blur-sm">
+        <CardContent className="pt-8 pb-8 text-center">
+          <div className="flex justify-center mb-6">
+            <div className="relative">
+              <div className="absolute inset-0 bg-red-100 rounded-full animate-pulse" />
+              <AlertCircle className="relative h-16 w-16 text-red-500" />
+            </div>
           </div>
-        </div>
 
-        <h1
-          className="text-4xl font-bold text-white tracking-[0.2em] hud-text-glow"
-          style={{ fontFamily: "Orbitron, sans-serif" }}
-        >
-          404
-        </h1>
+          <h1 className="text-4xl font-bold text-slate-900 mb-2">404</h1>
 
-        <p
-          className="mt-2 text-[9px] sm:text-[10px] text-cyan-500/50 tracking-[0.2em] uppercase"
-          style={{ fontFamily: "Share Tech Mono, monospace" }}
-        >
-          Signal not found
-        </p>
+          <h2 className="text-xl font-semibold text-slate-700 mb-4">
+            Page Not Found
+          </h2>
 
-        <p
-          className="mt-4 text-[10px] sm:text-[11px] leading-relaxed text-cyan-500/40"
-          style={{ fontFamily: "Share Tech Mono, monospace" }}
-        >
-          This route is not part of the index. It may have been moved, or it may
-          never have existed.
-        </p>
+          <p className="text-slate-600 mb-8 leading-relaxed">
+            Sorry, the page you are looking for doesn't exist.
+            <br />
+            It may have been moved or deleted.
+          </p>
 
-        <button
-          type="button"
-          onClick={() => setLocation("/")}
-          className="mt-6 px-5 py-2 text-[9px] tracking-[0.2em] uppercase border border-cyan-500/30 text-cyan-400/80 hover:border-cyan-400/60 hover:text-cyan-300 hover:bg-cyan-500/5 transition-colors"
-          style={{ fontFamily: "Space Grotesk, sans-serif" }}
-        >
-          Return to command centre
-        </button>
-      </div>
+          <div
+            id="not-found-button-group"
+            className="flex flex-col sm:flex-row gap-3 justify-center"
+          >
+            <Button
+              onClick={handleGoHome}
+              className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-lg transition-all duration-200 shadow-md hover:shadow-lg"
+            >
+              <Home className="w-4 h-4 mr-2" />
+              Go Home
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

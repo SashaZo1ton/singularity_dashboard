@@ -1,5 +1,4 @@
 import {
-  double,
   int,
   mysqlEnum,
   mysqlTable,
@@ -8,8 +7,6 @@ import {
   varchar,
   boolean,
   json,
-  index,
-  uniqueIndex,
 } from "drizzle-orm/mysql-core";
 
 /**
@@ -76,16 +73,6 @@ export const newsArticles = mysqlTable("news_articles", {
   isBreakthrough: boolean("isBreakthrough").default(false).notNull(),
   /** Breakthrough score (0-100) based on keyword matching */
   breakthroughScore: int("breakthroughScore").default(0).notNull(),
-  /**
-   * Whether the breakthrough detector has examined this article.
-   *
-   * Kept separate from `breakthroughScore` deliberately: the scanner used to
-   * treat score = 0 as "not yet analysed", but an article that scores 0 is
-   * written back with score 0 and so stayed in the queue forever. With tens of
-   * thousands of such rows the scanner re-processed the same batch on every run
-   * and newly fetched articles were never reached.
-   */
-  isAnalyzed: boolean("isAnalyzed").default(false).notNull(),
   /** LLM-assigned relevance score (0-100): how relevant to singularity topics */
   relevanceScore: int("relevanceScore").default(0).notNull(),
   /** LLM-generated one-sentence summary in English */
@@ -102,28 +89,6 @@ export const newsArticles = mysqlTable("news_articles", {
 
 export type NewsArticle = typeof newsArticles.$inferSelect;
 export type InsertNewsArticle = typeof newsArticles.$inferInsert;
-
-/** A private read-later list, scoped to the user who saved each article. */
-export const newsBookmarks = mysqlTable(
-  "news_bookmarks",
-  {
-    id: int("id").autoincrement().primaryKey(),
-    userId: int("userId").notNull(),
-    articleId: int("articleId").notNull(),
-    createdAt: timestamp("createdAt").defaultNow().notNull(),
-  },
-  table => ({
-    userIndex: index("news_bookmarks_user_idx").on(table.userId),
-    articleIndex: index("news_bookmarks_article_idx").on(table.articleId),
-    userArticleUnique: uniqueIndex("news_bookmarks_user_article_uq").on(
-      table.userId,
-      table.articleId
-    ),
-  })
-);
-
-export type NewsBookmark = typeof newsBookmarks.$inferSelect;
-export type InsertNewsBookmark = typeof newsBookmarks.$inferInsert;
 
 /**
  * Breakthrough alerts table for tracking detected breakthrough news
@@ -186,81 +151,3 @@ export const alertSettings = mysqlTable("alert_settings", {
 
 export type AlertSetting = typeof alertSettings.$inferSelect;
 export type InsertAlertSetting = typeof alertSettings.$inferInsert;
-
-/**
- * Automatically ingested metric values.
- *
- * The compiled-in numbers in `shared/sri.ts` are the fallback and the record of
- * what a human last verified; rows here override them when an automated source
- * has produced a value that passed validation. Keeping both means a broken or
- * disabled source degrades to the vouched-for number rather than to nothing.
- *
- * One row per metric — the current value. History lives in `metric_readings`.
- */
-export const metricValues = mysqlTable("metric_values", {
-  id: int("id").autoincrement().primaryKey(),
-  /** Matches MetricId in shared/sri.ts. */
-  metricId: varchar("metricId", { length: 64 }).notNull().unique(),
-  /** Validated value, in the metric's own unit. */
-  value: double("value").notNull(),
-  /** Publisher the value came from, for provenance display. */
-  source: varchar("source", { length: 128 }).notNull(),
-  /** URL fetched, so a suspicious value can be traced back. */
-  sourceUrl: varchar("sourceUrl", { length: 1024 }).notNull(),
-  /** When the value was successfully fetched and accepted. */
-  fetchedAt: timestamp("fetchedAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-
-export type MetricValue = typeof metricValues.$inferSelect;
-export type InsertMetricValue = typeof metricValues.$inferInsert;
-
-/**
- * Append-only log of every ingestion attempt, accepted or rejected.
- *
- * Rejections are the interesting rows: a source that starts failing validation
- * is how a silently redesigned page announces itself.
- */
-export const metricReadings = mysqlTable("metric_readings", {
-  id: int("id").autoincrement().primaryKey(),
-  metricId: varchar("metricId", { length: 64 }).notNull(),
-  /** Raw extracted number before scaling; null when extraction itself failed. */
-  rawValue: double("rawValue"),
-  /** Post-scale value, null unless the reading was accepted. */
-  value: double("value"),
-  accepted: boolean("accepted").default(false).notNull(),
-  /** Why a reading was rejected, or the failure that prevented one. */
-  reason: text("reason"),
-  source: varchar("source", { length: 128 }).notNull(),
-  attemptedAt: timestamp("attemptedAt").defaultNow().notNull(),
-});
-
-export type MetricReading = typeof metricReadings.$inferSelect;
-export type InsertMetricReading = typeof metricReadings.$inferInsert;
-
-/**
- * Recorded index values, one per scheduled run.
- *
- * The compiled-in `HISTORICAL_SRI` series is a reconstruction — the index did
- * not exist before this dashboard, so those points estimate what today's
- * formula would have produced. Every scheduled run now records what the index
- * actually was, so that invented prefix is progressively replaced by observed
- * data and the projection stops resting on guesswork.
- */
-export const sriSnapshots = mysqlTable("sri_snapshots", {
-  id: int("id").autoincrement().primaryKey(),
-  /** Date of the observation. One row per day; re-running a day overwrites it. */
-  observedOn: varchar("observedOn", { length: 10 }).notNull().unique(),
-  /** Index value, 0-100. */
-  sri: double("sri").notNull(),
-  /** ± percentage points, from the confidence model. */
-  uncertainty: double("uncertainty").notNull(),
-  /** Share of index weight carried by measured inputs at the time, 0-1. */
-  dataQuality: double("dataQuality").notNull(),
-  /** How many metrics were served by automated sources at the time. */
-  automatedMetrics: int("automatedMetrics").default(0).notNull(),
-  recordedAt: timestamp("recordedAt").defaultNow().notNull(),
-});
-
-export type SRISnapshot = typeof sriSnapshots.$inferSelect;
-export type InsertSRISnapshot = typeof sriSnapshots.$inferInsert;

@@ -2,14 +2,14 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
-    <loc>https://singularity2026.manus.space/</loc>
-    <lastmod>2026-08-16</lastmod>
-    <changefreq>hourly</changefreq>
+    <loc>/</loc>
+    <lastmod>2026-02-22</lastmod>
+    <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
-      <image:loc>https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/ToBrlymNIlaAUZAJ.png</image:loc>
+      <image:loc>https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/pzSgYvvGNSwtgVsj.png</image:loc>
       <image:title>Singularity Index Dashboard — HUD Command Center</image:title>
-      <image:caption>Real-time Singularity Readiness Index tracking AI, compute, robotics, quantum and fusion progress</image:caption>
+      <image:caption>Real-time Singularity Readiness Index dashboard tracking AI, compute, robotics, quantum and fusion progress</image:caption>
     </image:image>
   </url>
 </urlset>
