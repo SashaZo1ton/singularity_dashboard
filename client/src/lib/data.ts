@@ -38,6 +38,7 @@ export const SINGULARITY_DATA = {
   },
   compute: {
     flopCost: getMetric("compute", "FLOP Cost").current,
+    globalCompute: getMetric("compute", "Global AI Compute").current,
     // Display only: NVIDIA's share of the accelerator market, which is a
     // narrower quantity than the index's "GPU Market Maturity" metric.
     nvidiaShare: 84,
