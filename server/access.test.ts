@@ -22,6 +22,9 @@ vi.mock("./_core/notification", () => ({
   notifyOwner: vi.fn().mockResolvedValue(true),
 }));
 vi.mock("./db", () => ({ getDb: vi.fn().mockResolvedValue(null) }));
+vi.mock("./metrics/ingest", () => ({
+  ingestAllMetrics: vi.fn().mockResolvedValue({ results: [] }),
+}));
 
 type ProcedurePath = string;
 

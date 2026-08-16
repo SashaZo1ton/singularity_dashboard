@@ -102,3 +102,5 @@
 - [x] Обновить Quantum Volume: 1,500 → 8,388,608 по первичному результату Quantinuum; перекалибровать порог до 10M и вывести source link в SRI ledger
 - [x] Исправить открытие SRI methodology modal и визуально проверить provenance links в ledger (ARC Prize, QuEra, Quantinuum, FIA)
 - [x] Восстановить historical robotics sparkline после точечной Quantum Volume калибровки
+- [x] Уточнить fusion HUD: заменить неоднозначный ITER label на MULTI-SOURCE и добавить контекст разделённых experimental / construction метрик
+- [x] Стабилизировать owner access-тест metrics.refresh: изолировать его от outbound ingestion mock-ом

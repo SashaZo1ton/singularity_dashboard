@@ -884,8 +884,9 @@ export default function Home() {
                 <span
                   className="text-[7px] text-amber-400/60"
                   style={{ fontFamily: "Share Tech Mono, monospace" }}
+                  title="Experimental gain, EAST plasma duration, and ITER assembly are distinct metrics"
                 >
-                  ITER
+                  MULTI-SOURCE
                 </span>
               </div>
             </div>
