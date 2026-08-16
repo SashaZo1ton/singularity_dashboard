@@ -3,6 +3,7 @@ import {
   countCategoryMatches,
   detectCategory,
   isNoiseArticle,
+  isRelevantToFeedCategory,
   resolveCategory,
 } from "./newsClassifier";
 
@@ -82,6 +83,18 @@ describe("isNoiseArticle", () => {
       isNoiseArticle(
         "Nvidia stock bet produces a windfall",
         "A market filing analysis"
+      )
+    ).toBe(true);
+    expect(
+      isNoiseArticle(
+        "Intel says PC market is a tale of two kingdoms",
+        "mainstream and enthusiast sockets"
+      )
+    ).toBe(true);
+    expect(
+      isNoiseArticle(
+        "So much solar: Every US power plant that went online this year",
+        ""
       )
     ).toBe(true);
     expect(
@@ -171,5 +184,48 @@ describe("resolveCategory", () => {
     expect(
       resolveCategory("general", "Notes on Ordovician trilobites", "")
     ).toBe("general");
+  });
+});
+
+describe("isRelevantToFeedCategory", () => {
+  it("keeps AI and robot incidents from cybersecurity feeds", () => {
+    expect(
+      isRelevantToFeedCategory(
+        "cybersecurity",
+        "Researchers disclose a prompt injection in an AI agent",
+        ""
+      )
+    ).toBe(true);
+    expect(
+      isRelevantToFeedCategory(
+        "cybersecurity",
+        "Grok used to create deepfake imagery",
+        ""
+      )
+    ).toBe(true);
+    expect(
+      isRelevantToFeedCategory(
+        "cybersecurity",
+        "Robot vulnerability exposes warehouse fleet controls",
+        ""
+      )
+    ).toBe(true);
+  });
+
+  it("rejects generic cybercrime from cybersecurity feeds", () => {
+    expect(
+      isRelevantToFeedCategory(
+        "cybersecurity",
+        "Government authorizes hack-back operations against cybercrime groups",
+        ""
+      )
+    ).toBe(false);
+    expect(
+      isRelevantToFeedCategory(
+        "cybersecurity",
+        "Router botnet turns devices into traffic relays",
+        ""
+      )
+    ).toBe(false);
   });
 });

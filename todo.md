@@ -94,3 +94,5 @@
 - [x] Явно маркировать SRI history как сочетание reconstructed и recorded points в легенде графика
 - [x] Развести NIF target gain и коммерческую готовность fusion в HUD и SRI-описаниях; убрать вводящую в заблуждение надпись Q=10 commercial
 - [x] Документировать безопасные prerequisites и fallback для VAPID Web Push и Redis/KV в OPERATIONS.md
+- [x] Ограничить Cybersecurity incidents AI/robotics-контекстом и удалить из ленты generic cybercrime без такой связи
+- [x] Отфильтровать generic cybercrime, PC-market и solar-шум из сохранённой intelligence feed; сохранить только AI/robotics cybersecurity-инциденты

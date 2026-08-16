@@ -20,6 +20,7 @@ const CATEGORY_KEYWORDS = {
     "gpt",
     "claude",
     "gemini",
+    "grok",
     "transformer",
     "chatbot",
     "language model",
@@ -145,6 +146,7 @@ const CATEGORY_KEYWORDS = {
     "autonomous vehicle hack",
     "self-driving hack",
     "deepfake attack",
+    "deepfake",
     "synthetic identity",
     "ai fraud",
     "llm attack",
@@ -245,6 +247,11 @@ const NOISE_KEYWORDS = [
   "mp3 player",
   "vlc media player",
   "tom's hardware premium",
+  "pc market",
+  "mainstream taking a beating",
+  "enthusiast sockets",
+  "solar power",
+  "every us power plant",
   "replacement ssds",
   "warranty clause",
   // AI/tech culture rather than a development, deployment, or safety signal.
@@ -347,6 +354,21 @@ export function resolveCategory(
   return detectedScore >= OVERRIDE_MIN_MATCHES && detectedScore > feedScore
     ? detected
     : feedCategory;
+}
+
+/** Keep cybersecurity feed items only when they concern AI systems or robotics. */
+export function isRelevantToFeedCategory(
+  feedCategory: NewsCategory,
+  title: string,
+  summary: string
+): boolean {
+  if (feedCategory !== "cybersecurity") return true;
+  const text = `${title} ${summary}`;
+  return (
+    countCategoryMatches(text, "cybersecurity") > 0 ||
+    countCategoryMatches(text, "ai") > 0 ||
+    countCategoryMatches(text, "robotics") > 0
+  );
 }
 
 export { CATEGORY_KEYWORDS, NOISE_KEYWORDS };
