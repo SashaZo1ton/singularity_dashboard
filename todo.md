@@ -130,18 +130,18 @@
 
 ## Финальный релизный аудит — Aug 2026
 
-- [ ] Проверить фронтенд: доступность, responsive-поведение, UX-сценарии и runtime-ошибки
-- [ ] Проверить бэкенд: маршруты, права доступа, rate limit, обработку ошибок и данные
-- [ ] Проверить тесты, production build, SEO и публичное развёртывание
-- [ ] Подготовить критический отчёт с приоритизированными релизными рисками и исправлениями
+- [x] Проверить фронтенд: доступность, responsive-поведение, UX-сценарии и runtime-ошибки
+- [x] Проверить бэкенд: маршруты, права доступа, rate limit, обработку ошибок и данные
+- [x] Проверить тесты, production build, SEO и публичное развёртывание
+- [x] Подготовить критический отчёт с приоритизированными релизными рисками и исправлениями
 
 ## Critical release audit findings — Aug 16, 2026
 
 - [x] Провести полный критический аудит frontend, backend, данных, безопасности, SEO, CI и deploy
-- [ ] P0: обновить high-risk production dependencies и довести pnpm audit --prod до отсутствия high findings
-- [ ] P1: устранить initial countdown flash и добавить touch/keyboard-доступ к ASK JARVIS
-- [ ] P1: расширить prefers-reduced-motion, focus-visible и touch targets до 44px
+- [x] P0: обновить high-risk production dependencies и довести pnpm audit --prod до отсутствия high findings (2026-08-16: audit clean)
+- [x] P1: устранить initial countdown flash и добавить touch/keyboard-доступ к ASK JARVIS (2 regression tests)
+- [x] P1: расширить prefers-reduced-motion, focus-visible и touch targets до 44px
 - [ ] P1: внедрить singleton scheduler, distributed Redis/KV rate limit и JARVIS audio retention policy перед autoscale
-- [ ] P2: синхронизировать sitemap changefreq с фактической freshness SRI-метрик
-- [ ] P2: добавить CI dependency audit, public-domain smoke test и coverage policy
+- [x] P2: синхронизировать sitemap changefreq с фактической freshness SRI-метрик (weekly + regression test)
+- [x] P2: добавить CI dependency audit, public-domain smoke test и coverage policy
 - [ ] P3: выполнить bundle analysis и оптимизировать vendor chunk без разрыва React graph

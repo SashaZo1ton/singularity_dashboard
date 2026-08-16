@@ -32,7 +32,7 @@ const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
   <url>
     <loc>${SITE_URL}/</loc>
     <lastmod>${today}</lastmod>
-    <changefreq>hourly</changefreq>
+    <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
       <image:loc>${OG_IMAGE}</image:loc>

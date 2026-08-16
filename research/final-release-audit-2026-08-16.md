@@ -66,3 +66,9 @@ The current in-memory IP rate limiter must move to Redis/KV before multi-instanc
 - Robots: https://singularity2026.manus.space/robots.txt
 - Sitemap: https://singularity2026.manus.space/sitemap.xml
 - Detailed work log: `research/release-audit-notes.md`
+
+## Remediation update — 16 August 2026
+
+The initial dependency finding has been remediated in the working release candidate. `@trpc/*` was upgraded to 11.18.0, Axios to 1.19.0, Drizzle ORM to 0.45.2, Express to 4.22.2, Nanoid to 5.1.16 and Drizzle Kit to 0.31.10. A follow-up `pnpm audit --prod --audit-level=high` reports **no known vulnerabilities**.
+
+The release gate now includes the same production dependency audit, a smoke test for the primary public domain on `main`, and a reproducible Vitest V8 coverage report. Countdown initialization, ASK JARVIS accessibility, 44px coarse-pointer targets, focus-visible and reduced-motion coverage were also remediated. The remaining release work is operational: singleton scheduling, distributed rate limiting, audio retention and optional bundle optimization.

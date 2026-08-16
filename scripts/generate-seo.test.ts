@@ -7,7 +7,7 @@ const projectRoot = path.resolve(import.meta.dirname, "..");
 const canonicalOrigin = "https://singularity2026.manus.space";
 
 describe("SEO canonical origin", () => {
-  it("writes the configured production origin into crawl directives", () => {
+  it("writes the configured production origin and conservative freshness into crawl directives", () => {
     execFileSync(process.execPath, ["scripts/generate-seo.mjs"], {
       cwd: projectRoot,
       env: { ...process.env, VITE_PUBLIC_SITE_URL: canonicalOrigin },
@@ -16,6 +16,9 @@ describe("SEO canonical origin", () => {
     const publicDir = path.join(projectRoot, "client", "public");
     expect(readFileSync(path.join(publicDir, "sitemap.xml"), "utf8")).toContain(
       `<loc>${canonicalOrigin}/</loc>`
+    );
+    expect(readFileSync(path.join(publicDir, "sitemap.xml"), "utf8")).toContain(
+      "<changefreq>weekly</changefreq>"
     );
     expect(readFileSync(path.join(publicDir, "robots.txt"), "utf8")).toContain(
       `Sitemap: ${canonicalOrigin}/sitemap.xml`
