@@ -87,3 +87,4 @@
 - [x] Добавить и верифицировать безопасный regex-max extractor для официальной страницы ARC Prize Results
 
 - [x] Добавить owner-only ручное обновление метрик с валидацией, provenance и журналом чтений
+- [x] Обновить fusion investment: 11.2 → 14.24 млрд долларов по FIA Global Fusion Industry Report 2026 (2026-08-16)

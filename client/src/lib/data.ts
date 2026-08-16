@@ -221,7 +221,7 @@ export const SINGULARITY_DATA = {
       metrics: [
         { label: "Q-Factor Record", value: "4.2 (NIF + EAST)" },
         { label: "ITER Progress", value: "Module 5 installed (Mar 7)" },
-        { label: "Cumulative Investment", value: "$11.2B+ (growing)" },
+        { label: "Cumulative Investment", value: "$14.24B (FIA 2026)" },
       ],
       chartData: {
         labels: ["2014", "2021", "2022", "2023", "2024", "2025", "2026"],
