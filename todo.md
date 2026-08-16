@@ -110,3 +110,4 @@
 - [x] Исправить helper pnpm metrics:update: повторная верификация того же значения теперь обновляет verifiedAt; добавить регрессионный plasma test
 - [x] Явно пометить 55,000 deployed humanoids как PROJECT EST. UNITS в Robotics HUD
 - [x] Сделать в шапке SRI число stale metrics явным: STALE · n/18 REVIEW вместо одной неоднозначной даты
+- [x] Обновить NIF target gain: 4.2 → 4.13 по LLNL FY2025 Annual Report; добавить manual source link и сохранить distinction от facility net energy

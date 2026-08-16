@@ -140,6 +140,10 @@ export const MANUAL_ONLY: Partial<Record<MetricId, string>> = {
 export const MANUAL_REFERENCES: Partial<
   Record<MetricId, { label: string; homepage: string }>
 > = {
+  fusion_q_factor: {
+    label: "LLNL · National Ignition Facility",
+    homepage: "https://annual.llnl.gov/fy-2025/national-ignition-facility-2025",
+  },
   plasma_confinement: {
     label: "Chinese Academy of Sciences · EAST",
     homepage:

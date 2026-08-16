@@ -34,3 +34,8 @@
 
 - Primary source: Chinese Academy of Sciences, 2025-01-21: https://english.cas.cn/newsroom/cas_media/202501/t20250121_899052.shtml
 - EAST maintained steady-state high-confinement plasma for 1,066 seconds on 2025-01-20. Source describes a plasma-duration record, not a commercial energy-gain measure.
+
+### LLNL NIF target-gain source review — 2026-08-16
+
+- Primary source: LLNL FY2025 NIF Annual Report: https://annual.llnl.gov/fy-2025/national-ignition-facility-2025
+- On 2025-04-07, NIF produced 8.6 MJ from 2.08 MJ delivered to the target; record target gain was 4.13. This is target gain, not whole-facility net energy.
