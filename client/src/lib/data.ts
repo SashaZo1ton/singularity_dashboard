@@ -102,7 +102,7 @@ export const SINGULARITY_DATA = {
     ai: {
       title: "Artificial Intelligence Evolution",
       description:
-        "March 14, 2026: GPT-5.4 Chat released — sets new SWE-bench record at 85.2%, GPQA Diamond 95.8%. Gemini 3.1 Pro achieves 77.1% on ARC-AGI-2 (doubling previous best). Claude Sonnet 5 maintains coding leadership at 83.5%. Llama 4 Maverick enters frontier tier. Morgan Stanley warns massive AI breakthrough coming H1 2026.",
+        "August 16, 2026: ARC Prize Results lists GPT-5.6 Sol at 92.5% on ARC-AGI-2 (result dated July 9). GPT-5.4 Chat remains at 85.2% on SWE-bench and 95.8% on GPQA Diamond. Frontier-model labels are context; index inputs are shown with verification dates in the SRI ledger.",
       history: [
         { year: "2020", event: "GPT-3 Release", metric: "175B Params" },
         { year: "2022", event: "ChatGPT Launch", metric: "RLHF Integration" },
@@ -116,12 +116,15 @@ export const SINGULARITY_DATA = {
         {
           year: "2026",
           event: "GPT-5.4 / Gemini 3.1 / Llama 4",
-          metric: "85.2% SWE-bench, ARC-AGI 77.1%",
+          metric: "85.2% SWE-bench, ARC-AGI-2 92.5%",
         },
       ],
       metrics: [
         { label: "Coding Leader", value: "GPT-5.4 Chat (85.2% SWE-bench)" },
-        { label: "ARC-AGI-2 Leader", value: "Gemini 3.1 Pro (77.1%)" },
+        {
+          label: "ARC-AGI-2 Leader",
+          value: "GPT-5.6 Sol (92.5%, ARC Prize Results)",
+        },
         { label: "GPQA Diamond", value: "GPT-5.4 Chat (95.8%)" },
       ],
       chartData: {

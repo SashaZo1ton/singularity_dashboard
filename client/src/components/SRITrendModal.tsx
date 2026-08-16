@@ -1,4 +1,5 @@
-import { X } from "lucide-react";
+import { ChevronDown, ExternalLink, X } from "lucide-react";
+import { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   getSingularityEstimate,
@@ -8,6 +9,7 @@ import {
 } from "@shared/sri";
 import { SRITrendChart } from "./SRITrendChart";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
+import { getMetricLedgerRows } from "@/lib/metricLedger";
 
 /**
  * The index explained: the trend chart, the domain breakdown, and the
@@ -30,6 +32,8 @@ export function SRITrendModal({
 }) {
   const { playClickSound } = useAudioEngine();
   const estimate = getSingularityEstimate(activeScenario, new Date(), inputs);
+  const [showLedger, setShowLedger] = useState(false);
+  const ledgerRows = useMemo(() => getMetricLedgerRows(), []);
 
   return (
     <AnimatePresence>
@@ -123,6 +127,90 @@ export function SRITrendModal({
                 </div>
               ))}
             </div>
+
+            <section className="border-t border-cyan-500/10 pt-3 mb-4">
+              <button
+                type="button"
+                onClick={() => {
+                  playClickSound();
+                  setShowLedger(value => !value);
+                }}
+                aria-expanded={showLedger}
+                className="w-full flex items-center justify-between gap-3 text-left text-cyan-400/75 hover:text-cyan-200 transition-colors"
+              >
+                <span
+                  className="text-[8px] sm:text-[9px] tracking-[0.15em] uppercase"
+                  style={{ fontFamily: "Share Tech Mono, monospace" }}
+                >
+                  Metric provenance · 18 inputs
+                </span>
+                <ChevronDown
+                  size={13}
+                  className={`transition-transform ${showLedger ? "rotate-180" : ""}`}
+                />
+              </button>
+
+              {showLedger && (
+                <div className="mt-2 max-h-56 overflow-y-auto custom-scrollbar divide-y divide-cyan-500/10">
+                  {ledgerRows.map(row => (
+                    <div
+                      key={row.id}
+                      className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[8px] sm:text-[9px] text-cyan-200 truncate">
+                            {row.name}
+                          </span>
+                          <span className="text-[6px] text-cyan-500/35 uppercase whitespace-nowrap">
+                            {row.provenance}
+                          </span>
+                        </div>
+                        <span
+                          className="block text-[6px] sm:text-[7px] text-cyan-500/40 truncate"
+                          title={row.domain}
+                        >
+                          {row.domain}
+                        </span>
+                      </div>
+                      <div className="text-right min-w-0">
+                        {row.source.kind === "candidate" ? (
+                          <a
+                            href={row.source.homepage}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={`inline-flex items-center gap-1 text-[7px] sm:text-[8px] ${
+                              row.source.verified
+                                ? "text-emerald-300/80"
+                                : "text-amber-300/75"
+                            } hover:text-cyan-100`}
+                            title={
+                              row.source.verified
+                                ? "Verified source"
+                                : "Candidate source — not live"
+                            }
+                          >
+                            {row.source.label}{" "}
+                            {row.source.verified ? "LIVE" : "REVIEW"}
+                            <ExternalLink size={8} />
+                          </a>
+                        ) : (
+                          <span
+                            className="inline-block max-w-32 truncate text-[7px] sm:text-[8px] text-cyan-500/45"
+                            title={row.source.reason}
+                          >
+                            MANUAL
+                          </span>
+                        )}
+                        <span className="block text-[6px] text-cyan-500/35 font-mono">
+                          checked {row.verifiedAt}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
 
             {/* Methodology, generated from the model rather than written by hand */}
             <p

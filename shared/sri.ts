@@ -198,13 +198,13 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
       {
         id: "arc_agi_2",
         name: "ARC-AGI-2",
-        current: 77.1,
+        current: 92.5,
         threshold: 95.0,
         unit: "%",
         description: "Abstract reasoning and generalization",
         plausibleMin: 0,
         plausibleMax: 100,
-        verifiedAt: "2026-03-14",
+        verifiedAt: "2026-08-16",
         provenance: "measured",
       },
       {

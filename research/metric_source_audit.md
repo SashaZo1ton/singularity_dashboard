@@ -19,3 +19,7 @@ Decision: preserve verified:false for all candidate sources and retain the UI fr
 ### Probe run — 2026-08-16
 
 `pnpm metrics:probe` checked four candidate sources and accepted none: SWE-bench `verified.json` returned HTTP 404; ARC Prize, Epoch AI Benchmarking Hub and Epoch AI Machine Learning Hardware returned HTTP 200 but their current client-rendered pages did not match the configured extractors. No source was allowlisted and no SRI value was changed. This preserves the conservative policy: stale verified values are preferable to unverified scraped values.
+
+### Manual verification — ARC-AGI-2 (2026-08-16)
+
+Official ARC Prize Results page listed GPT-5.6 Sol at 92.5% on ARC-AGI-2 (dated 2026-07-09). The hand-maintained `arc_agi_2` input was updated from 77.1% to 92.5% through `pnpm metrics:update arc_agi_2`; its verification date is now 2026-08-16. The candidate ARC Prize scraper remains unverified because the probe extractor does not yet target the current rendered leaderboard safely.

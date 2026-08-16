@@ -75,3 +75,6 @@
 - [x] Подготовить OPERATIONS.md: безопасное обновление данных, alerts, quality gate и production checklist
 - [x] Установить production canonical URL для sitemap, robots и social metadata
 - [x] Добавить canonical и OG URL в HTML-шаблон, убрать дублирующую загрузку шрифтов
+- [x] Показать в SRI-модальном окне компактный список метрик, источников и дат верификации
+- [x] Обновить ARC-AGI-2 с 77.1% до 92.5% по официальной странице ARC Prize Results (2026-08-16)
+- [x] Устранить статичное дублирование ARC-AGI-2 в AI-панели и деталях после обновления модели SRI
