@@ -74,3 +74,4 @@
 
 - [x] Подготовить OPERATIONS.md: безопасное обновление данных, alerts, quality gate и production checklist
 - [x] Установить production canonical URL для sitemap, robots и social metadata
+- [x] Добавить canonical и OG URL в HTML-шаблон, убрать дублирующую загрузку шрифтов
