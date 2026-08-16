@@ -52,6 +52,11 @@ export type ExtractorSpec =
       /** Must contain exactly one capturing group holding the number. */
       pattern: string;
       flags?: string;
+    }
+  | {
+      kind: "regex-max";
+      pattern: string;
+      flags?: string;
     };
 
 export interface MetricSource {
@@ -155,19 +160,20 @@ export const METRIC_SOURCES: readonly MetricSource[] = [
   {
     metricId: "arc_agi_2",
     publisher: "ARC Prize",
-    homepage: "https://arcprize.org/leaderboard",
-    url: "https://arcprize.org/leaderboard",
+    homepage: "https://arcprize.org/results",
+    url: "https://arcprize.org/results",
     format: "text",
     extractor: {
-      kind: "regex",
-      pattern: "ARC-AGI-2[^0-9]{0,80}([0-9]{1,3}(?:\\.[0-9]+)?)\\s*%",
+      kind: "regex-max",
+      pattern:
+        'text-neutral-300">[0-9]{1,3}(?:\\.[0-9]+)?%<\\/span><span[^>]*>[\\s\\S]{0,80}?([0-9]{1,3}(?:\\.[0-9]+)?)%',
       flags: "i",
     },
     min: 0,
     max: 100,
     maxRelativeChange: 0.5,
     direction: "increasing",
-    verified: false,
+    verified: true,
   },
   {
     metricId: "gpqa_diamond",
