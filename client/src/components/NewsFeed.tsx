@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
 import { useSession } from "@/hooks/useSession";
 import { trpc } from "@/lib/trpc";
+import { getFeedConnectionState } from "@/lib/feedConnection";
 import {
   getSourceName,
   TIER_LABELS,
@@ -383,7 +384,11 @@ export function NewsFeed() {
         ? FALLBACK_DATA
         : [];
   const isListLoading = showSaved ? isSavedLoading : isLoading;
-  const isOnline = !error && articles !== undefined;
+  const connectionState = getFeedConnectionState({
+    isLoading,
+    hasData: articles !== undefined,
+    hasError: Boolean(error),
+  });
 
   const formatTimeAgo = (date: Date | string | null) => {
     if (!date) return "";
@@ -408,15 +413,23 @@ export function NewsFeed() {
           className="flex items-center gap-1.5 text-[8px] sm:text-[9px] text-cyan-500/50"
           style={{ fontFamily: "Share Tech Mono, monospace" }}
         >
-          {isOnline ? (
+          {connectionState === "live" ? (
             <div className="relative">
               <Wifi size={9} className="text-green-400" />
               <div className="absolute inset-0 bg-green-400/20 blur-sm rounded-full" />
             </div>
+          ) : connectionState === "loading" ? (
+            <Database size={9} className="text-cyan-400/70 animate-pulse" />
           ) : (
             <WifiOff size={9} className="text-red-400" />
           )}
-          <span>{isOnline ? "LIVE" : "OFFLINE"}</span>
+          <span>
+            {connectionState === "live"
+              ? "LIVE"
+              : connectionState === "loading"
+                ? "SYNCING"
+                : "OFFLINE"}
+          </span>
           {stats && stats.total > 0 && (
             <span className="text-cyan-500/25">• {stats.total}</span>
           )}

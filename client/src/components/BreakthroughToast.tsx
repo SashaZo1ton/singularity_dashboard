@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
+import { useBrowserAlerts } from "@/hooks/useBrowserAlerts";
 import { useSession } from "@/hooks/useSession";
 import {
   AlertTriangle,
@@ -66,6 +67,7 @@ export function BreakthroughToast() {
         .slice(0, 3),
     [alerts, dismissedIds]
   );
+  useBrowserAlerts(visibleAlerts);
   const handleDismiss = (alertId: number) => {
     playClickSound();
     // Dismissal is always local so any visitor can clear a toast. Marking the

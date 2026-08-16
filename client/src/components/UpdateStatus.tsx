@@ -75,6 +75,13 @@ export function UpdateStatus() {
   const [isExpanded, setIsExpanded] = useState(false);
   const { playClickSound, playHoverSound } = useAudioEngine();
   const { isOwner } = useSession();
+  const [browserPermission, setBrowserPermission] = useState<
+    NotificationPermission | "unsupported"
+  >(() =>
+    typeof window === "undefined" || !("Notification" in window)
+      ? "unsupported"
+      : Notification.permission
+  );
 
   // Get auto-refresh status
   const utils = trpc.useUtils();
@@ -120,6 +127,15 @@ export function UpdateStatus() {
     } else {
       startRefreshMutation.mutate({ intervalMinutes: 60 });
     }
+  };
+
+  const enableBrowserNotifications = async () => {
+    playClickSound();
+    if (typeof window === "undefined" || !("Notification" in window)) {
+      setBrowserPermission("unsupported");
+      return;
+    }
+    setBrowserPermission(await Notification.requestPermission());
   };
 
   const updateAlertSettings = (
@@ -206,6 +222,43 @@ export function UpdateStatus() {
                   </div>
                 </div>
               </div>
+              <div className="flex items-center justify-between border-t border-cyan-500/10 pt-3">
+                <div className="flex items-center gap-2">
+                  <Bell size={12} className="text-cyan-400/70" />
+                  <div>
+                    <div className="text-[10px] sm:text-xs text-cyan-300">
+                      Браузерные alerts
+                    </div>
+                    <div className="text-[8px] sm:text-[9px] text-cyan-500/50">
+                      Только для прорывов, когда вкладка неактивна
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={enableBrowserNotifications}
+                  disabled={
+                    browserPermission === "granted" ||
+                    browserPermission === "unsupported"
+                  }
+                  className={`px-2 py-1 border text-[8px] transition-colors ${
+                    browserPermission === "granted"
+                      ? "border-green-400/35 text-green-300 bg-green-400/5"
+                      : browserPermission === "denied"
+                        ? "border-red-400/35 text-red-300"
+                        : "border-cyan-400/40 text-cyan-200 hover:bg-cyan-400/10"
+                  } disabled:opacity-60`}
+                >
+                  {browserPermission === "granted"
+                    ? "ВКЛ"
+                    : browserPermission === "denied"
+                      ? "ЗАБЛОК."
+                      : browserPermission === "unsupported"
+                        ? "Н/Д"
+                        : "ВКЛЮЧИТЬ"}
+                </button>
+              </div>
+
               <button
                 onClick={handleToggleAutoRefresh}
                 onMouseEnter={playHoverSound}

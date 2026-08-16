@@ -71,6 +71,26 @@ describe("isNoiseArticle", () => {
       )
     ).toBe(true);
   });
+  it("filters tutorials and speculative stock coverage while preserving research", () => {
+    expect(
+      isNoiseArticle(
+        "Fine-Tuning Tool-Calling LLMs: A Complete Guide",
+        "A tutorial for developers"
+      )
+    ).toBe(true);
+    expect(
+      isNoiseArticle(
+        "Nvidia stock bet produces a windfall",
+        "A market filing analysis"
+      )
+    ).toBe(true);
+    expect(
+      isNoiseArticle(
+        "NVIDIA releases a datacenter GPU architecture",
+        "The accelerator targets AI training"
+      )
+    ).toBe(false);
+  });
 });
 
 describe("detectCategory", () => {

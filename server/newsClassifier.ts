@@ -253,6 +253,13 @@ const NOISE_KEYWORDS = [
   "ai meme",
   "ai memes",
   "chatbot personality quiz",
+  // Tutorials and speculative finance are not industry developments.
+  "complete guide",
+  "step-by-step guide",
+  "how to fine-tune",
+  "stock bet",
+  "stock windfall",
+  "stock market",
 ];
 
 /**
