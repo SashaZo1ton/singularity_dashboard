@@ -10,3 +10,8 @@
 - FIA reports $4.48B raised in the 12 months to July 2026 and cumulative private fusion investment of $14.24B since 2021.
 - Dashboard update: fusion_investment set to 14.24 $B; HUD label synchronized.
 - Methodology clarification: NIF target gain and plasma duration are presented separately; target-chamber gain is not whole-plant net-energy or a commercial threshold.
+
+### Observed SRI baseline — 2026-08-16
+
+- First recorded snapshot: SRI 53.8 ±3.1, data quality 30%, 1 automated metric.
+- The historical chart now has an auditable observed baseline; it will gain one upserted observation per active daily update run.

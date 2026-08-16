@@ -98,3 +98,4 @@
 - [x] Отфильтровать generic cybercrime, PC-market и solar-шум из сохранённой intelligence feed; сохранить только AI/robotics cybersecurity-инциденты
 - [x] Обновить Logical Qubits: 200 → 96 по первичной публикации QuEra (2026-08-16) и показать manual source links в SRI ledger
 - [x] Исключить generic hack-back policy из intelligence feed с регрессионным тестом
+- [x] Зафиксировать первый recorded SRI snapshot: 53.8 ±3.1, data quality 30%, 1 automated metric (2026-08-16)
