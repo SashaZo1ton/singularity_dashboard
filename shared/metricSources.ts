@@ -137,6 +137,21 @@ export const MANUAL_ONLY: Partial<Record<MetricId, string>> = {
     "Records are announced by individual facilities; no central register publishes them.",
 };
 
+export const MANUAL_REFERENCES: Partial<
+  Record<MetricId, { label: string; homepage: string }>
+> = {
+  logical_qubits: {
+    label: "QuEra",
+    homepage:
+      "https://www.quera.com/blog-posts/from-natures-perfect-qubits-to-the-worlds-first-hybrid-quantum-supercomputer",
+  },
+  fusion_investment: {
+    label: "Fusion Industry Association",
+    homepage:
+      "https://www.fusionindustryassociation.org/fusion-industry-attracts-record-annual-funding-of-4-48bn-raising-total-to-14-24bn/",
+  },
+};
+
 /**
  * Candidate automated sources. All unverified — see the module comment.
  *

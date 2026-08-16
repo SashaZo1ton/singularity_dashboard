@@ -267,6 +267,8 @@ const NOISE_KEYWORDS = [
   "stock bet",
   "stock windfall",
   "stock market",
+  "hack-back",
+  "offensive hack-back operations",
 ];
 
 /**

@@ -96,3 +96,5 @@
 - [x] Документировать безопасные prerequisites и fallback для VAPID Web Push и Redis/KV в OPERATIONS.md
 - [x] Ограничить Cybersecurity incidents AI/robotics-контекстом и удалить из ленты generic cybercrime без такой связи
 - [x] Отфильтровать generic cybercrime, PC-market и solar-шум из сохранённой intelligence feed; сохранить только AI/robotics cybersecurity-инциденты
+- [x] Обновить Logical Qubits: 200 → 96 по первичной публикации QuEra (2026-08-16) и показать manual source links в SRI ledger
+- [x] Исключить generic hack-back policy из intelligence feed с регрессионным тестом

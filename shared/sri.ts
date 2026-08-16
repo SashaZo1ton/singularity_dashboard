@@ -355,13 +355,13 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
       {
         id: "logical_qubits",
         name: "Logical Qubits",
-        current: 200,
+        current: 96,
         threshold: 1000,
         unit: "qubits",
         description: "Error-corrected logical qubits",
         plausibleMin: 0,
         plausibleMax: 10000000,
-        verifiedAt: "2026-03-14",
+        verifiedAt: "2026-08-16",
         provenance: "reported",
       },
       {

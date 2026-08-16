@@ -19,5 +19,11 @@ describe("getMetricLedgerRows", () => {
       verified: false,
     });
     expect(mmlu?.source).toMatchObject({ kind: "manual" });
+    expect(rows.find(row => row.id === "logical_qubits")?.source).toMatchObject(
+      {
+        kind: "manual",
+        reference: { label: "QuEra" },
+      }
+    );
   });
 });

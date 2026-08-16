@@ -87,6 +87,12 @@ describe("isNoiseArticle", () => {
     ).toBe(true);
     expect(
       isNoiseArticle(
+        "White House authorizes hack-back operations",
+        "generic cybercrime policy"
+      )
+    ).toBe(true);
+    expect(
+      isNoiseArticle(
         "Intel says PC market is a tale of two kingdoms",
         "mainstream and enthusiast sockets"
       )

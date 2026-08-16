@@ -194,6 +194,17 @@ export function SRITrendModal({
                             {row.source.verified ? "LIVE" : "REVIEW"}
                             <ExternalLink size={8} />
                           </a>
+                        ) : row.source.reference ? (
+                          <a
+                            href={row.source.reference.homepage}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-[7px] sm:text-[8px] text-cyan-300/75 hover:text-cyan-100"
+                            title={row.source.reason}
+                          >
+                            {row.source.reference.label} MANUAL
+                            <ExternalLink size={8} />
+                          </a>
                         ) : (
                           <span
                             className="inline-block max-w-32 truncate text-[7px] sm:text-[8px] text-cyan-500/45"
