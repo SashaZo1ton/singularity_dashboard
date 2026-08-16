@@ -249,7 +249,7 @@ export default function Home() {
       </header>
 
       {/* === MAIN CONTENT === */}
-      <main className="flex-1 min-h-0 p-2 sm:p-3 lg:p-4 grid grid-cols-1 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4 relative z-10 overflow-y-auto lg:overflow-hidden">
+      <main className="flex-none lg:flex-1 min-h-0 p-2 sm:p-3 lg:p-4 grid grid-cols-1 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4 relative z-10 overflow-visible lg:overflow-hidden">
         {/* LEFT COLUMN: AI Radar + Compute Chart */}
         <div className="flex flex-col gap-2 sm:gap-3 lg:gap-4 h-auto lg:h-full order-2 lg:order-1">
           {/* AI Panel */}

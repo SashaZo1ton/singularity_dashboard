@@ -234,6 +234,25 @@ const NOISE_KEYWORDS = [
   "oled laptop",
   "affordable laptop",
   "budget laptop",
+  "ryzen 7",
+  "ryzen 5",
+  "ryzen 9",
+  "mosquito-zapping",
+  "mosquito zapping",
+  "mosquito laser",
+  "hard drive reliability",
+  "hard drives rank",
+  "mp3 player",
+  "vlc media player",
+  "tom's hardware premium",
+  "replacement ssds",
+  "warranty clause",
+  // AI/tech culture rather than a development, deployment, or safety signal.
+  "have a laugh at ai",
+  "roleplaying as a chatbot",
+  "ai meme",
+  "ai memes",
+  "chatbot personality quiz",
 ];
 
 /**

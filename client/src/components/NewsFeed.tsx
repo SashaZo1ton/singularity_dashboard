@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
 import { useSession } from "@/hooks/useSession";
 import { trpc } from "@/lib/trpc";
@@ -25,6 +25,8 @@ import {
   SlidersHorizontal,
   TrendingUp,
   Calendar,
+  Bookmark,
+  BookmarkCheck,
 } from "lucide-react";
 
 type TimeRange = "1h" | "24h" | "7d";
@@ -200,7 +202,7 @@ export function NewsFeed() {
   const [listPhase, setListPhase] = useState<"entering" | "exiting" | "idle">(
     "idle"
   );
-  const { isOwner } = useSession();
+  const { isOwner, isAuthenticated } = useSession();
   const prevArticleIdsRef = useRef<Set<number>>(new Set());
   const isFirstLoadRef = useRef(true);
   const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -224,6 +226,19 @@ export function NewsFeed() {
 
   const { data: stats } = trpc.news.stats.useQuery(undefined, {
     refetchInterval: 10 * 60 * 1000,
+  });
+
+  const utils = trpc.useUtils();
+  const { data: bookmarkIds = [] } = trpc.bookmarks.ids.useQuery(undefined, {
+    enabled: isAuthenticated,
+    staleTime: 5 * 60 * 1000,
+  });
+  const bookmarkedIds = useMemo(() => new Set(bookmarkIds), [bookmarkIds]);
+  const addBookmarkMutation = trpc.bookmarks.add.useMutation({
+    onSuccess: () => utils.bookmarks.ids.invalidate(),
+  });
+  const removeBookmarkMutation = trpc.bookmarks.remove.useMutation({
+    onSuccess: () => utils.bookmarks.ids.invalidate(),
   });
 
   const refreshMutation = trpc.news.refresh.useMutation({
@@ -686,6 +701,10 @@ export function NewsFeed() {
           >
             {displayArticles.slice(0, 10).map((article, idx) => {
               const isNew = newArticleIds.has(article.id);
+              const isBookmarked = bookmarkedIds.has(article.id);
+              const isBookmarkPending =
+                addBookmarkMutation.isPending ||
+                removeBookmarkMutation.isPending;
               return (
                 <div
                   key={article.id}
@@ -807,6 +826,46 @@ export function NewsFeed() {
                           );
                         })()}
                     </div>
+                    {isAuthenticated && (
+                      <button
+                        type="button"
+                        aria-label={
+                          isBookmarked
+                            ? "Удалить из сохранённых"
+                            : "Сохранить для чтения"
+                        }
+                        title={
+                          isBookmarked
+                            ? "Удалить из сохранённых"
+                            : "Сохранить для чтения"
+                        }
+                        disabled={isBookmarkPending}
+                        onClick={event => {
+                          event.stopPropagation();
+                          playClickSound();
+                          if (isBookmarked) {
+                            removeBookmarkMutation.mutate({
+                              articleId: article.id,
+                            });
+                          } else {
+                            addBookmarkMutation.mutate({
+                              articleId: article.id,
+                            });
+                          }
+                        }}
+                        className={`mt-0.5 flex-shrink-0 p-1 border transition-colors ${
+                          isBookmarked
+                            ? "text-cyan-200 border-cyan-400/45 bg-cyan-400/10"
+                            : "text-cyan-500/35 border-cyan-500/15 hover:text-cyan-200 hover:border-cyan-400/35"
+                        } disabled:opacity-40`}
+                      >
+                        {isBookmarked ? (
+                          <BookmarkCheck size={10} />
+                        ) : (
+                          <Bookmark size={10} />
+                        )}
+                      </button>
+                    )}
                   </div>
                 </div>
               );

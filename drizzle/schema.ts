@@ -8,6 +8,8 @@ import {
   varchar,
   boolean,
   json,
+  index,
+  uniqueIndex,
 } from "drizzle-orm/mysql-core";
 
 /**
@@ -100,6 +102,28 @@ export const newsArticles = mysqlTable("news_articles", {
 
 export type NewsArticle = typeof newsArticles.$inferSelect;
 export type InsertNewsArticle = typeof newsArticles.$inferInsert;
+
+/** A private read-later list, scoped to the user who saved each article. */
+export const newsBookmarks = mysqlTable(
+  "news_bookmarks",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    userId: int("userId").notNull(),
+    articleId: int("articleId").notNull(),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  table => ({
+    userIndex: index("news_bookmarks_user_idx").on(table.userId),
+    articleIndex: index("news_bookmarks_article_idx").on(table.articleId),
+    userArticleUnique: uniqueIndex("news_bookmarks_user_article_uq").on(
+      table.userId,
+      table.articleId
+    ),
+  })
+);
+
+export type NewsBookmark = typeof newsBookmarks.$inferSelect;
+export type InsertNewsBookmark = typeof newsBookmarks.$inferInsert;
 
 /**
  * Breakthrough alerts table for tracking detected breakthrough news

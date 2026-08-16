@@ -38,6 +38,39 @@ describe("isNoiseArticle", () => {
   it("is case insensitive", () => {
     expect(isNoiseArticle("BEST GIFTS FOR GAMERS", "")).toBe(true);
   });
+  it("filters consumer hardware and entertainment posts even when they mention AI", () => {
+    expect(
+      isNoiseArticle(
+        "Have a laugh at AI\x27s expense by roleplaying as a chatbot",
+        "A light entertainment prompt for consumers"
+      )
+    ).toBe(true);
+    expect(
+      isNoiseArticle(
+        "AMD Ryzen 7 7700X3D vs Ryzen 7 7800X3D faceoff",
+        "A consumer gaming CPU comparison"
+      )
+    ).toBe(true);
+    expect(
+      isNoiseArticle(
+        "This week on Tom\x27s Hardware Premium",
+        "A paid editorial digest"
+      )
+    ).toBe(true);
+    expect(
+      isNoiseArticle(
+        "SK hynix runs out of replacement SSDs",
+        "A consumer warranty clause dispute"
+      )
+    ).toBe(true);
+
+    expect(
+      isNoiseArticle(
+        "Futuristic mosquito-zapping laser now available to buy",
+        "A consumer gadget demonstration"
+      )
+    ).toBe(true);
+  });
 });
 
 describe("detectCategory", () => {
