@@ -936,17 +936,17 @@ export default function Home() {
                       className="text-[8px] text-cyan-500/40"
                       style={{ fontFamily: "Space Grotesk, sans-serif" }}
                     >
-                      Q-FACTOR
+                      TARGET GAIN
                     </span>
                   </div>
-                  {/* Q-factor progress toward Q=10 (commercial threshold) */}
+                  {/* Experimental target-gain context; not a commercial power-plant threshold */}
                   <div className="mt-1.5 space-y-0.5">
                     <div
                       className="flex justify-between text-[6px] text-cyan-500/35"
                       style={{ fontFamily: "Share Tech Mono, monospace" }}
                     >
-                      <span>Q=1 ignition</span>
-                      <span>Q=10 commercial</span>
+                      <span>Q=1 target ignition</span>
+                      <span>Q=10 target gain</span>
                     </div>
                     <div
                       className="w-full h-1.5 rounded-full"

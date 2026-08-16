@@ -1,4 +1,12 @@
 ### GPQA Diamond source review — 2026-08-16
+
 - Epoch AI publishes benchmark methodology and a visual hub, but no stable public score endpoint was confirmed in this review.
 - The original GPQA repository provides the dataset, not a canonical cross-model leaderboard.
 - Decision: keep GPQA Diamond manual-only until a reproducible official results API or versioned data export is confirmed.
+
+### Fusion investment source review — 2026-08-16
+
+- Primary source: https://www.fusionindustryassociation.org/fusion-industry-attracts-record-annual-funding-of-4-48bn-raising-total-to-14-24bn/
+- FIA reports $4.48B raised in the 12 months to July 2026 and cumulative private fusion investment of $14.24B since 2021.
+- Dashboard update: fusion_investment set to 14.24 $B; HUD label synchronized.
+- Methodology clarification: NIF target gain and plasma duration are presented separately; target-chamber gain is not whole-plant net-energy or a commercial threshold.

@@ -219,7 +219,10 @@ export const SINGULARITY_DATA = {
         },
       ],
       metrics: [
-        { label: "Q-Factor Record", value: "4.2 (NIF + EAST)" },
+        {
+          label: "NIF target gain",
+          value: "4.2 (experimental, not plant net energy)",
+        },
         { label: "ITER Progress", value: "Module 5 installed (Mar 7)" },
         { label: "Cumulative Investment", value: "$14.24B (FIA 2026)" },
       ],

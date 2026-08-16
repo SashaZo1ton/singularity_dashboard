@@ -402,7 +402,8 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         current: 4.2,
         threshold: 30.0,
         unit: "Q",
-        description: "Energy gain ratio (Q>10 for commercial viability)",
+        description:
+          "Target-chamber experimental gain; not whole-facility net energy. The SRI threshold is a readiness proxy, not a commercial Q claim.",
         plausibleMin: 0,
         plausibleMax: 1000,
         verifiedAt: "2026-03-14",
