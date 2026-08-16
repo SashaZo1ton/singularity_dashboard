@@ -58,7 +58,7 @@
 ## Backlog — инфраструктура
 
 - [ ] Перенести rate limit в Redis/KV при запуске на нескольких инстансах
-- [ ] Принять решение: Manus Forge или адаптер для LLM/storage/notifications
+- [x] Принять решение: Manus Forge остаётся production runtime; portability — через будущие server-side adapters
 - [x] Перенести legacy ambient audio, HUD background и OG image в project-linked asset storage
 - [x] Устранить оставшиеся lint warnings в платформенном \_core-слое
 - [x] Устранены предупреждения lint в клиентских эффектах, Audio и Web Speech hooks; pnpm lint проходит без предупреждений
@@ -88,3 +88,5 @@
 
 - [x] Добавить owner-only ручное обновление метрик с валидацией, provenance и журналом чтений
 - [x] Обновить fusion investment: 11.2 → 14.24 млрд долларов по FIA Global Fusion Industry Report 2026 (2026-08-16)
+
+- [x] Принять решение: Manus Forge остаётся production runtime; portability реализуется через будущие узкие server-side adapters
