@@ -67,7 +67,9 @@ export function DataFreshness({ className = "" }: { className?: string }) {
           }`}
           style={{ fontFamily: "Share Tech Mono, monospace" }}
         >
-          {isStale ? `Stale · ${label}` : `Data ${label}`}
+          {isStale
+            ? `Stale · ${staleMetrics.length}/${totalMetrics} review`
+            : `Data ${label}`}
         </span>
       </div>
 

@@ -109,3 +109,4 @@
 - [x] Подтвердить EAST plasma confinement 1,066s по первичной публикации Chinese Academy of Sciences, обновить verifiedAt и вывести manual source link
 - [x] Исправить helper pnpm metrics:update: повторная верификация того же значения теперь обновляет verifiedAt; добавить регрессионный plasma test
 - [x] Явно пометить 55,000 deployed humanoids как PROJECT EST. UNITS в Robotics HUD
+- [x] Сделать в шапке SRI число stale metrics явным: STALE · n/18 REVIEW вместо одной неоднозначной даты
