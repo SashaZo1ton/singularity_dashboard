@@ -3,8 +3,25 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import type { TrpcContext } from "./context";
 
-const t = initTRPC.context<TrpcContext>().create({
+export const t = initTRPC.context<TrpcContext>().create({
   transformer: superjson,
+  /**
+   * Never leak internal failure detail to the browser in production. Handlers
+   * routinely surface `error.message` from a DB driver, an RSS fetch or an LLM
+   * SDK, which can carry connection strings, hostnames and upstream payloads.
+   * The full error is still logged server-side by the Express adapter.
+   */
+  errorFormatter({ shape, error }) {
+    const isServerFault =
+      error.code === "INTERNAL_SERVER_ERROR" &&
+      !error.cause?.name?.includes("ZodError");
+
+    if (process.env.NODE_ENV === "production" && isServerFault) {
+      return { ...shape, message: "Internal server error" };
+    }
+
+    return shape;
+  },
 });
 
 export const router = t.router;

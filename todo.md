@@ -1,44 +1,52 @@
-# Singularity Dashboard — TODO
+# Singularity Index Dashboard — TODO
 
-## Completed
+## Готово
 
-- [x] Core HUD dashboard with JARVIS aesthetic
-- [x] SRI calculation with logistic extrapolation model
-- [x] Three-scenario countdown timer (Optimistic/Base/Conservative)
-- [x] Eye-pattern SVG design in CountdownTimer
-- [x] News feed with 25+ curated RSS sources (6 categories)
-- [x] LLM-powered article enrichment (summaries, relevance, tiers)
-- [x] Breakthrough detection & notification system
-- [x] JARVIS voice assistant (Whisper + multi-model LLM)
-- [x] Audio engine with ambient sounds & wake word
-- [x] Interactive detail modals (AI, Compute, Robotics, Fusion)
-- [x] Cybersecurity category added to news feed
-- [x] Project cleanup & refactoring for GitHub readiness
-- [x] Server routers split into modules (alerts, news, jarvis, dailyUpdate)
-- [x] Removed 40+ unused files and components
-- [x] README.md and ARCHITECTURE.md documentation
+### Продукт
+- [x] HUD-дашборд с пятью доменными панелями и модальными деталями
+- [x] SRI с логистической проекцией и тремя сценариями
+- [x] Countdown Timer с SVG-геометрией «глаз»
+- [x] Лента новостей: 30 отобранных RSS-источников, 6 категорий, фильтры и релевантность
+- [x] LLM-обогащение статей: оценка релевантности и краткая сводка
+- [x] Детектор прорывов с оценкой важности и уведомлениями владельцу
+- [x] Голосовой JARVIS: Whisper, GPT/Gemini/Claude и wake word
+- [x] Аудиодвижок с синтезированными UI-звуками и ambient-треком
+- [x] Убрана бегущая строка из NewsFeed; исправлен визуальный глюк переключения категорий
 
-## Backlog
+### Инженерная база
+- [x] ESLint, строгий TypeScript и CI с полным quality gate
+- [x] Удалён неиспользуемый код и служебные .manus/db-артефакты
+- [x] Контроль доступа tRPC, rate limit, security headers, сжатие и redacted errors
+- [x] Единый источник правды для метрик, источников и категорий в shared/
+- [x] Исправлены очередь прорывов и присвоение source tier
+- [x] Метрики: ingestion, валидация, provenance, confidence, staleness и SRI snapshots
+- [x] SRI Trend Chart построен на фактической fitted-модели
+- [x] Сценарий и фильтры новостей сохраняются между сессиями
+- [x] Первая загрузка оптимизирована: HTML 380 KB → 14 KB; тяжёлые модали отложены
+- [x] SEO-файлы sitemap/robots/llms генерируются при сборке
 
-- [ ] Mobile-responsive layout optimization
-- [ ] Dark/light theme toggle in UI
-- [ ] User preferences persistence (scenario, mute state)
-- [ ] News bookmarking / read-later
-- [ ] Historical SRI chart with interactive timeline
-- [ ] Push notifications for breakthrough alerts
-- [ ] Admin panel for managing sources and thresholds
-
-## Исправления NewsFeed — Jul 29, 2026
-- [x] Убрать бегущую строку (ticker) сверху новостей — освободить место под статьи
-- [x] Исправить глюк заливки текста при переключении категорий
-
-## Аудит GitHub — Aug 12, 2026
-- [x] Проанализировать изменения в удалённой ветке main и оценить их влияние на проект
-
-## Релизный цикл — критический аудит и завершение продукта
-- [x] Синхронизировать и оценить изменения из ветки Claude без потери стабильной main
-- [x] Выполнить полный технический, визуальный и продуктовый аудит
-- [x] Согласовать приоритеты релиза и безопасно интегрировать подтверждённые улучшения
+## Релизный цикл — Aug 2026
+- [x] Синхронизировать и критически оценить ветку Claude без потери stable main
+- [x] Выполнить технический аудит, проверку TypeScript, ESLint, тестов и production build
+- [ ] Завершить безопасную интеграцию изменений Claude в main
+- [ ] Визуально проверить ключевые сценарии на desktop и mobile
 - [ ] Настроить достоверное обновление метрик и индикацию свежести данных
-- [ ] Довести адаптивность, доступность и надёжность ключевых пользовательских сценариев
-- [ ] Прогнать полный quality gate, провести визуальный QA и сохранить релизный чекпоинт
+- [ ] Прогнать финальный quality gate и сохранить релизный чекпоинт
+
+## Backlog — данные и достоверность
+- [ ] Прозондировать и включить подтверждённые источники метрик через pnpm metrics:probe
+- [ ] Обновить вручную проверенные значения всех 18 метрик через pnpm metrics:update
+- [ ] Добавлять machine-readable источники для 14 текущих manual-only метрик
+- [ ] Постепенно заменить реконструированную HISTORICAL_SRI реальными snapshots
+
+## Backlog — продукт
+- [ ] Финальная mobile-полировка header, фильтров ленты и интерактивных панелей
+- [ ] News bookmarking / read-later
+- [ ] Push-уведомления о breakthrough alerts
+- [ ] Панель владельца для управления источниками и порогами
+
+## Backlog — инфраструктура
+- [ ] Перенести rate limit в Redis/KV при запуске на нескольких инстансах
+- [ ] Принять решение: Manus Forge или адаптер для LLM/storage/notifications
+- [ ] Самостоятельно хостить ambient audio и OG image вместо Manus CDN
+- [ ] Устранить оставшиеся lint warnings в платформенном _core-слое

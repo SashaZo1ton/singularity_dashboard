@@ -43,6 +43,27 @@
       "when": 1785309577289,
       "tag": "0005_narrow_jack_murdock",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1786378644985,
+      "tag": "0006_analyzed_flag",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "5",
+      "when": 1786432969026,
+      "tag": "0007_metric_ingestion",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "5",
+      "when": 1786514182636,
+      "tag": "0008_sri_snapshots",
+      "breakpoints": true
     }
   ]
 }

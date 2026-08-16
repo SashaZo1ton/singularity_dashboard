@@ -1,9 +1,0 @@
-{
-  "query": "\nDELETE FROM news_articles WHERE source = 'arxiv' AND category = 'fusion';\n",
-  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 42YoEbsT3UvpaBL.root --database hADcW8Q5XGrUqJxbwPzevx --execute \nDELETE FROM news_articles WHERE source = 'arxiv' AND category = 'fusion';\n",
-  "rows": [],
-  "messages": [],
-  "stdout": "",
-  "stderr": "",
-  "execution_time_ms": 1818
-}

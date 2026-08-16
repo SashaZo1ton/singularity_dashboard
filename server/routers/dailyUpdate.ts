@@ -1,6 +1,6 @@
-import { publicProcedure, router } from "../_core/trpc";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
+import { adminProcedure, publicReadProcedure, router } from "../procedures";
 import {
   runDailyUpdate,
   startAutoRefresh,
@@ -8,8 +8,16 @@ import {
   getAutoRefreshStatus,
 } from "../dailyUpdate";
 
+/**
+ * Pipeline control. Every mutation here crawls external feeds, spends LLM
+ * budget or pushes a notification to the project owner, so all of them are
+ * owner-only. Only the read-only status is public — the HUD shows a "live"
+ * indicator to everyone.
+ */
 export const dailyUpdateRouter = router({
-  runFull: publicProcedure
+  status: publicReadProcedure.query(() => getAutoRefreshStatus()),
+
+  runFull: adminProcedure
     .input(z.object({ sendReport: z.boolean().default(true) }))
     .mutation(async ({ input }) => {
       try {
@@ -20,49 +28,28 @@ export const dailyUpdateRouter = router({
           code: "INTERNAL_SERVER_ERROR",
           message:
             error instanceof Error ? error.message : "Daily update failed",
+          cause: error,
         });
       }
     }),
 
-  startAutoRefresh: publicProcedure
+  startAutoRefresh: adminProcedure
     .input(
-      z.object({ intervalMinutes: z.number().min(5).max(1440).default(60) })
+      z.object({
+        intervalMinutes: z.number().int().min(5).max(1440).default(60),
+      })
     )
     .mutation(({ input }) => {
-      try {
-        startAutoRefresh(input.intervalMinutes);
-        return {
-          success: true,
-          intervalMinutes: input.intervalMinutes,
-          message: `Auto-refresh started: every ${input.intervalMinutes} minutes`,
-        };
-      } catch (error) {
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message:
-            error instanceof Error
-              ? error.message
-              : "Failed to start auto-refresh",
-        });
-      }
+      startAutoRefresh(input.intervalMinutes);
+      return {
+        success: true,
+        intervalMinutes: input.intervalMinutes,
+        message: `Auto-refresh started: every ${input.intervalMinutes} minutes`,
+      };
     }),
 
-  stopAutoRefresh: publicProcedure.mutation(() => {
-    try {
-      stopAutoRefresh();
-      return { success: true, message: "Auto-refresh stopped" };
-    } catch (error) {
-      throw new TRPCError({
-        code: "INTERNAL_SERVER_ERROR",
-        message:
-          error instanceof Error
-            ? error.message
-            : "Failed to stop auto-refresh",
-      });
-    }
-  }),
-
-  status: publicProcedure.query(() => {
-    return getAutoRefreshStatus();
+  stopAutoRefresh: adminProcedure.mutation(() => {
+    stopAutoRefresh();
+    return { success: true, message: "Auto-refresh stopped" };
   }),
 });

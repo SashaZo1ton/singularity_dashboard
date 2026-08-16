@@ -7,6 +7,27 @@
       content="width=device-width, initial-scale=1.0, maximum-scale=5, viewport-fit=cover"
     />
     <title>Technological Singularity Command Center</title>
+
+    <!--
+      Fonts.
+
+      These were previously pulled in with `@import url(...)` at the top of
+      index.css, which is the worst option available: the browser cannot even
+      discover the request until the stylesheet has downloaded and parsed, and
+      the import blocks rendering behind a second round trip to a third-party
+      origin. Declaring them here lets the preload scanner start both the DNS/TLS
+      handshake and the fetch during HTML parse.
+
+      Only the weights the UI actually uses are requested. The previous URL
+      loaded 16 weights across four families, including a whole Inter family
+      that nothing referenced and Orbitron 900 that no element used.
+    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Share+Tech+Mono&family=Space+Grotesk:wght@400;600;700&display=swap"
+    />
     <meta
       name="description"
       content="Real-time Singularity Readiness Index dashboard tracking AI, compute, robotics, quantum and fusion progress toward technological singularity."
@@ -255,10 +276,12 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-    <script
-      defer
-      src="%VITE_ANALYTICS_ENDPOINT%/umami"
-      data-website-id="%VITE_ANALYTICS_WEBSITE_ID%"
-    ></script>
+    <!--
+      An analytics script tag used to sit here, pointing at a VITE_ANALYTICS_*
+      env placeholder. Neither variable was ever defined, so Vite left the
+      placeholder text in the built HTML verbatim and every page load fired a
+      request to a nonexistent path that 404'd. Removed rather than repaired —
+      add it back with real values if analytics are wanted.
+    -->
   </body>
 </html>

@@ -11,15 +11,22 @@ import {
   Brain,
   Bot,
   Activity,
-  Settings,
 } from "lucide-react";
 import { BreakthroughToast } from "@/components/BreakthroughToast";
 import { UpdateStatus } from "@/components/UpdateStatus";
+import { IndexSummary } from "@/components/IndexSummary";
+import { useSRIInputs } from "@/hooks/useSRIInputs";
+import { useMountAfterFirstOpen } from "@/hooks/useMountAfterFirstOpen";
+import {
+  oneOf,
+  STORAGE_KEYS,
+  usePersistentState,
+} from "@/hooks/usePersistentState";
 import {
   getSingularityEstimate,
-  SCENARIOS,
+  SCENARIO_LIST,
   type ScenarioType,
-} from "@/lib/sriCalculator";
+} from "@shared/sri";
 import { ScenarioSwitcher } from "@/components/ScenarioSwitcher";
 import { CountdownTimer } from "@/components/CountdownTimer";
 
@@ -29,9 +36,6 @@ const AIRadarChart = lazy(() =>
 );
 const ComputeChart = lazy(() =>
   import("@/components/ComputeChart").then(m => ({ default: m.ComputeChart }))
-);
-const FusionReactor = lazy(() =>
-  import("@/components/FusionReactor").then(m => ({ default: m.FusionReactor }))
 );
 const QuantumProcessor = lazy(() =>
   import("@/components/QuantumProcessor").then(m => ({
@@ -48,6 +52,9 @@ const DetailModal = lazy(() =>
 );
 const VoiceControl = lazy(() =>
   import("@/components/VoiceControl").then(m => ({ default: m.VoiceControl }))
+);
+const SRITrendModal = lazy(() =>
+  import("@/components/SRITrendModal").then(m => ({ default: m.SRITrendModal }))
 );
 
 // Tiny fallback for lazy panels
@@ -74,11 +81,28 @@ export default function Home() {
   const [modalType, setModalType] = useState<
     "ai" | "compute" | "robotics" | "fusion" | null
   >(null);
-  const [activeScenario, setActiveScenario] = useState<ScenarioType>("base");
-  const estimate = useMemo(
-    () => getSingularityEstimate(activeScenario),
-    [activeScenario]
+  const [showTrend, setShowTrend] = useState(false);
+  const [activeScenario, setActiveScenario] = usePersistentState<ScenarioType>(
+    STORAGE_KEYS.scenario,
+    "base",
+    oneOf(SCENARIO_LIST)
   );
+  // Ingested values and recorded history where available, compiled-in
+  // hand-verified numbers and the reconstruction elsewhere.
+  const inputs = useSRIInputs();
+  const estimate = useMemo(
+    () => getSingularityEstimate(activeScenario, new Date(), inputs),
+    [activeScenario, inputs]
+  );
+  // Keep each modal's chunk off the critical path until it is first opened.
+  const trendMounted = useMountAfterFirstOpen(showTrend);
+  const detailMounted = useMountAfterFirstOpen(modalType !== null);
+
+  // The active scenario's projection, including its uncertainty range. Passed
+  // to the countdown so the clock and the headline cannot disagree.
+  const activeEstimate =
+    estimate.allScenarios.find(s => s.scenario.type === activeScenario) ??
+    estimate.allScenarios[0];
 
   useEffect(() => {
     if (isInitialized && !isMuted) {
@@ -92,7 +116,9 @@ export default function Home() {
       onClick={!isInitialized ? initAudio : undefined}
     >
       {/* SEO: visually hidden H2 for crawlers */}
-      <h2 className="sr-only">Real-Time AI &amp; Technology Progress Toward Singularity</h2>
+      <h2 className="sr-only">
+        Real-Time AI &amp; Technology Progress Toward Singularity
+      </h2>
 
       {/* === GLOBAL BACKGROUND LAYERS === */}
       <div className="fixed inset-0 hud-grid pointer-events-none z-0" />
@@ -101,128 +127,125 @@ export default function Home() {
       <div className="fixed top-1/4 left-1/4 w-96 h-96 bg-cyan-500/3 rounded-full blur-3xl pointer-events-none z-0" />
       <div className="fixed bottom-1/4 right-1/4 w-64 h-64 bg-blue-500/3 rounded-full blur-3xl pointer-events-none z-0" />
 
-      {/* === HEADER === */}
+      {/*
+        === HEADER ===
+
+        Two tiers below `lg`, one above. The three groups (brand, index,
+        controls) each assumed desktop room; at 320px they collided — the
+        wordmark wrapped into the index figure and the band wrapped onto three
+        lines. Below `lg` the index gets its own full-width row instead.
+      */}
       <header
-        className="flex-none border-b border-cyan-500/15 bg-[#030810]/90 backdrop-blur-md flex items-center justify-between px-3 sm:px-4 lg:px-6 py-2 relative z-20"
+        className="flex-none border-b border-cyan-500/15 bg-[#030810]/90 backdrop-blur-md relative z-20"
         style={{ boxShadow: "0 1px 20px rgba(0, 240, 255, 0.03)" }}
       >
-        {/* Logo */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          <div
-            className="w-7 h-7 sm:w-8 sm:h-8 border border-cyan-500/40 rounded-full flex items-center justify-center animate-[spin_10s_linear_infinite] relative"
-            style={{ filter: "drop-shadow(0 0 4px rgba(0, 240, 255, 0.3))" }}
-          >
-            <div className="w-4 h-4 sm:w-5 sm:h-5 border border-cyan-400/50 rounded-full animate-[spin_3s_linear_infinite_reverse]" />
-            <div className="absolute inset-0 rounded-full bg-cyan-500/5 blur-sm" />
-          </div>
-          <h1
-            className="text-sm sm:text-lg lg:text-xl font-bold text-white tracking-[0.15em] sm:tracking-[0.2em] hud-text-glow"
-            style={{ fontFamily: "Orbitron, sans-serif" }}
-          >
-            SINGULARITY <span className="text-cyan-400">INDEX</span>
-          </h1>
-        </div>
-
-        {/* Center — SRI Index + scenario progress */}
-        <div className="flex flex-col items-center justify-center gap-0.5">
-          <div className="flex items-center gap-2">
-            {/* Scenario color dot */}
+        <div className="flex items-center justify-between gap-2 px-3 sm:px-4 lg:px-6 py-2">
+          {/* Logo */}
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <div
-              className="w-2 h-2 rounded-full animate-pulse"
-              style={{
-                backgroundColor: SCENARIOS[activeScenario].color,
-                boxShadow: `0 0 6px ${SCENARIOS[activeScenario].color}80, 0 0 12px ${SCENARIOS[activeScenario].color}40`,
-              }}
-            />
-            <div
-              className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white leading-none hud-text-glow"
+              className="w-7 h-7 sm:w-8 sm:h-8 flex-shrink-0 border border-cyan-500/40 rounded-full flex items-center justify-center animate-[spin_10s_linear_infinite] relative"
+              style={{ filter: "drop-shadow(0 0 4px rgba(0, 240, 255, 0.3))" }}
+            >
+              <div className="w-4 h-4 sm:w-5 sm:h-5 border border-cyan-400/50 rounded-full animate-[spin_3s_linear_infinite_reverse]" />
+              <div className="absolute inset-0 rounded-full bg-cyan-500/5 blur-sm" />
+            </div>
+            {/* Wraps to two lines below `sm` and only there. The brand box
+                shrinks to share the row, but a nowrap heading keeps its full
+                intrinsic width and spills out of that box — which is how the
+                wordmark ended up drawn over the voice controls at 320px. */}
+            <h1
+              className="text-[10px] leading-[1.2] sm:text-lg lg:text-xl font-bold text-white tracking-[0.08em] sm:tracking-[0.2em] hud-text-glow sm:whitespace-nowrap"
               style={{ fontFamily: "Orbitron, sans-serif" }}
             >
-              {Math.round(
-                (estimate.sri / SCENARIOS[activeScenario].targetSRI) * 1000
-              ) / 10}
-              %
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span
-              className="text-[6px] sm:text-[7px] font-bold tracking-[0.15em]"
-              style={{
-                color: SCENARIOS[activeScenario].color,
-                fontFamily: "Space Grotesk, sans-serif",
-              }}
-            >
-              {SCENARIOS[activeScenario].label.toUpperCase()}
-            </span>
-            <span className="text-[6px] sm:text-[7px] text-cyan-500/30">│</span>
-            <span
-              className="text-[6px] sm:text-[7px] text-cyan-500/50 tracking-[0.15em]"
-              style={{ fontFamily: "Space Grotesk, sans-serif" }}
-            >
-              SRI {estimate.sri}% / {SCENARIOS[activeScenario].targetSRI}%
-            </span>
-          </div>
-        </div>
-
-        {/* Right controls */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          <Suspense fallback={null}>
-            <VoiceControl />
-          </Suspense>
-
-          <div className="hidden sm:flex items-center gap-1.5">
-            <div className="w-20 h-4">
-              <Suspense fallback={null}>
-                <AudioVisualizer />
-              </Suspense>
-            </div>
+              SINGULARITY <span className="text-cyan-400">INDEX</span>
+            </h1>
           </div>
 
-          <UpdateStatus />
+          {/* Index — centre column on wide screens only; see the mobile row
+              below. Clicking opens the trend chart, breakdown and methodology,
+              since the figure is where "where does this come from?" is asked. */}
+          <IndexSummary
+            className="hidden lg:flex"
+            layout="stacked"
+            scenario={activeScenario}
+            sri={estimate.sri}
+            uncertainty={estimate.uncertainty}
+            dataQuality={estimate.dataQuality}
+            onOpen={() => {
+              playClickSound();
+              setShowTrend(true);
+            }}
+            onHover={playHoverSound}
+          />
 
-          <button
-            className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center hover:bg-cyan-500/10 rounded-full transition-colors border border-cyan-500/20 hover:border-cyan-400/40"
-            onMouseEnter={playHoverSound}
-          >
-            <Settings size={14} className="text-cyan-500/60" />
-          </button>
+          {/* Right controls */}
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+            <Suspense fallback={null}>
+              <VoiceControl />
+            </Suspense>
 
-          {/* Volume slider + mute button group */}
-          <div className="flex items-center gap-1">
-            {!isMuted && (
-              <div className="hidden sm:flex items-center w-16 lg:w-20 relative group/vol">
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  value={Math.round(musicVolume * 100)}
-                  onChange={e => {
-                    e.stopPropagation();
-                    setMusicVolume(Number(e.target.value) / 100);
-                  }}
-                  className="volume-slider w-full h-1 appearance-none cursor-pointer"
-                  title={`Volume: ${Math.round(musicVolume * 100)}%`}
-                  onClick={e => e.stopPropagation()}
-                />
+            <div className="hidden sm:flex items-center gap-1.5">
+              <div className="w-20 h-4">
+                <Suspense fallback={null}>
+                  <AudioVisualizer />
+                </Suspense>
               </div>
-            )}
-            <button
-              onClick={e => {
-                e.stopPropagation();
-                toggleMute();
-                playClickSound();
-              }}
-              className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center hover:bg-cyan-500/10 rounded-full transition-colors border border-cyan-500/20 hover:border-cyan-400/40"
-              title={isMuted ? "Включить звук" : "Выключить звук"}
-            >
-              {isMuted ? (
-                <VolumeX size={14} className="text-cyan-500/60" />
-              ) : (
-                <Volume2 size={14} className="text-cyan-400/80" />
+            </div>
+
+            <UpdateStatus />
+
+            {/* Volume slider + mute button group */}
+            <div className="flex items-center gap-1">
+              {!isMuted && (
+                <div className="hidden sm:flex items-center w-16 lg:w-20 relative group/vol">
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    value={Math.round(musicVolume * 100)}
+                    onChange={e => {
+                      e.stopPropagation();
+                      setMusicVolume(Number(e.target.value) / 100);
+                    }}
+                    className="volume-slider w-full h-1 appearance-none cursor-pointer"
+                    title={`Volume: ${Math.round(musicVolume * 100)}%`}
+                    onClick={e => e.stopPropagation()}
+                  />
+                </div>
               )}
-            </button>
+              <button
+                onClick={e => {
+                  e.stopPropagation();
+                  toggleMute();
+                  playClickSound();
+                }}
+                className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center hover:bg-cyan-500/10 rounded-full transition-colors border border-cyan-500/20 hover:border-cyan-400/40"
+                title={isMuted ? "Включить звук" : "Выключить звук"}
+              >
+                {isMuted ? (
+                  <VolumeX size={14} className="text-cyan-500/60" />
+                ) : (
+                  <Volume2 size={14} className="text-cyan-400/80" />
+                )}
+              </button>
+            </div>
           </div>
         </div>
+
+        {/* Index — its own row below `lg`, where the top row has no room. */}
+        <IndexSummary
+          className="lg:hidden border-t border-cyan-500/10"
+          layout="inline"
+          scenario={activeScenario}
+          sri={estimate.sri}
+          uncertainty={estimate.uncertainty}
+          dataQuality={estimate.dataQuality}
+          onOpen={() => {
+            playClickSound();
+            setShowTrend(true);
+          }}
+          onHover={playHoverSound}
+        />
       </header>
 
       {/* === MAIN CONTENT === */}
@@ -310,11 +333,18 @@ export default function Home() {
         {/* Center Column: The Core (Double Width) */}
         <div className="lg:col-span-2 flex flex-col gap-3 sm:gap-4 lg:gap-6 h-auto lg:h-full relative order-1 lg:order-2">
           {/* 3D Core Visualization */}
-          <div className="flex-[2] relative min-h-[250px] sm:min-h-[300px] lg:min-h-0 rounded-lg border border-cyan-500/10 bg-transparent overflow-hidden">
-            {/* Floating Countdown Overlay */}
-            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+          <div className="flex-[2] relative min-h-[250px] sm:min-h-[300px] lg:min-h-0 rounded-lg border border-cyan-500/10 bg-transparent lg:overflow-hidden">
+            {/*
+              On large screens this panel has a fixed height, so the countdown
+              is centred with an absolute overlay. Below `lg` it must stay in
+              normal flow: the overlay was absolute at every breakpoint, and
+              since the timer alone fills a phone's width, the scenario switcher
+              overflowed the 250px container and was clipped away entirely —
+              scenario selection was unreachable on mobile.
+            */}
+            <div className="lg:absolute lg:inset-0 flex flex-col items-center justify-center py-3 lg:py-0 lg:pointer-events-none">
               <div className="px-4 sm:px-8 py-2 pointer-events-auto flex flex-col items-center gap-2 w-full max-w-[420px]">
-                <CountdownTimer scenario={activeScenario} />
+                <CountdownTimer estimate={activeEstimate} />
                 <ScenarioSwitcher
                   activeScenario={activeScenario}
                   onScenarioChange={setActiveScenario}
@@ -793,13 +823,25 @@ export default function Home() {
                   >
                     {">"} SYS:
                   </span>
-                  <div className="overflow-hidden flex-1">
+                  {/*
+                    Wraps rather than clipping. The row was a nowrap flex line
+                    inside a narrower box: the items shrank below their content
+                    but the text did not, so "Boston Dynamics" was drawn
+                    underneath "Tesla" on a phone and the tail was cut off.
+                    `flex-shrink-0` keeps each name intact, `flex-wrap` gives
+                    the overflow somewhere to go — a nested scroll would be the
+                    alternative, but the whole panel is a click target.
+                  */}
+                  <div className="flex-1 min-w-0">
                     <div
-                      className="flex gap-3 text-[7px] text-cyan-500/40 whitespace-nowrap"
+                      className="flex flex-wrap gap-x-3 gap-y-1 text-[7px] text-cyan-500/40"
                       style={{ fontFamily: "Share Tech Mono, monospace" }}
                     >
                       {SINGULARITY_DATA.robotics.keyPlayers.map((p, i) => (
-                        <span key={i} className="flex items-center gap-1">
+                        <span
+                          key={i}
+                          className="flex items-center gap-1 flex-shrink-0 whitespace-nowrap"
+                        >
                           <span className="w-1 h-1 rounded-full bg-cyan-500/30" />
                           {p}
                         </span>
@@ -1063,18 +1105,37 @@ export default function Home() {
       {/* Breakthrough Toast Notifications */}
       <BreakthroughToast />
 
+      {/*
+        Both modals are code-split, but splitting only defers the download if
+        the component is not rendered. They used to be mounted unconditionally
+        with `open={false}`, so `React.lazy` fetched both chunks — chart.js
+        included — on first paint, for dialogs nobody had opened.
+      */}
+      {trendMounted && (
+        <Suspense fallback={null}>
+          <SRITrendModal
+            open={showTrend}
+            onClose={() => setShowTrend(false)}
+            activeScenario={activeScenario}
+            inputs={inputs}
+          />
+        </Suspense>
+      )}
+
       {/* Detail Modal — lazy loaded (uses Chart.js) */}
-      <Suspense fallback={null}>
-        <DetailModal
-          isOpen={!!modalType}
-          onClose={() => {
-            setModalType(null);
-            playModalCloseSound();
-          }}
-          data={modalType ? SINGULARITY_DATA.details[modalType] : null}
-          type={modalType || "ai"}
-        />
-      </Suspense>
+      {detailMounted && (
+        <Suspense fallback={null}>
+          <DetailModal
+            isOpen={!!modalType}
+            onClose={() => {
+              setModalType(null);
+              playModalCloseSound();
+            }}
+            data={modalType ? SINGULARITY_DATA.details[modalType] : null}
+            type={modalType || "ai"}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

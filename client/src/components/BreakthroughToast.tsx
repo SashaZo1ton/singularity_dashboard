@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
+import { useSession } from "@/hooks/useSession";
 import {
   AlertTriangle,
   X,
@@ -62,6 +63,7 @@ export function BreakthroughToast() {
     { refetchInterval: 15000 } // Check every 15 seconds
   );
 
+  const { isOwner } = useSession();
   const acknowledgeMutation = trpc.alerts.acknowledge.useMutation();
 
   // Update visible alerts when new ones come in
@@ -78,8 +80,11 @@ export function BreakthroughToast() {
 
   const handleDismiss = (alertId: number) => {
     playClickSound();
+    // Dismissal is always local so any visitor can clear a toast. Marking the
+    // alert acknowledged server-side is an owner action — it changes shared
+    // state and would otherwise let anyone silence the owner's alert queue.
     setDismissedIds(prev => new Set(Array.from(prev).concat(alertId)));
-    acknowledgeMutation.mutate({ alertId });
+    if (isOwner) acknowledgeMutation.mutate({ alertId });
   };
 
   const handleOpenArticle = (url: string, alertId: number) => {

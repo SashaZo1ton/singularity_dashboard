@@ -1,6 +1,19 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
+import { useSession } from "@/hooks/useSession";
 import { trpc } from "@/lib/trpc";
+import {
+  getSourceName,
+  TIER_LABELS,
+  type SourceTier,
+} from "@shared/newsSources";
+import { FILTERABLE_CATEGORIES } from "@shared/categories";
+import {
+  numberBetween,
+  oneOf,
+  STORAGE_KEYS,
+  usePersistentState,
+} from "@/hooks/usePersistentState";
 import {
   RefreshCw,
   ExternalLink,
@@ -49,44 +62,21 @@ interface NewsArticle {
   sourceTier?: number;
 }
 
-// Tier badge config
-const TIER_CONFIG: Record<
-  number,
-  { label: string; color: string; title: string }
-> = {
-  1: {
-    label: "T1",
-    color: "text-emerald-400/80 border-emerald-400/30",
-    title: "Tier 1: Lab blogs & peer-reviewed journals (highest credibility)",
-  },
-  2: {
-    label: "T2",
-    color: "text-cyan-400/70 border-cyan-400/25",
-    title: "Tier 2: Specialized science journalism",
-  },
-  3: {
-    label: "T3",
-    color: "text-cyan-500/40 border-cyan-500/15",
-    title: "Tier 3: Tech media",
-  },
-  4: {
-    label: "T4",
-    color: "text-cyan-500/25 border-cyan-500/10",
-    title: "Tier 4: General tech blogs",
-  },
+/**
+ * Tier badge styling. Labels and tier assignment come from the shared source
+ * registry so the badge cannot disagree with what the server stored.
+ */
+const TIER_STYLES: Record<SourceTier, string> = {
+  1: "text-emerald-400/80 border-emerald-400/30",
+  2: "text-cyan-400/70 border-cyan-400/25",
+  3: "text-cyan-500/40 border-cyan-500/15",
+  4: "text-cyan-500/25 border-cyan-500/10",
 };
 
-const SOURCE_NAMES: Record<string, string> = {
-  nature: "Nature",
-  science: "Science",
-  arxiv: "arXiv",
-  mit_technology_review: "MIT Tech Review",
-  ieee: "IEEE Spectrum",
-  wired: "Wired",
-  ars_technica: "Ars Technica",
-  the_verge: "The Verge",
-  techcrunch: "TechCrunch",
-};
+/** Narrows an arbitrary stored tier to the 1-2 range worth badging. */
+function isHighTier(tier: number | undefined): tier is 1 | 2 {
+  return tier === 1 || tier === 2;
+}
 
 const FALLBACK_DATA: NewsArticle[] = [
   {
@@ -179,10 +169,28 @@ const CATEGORY_DOT: Record<string, string> = {
 const NEW_ARTICLE_HIGHLIGHT_MS = 4000;
 
 export function NewsFeed() {
-  const [activeFilter, setActiveFilter] = useState<FilterType>("all");
-  const [timeRange, setTimeRange] = useState<TimeRange>("7d");
-  const [sortBy, setSortBy] = useState<"date" | "relevance">("date");
-  const [minRelevance, setMinRelevance] = useState<number>(0);
+  // Filter choices survive a reload: re-picking category, range and threshold
+  // on every visit was the most repetitive thing about using the feed.
+  const [activeFilter, setActiveFilter] = usePersistentState<FilterType>(
+    STORAGE_KEYS.newsCategory,
+    "all",
+    oneOf(["all", ...FILTERABLE_CATEGORIES] as const)
+  );
+  const [timeRange, setTimeRange] = usePersistentState<TimeRange>(
+    STORAGE_KEYS.newsTimeRange,
+    "7d",
+    oneOf(["1h", "24h", "7d"] as const)
+  );
+  const [sortBy, setSortBy] = usePersistentState<"date" | "relevance">(
+    STORAGE_KEYS.newsSortBy,
+    "date",
+    oneOf(["date", "relevance"] as const)
+  );
+  const [minRelevance, setMinRelevance] = usePersistentState<number>(
+    STORAGE_KEYS.newsMinRelevance,
+    0,
+    numberBetween(0, 100)
+  );
   const [showFilters, setShowFilters] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [newArticleIds, setNewArticleIds] = useState<Set<number>>(new Set());
@@ -192,6 +200,7 @@ export function NewsFeed() {
   const [listPhase, setListPhase] = useState<"entering" | "exiting" | "idle">(
     "idle"
   );
+  const { isOwner } = useSession();
   const prevArticleIdsRef = useRef<Set<number>>(new Set());
   const isFirstLoadRef = useRef(true);
   const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -292,10 +301,25 @@ export function NewsFeed() {
     setTimeRange(range);
   };
 
-  const handleRefresh = () => {
+  /**
+   * Refresh means two different things depending on who is asking.
+   *
+   * For a visitor it re-reads the database — the server already re-crawls every
+   * 60 minutes, so a visitor-triggered crawl bought nothing and let anyone spin
+   * up 28 outbound feed requests on demand. For the owner it kicks off a real
+   * crawl.
+   */
+  const handleRefresh = async () => {
     playClickSound();
     setIsRefreshing(true);
-    refreshMutation.mutate();
+
+    if (isOwner) {
+      refreshMutation.mutate();
+      return;
+    }
+
+    await refetch();
+    setIsRefreshing(false);
   };
 
   const handleFilterChange = (filter: FilterType) => {
@@ -331,12 +355,7 @@ export function NewsFeed() {
     return `${diffDays}d`;
   };
 
-  const formatSource = (source: string) => {
-    return (
-      SOURCE_NAMES[source] ||
-      source.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase())
-    );
-  };
+  const formatSource = (source: string) => getSourceName(source);
 
   return (
     <div className="p-3 sm:p-4 h-full flex flex-col relative overflow-hidden">
@@ -558,35 +577,54 @@ export function NewsFeed() {
         </div>
       )}
 
-      {/* Filter tabs */}
-      <div className="flex gap-1 mb-2.5 overflow-x-auto no-scrollbar border-b border-cyan-500/10 pb-2">
-        {(
-          [
-            "all",
-            "ai",
-            "quantum",
-            "robotics",
-            "fusion",
-            "compute",
-            "cybersecurity",
-          ] as FilterType[]
-        ).map(filter => (
-          <button
-            key={filter}
-            onClick={() => handleFilterChange(filter)}
-            onMouseEnter={playHoverSound}
-            className={`px-2 py-0.5 text-[7px] sm:text-[8px] border transition-all whitespace-nowrap uppercase tracking-wider ${
-              activeFilter === filter
-                ? "border-cyan-400/40 bg-cyan-500/10 text-cyan-300"
-                : "border-cyan-500/8 text-cyan-500/25 hover:border-cyan-400/20 hover:text-cyan-400/50"
-            }`}
-            style={{ fontFamily: "Space Grotesk, sans-serif" }}
-          >
-            {filter}
-          </button>
-        ))}
+      {/* Filter tabs. Taxonomy comes from @shared/categories rather than a
+          hand-written list, so the feed cannot drift from the database enum. */}
+      {/* Wraps instead of scrolling. It was an `overflow-x-auto no-scrollbar`
+          row, so on a phone the last filter was cut mid-word with no scrollbar
+          and no other affordance to say the row continued — the Cybersecurity
+          filter was effectively undiscoverable. The chips fit one line on a
+          desktop panel anyway, so wrapping costs nothing there. */}
+      <div className="flex flex-wrap gap-1 mb-2.5 border-b border-cyan-500/10 pb-2">
+        {(["all", ...FILTERABLE_CATEGORIES] as FilterType[]).map(filter => {
+          // Cybersecurity is tracked in the feed but deliberately excluded from
+          // the index — it has no agreed quantitative threshold. Marking it here
+          // is the only place a reader would otherwise assume it counts.
+          const notIndexed = filter === "cybersecurity";
+
+          return (
+            <button
+              key={filter}
+              onClick={() => handleFilterChange(filter)}
+              onMouseEnter={playHoverSound}
+              title={
+                notIndexed
+                  ? "Tracked in the feed, but not part of the Singularity Readiness Index — there is no agreed quantitative threshold for it."
+                  : undefined
+              }
+              className={`px-2 py-0.5 text-[7px] sm:text-[8px] border transition-all whitespace-nowrap uppercase tracking-wider ${
+                activeFilter === filter
+                  ? "border-cyan-400/40 bg-cyan-500/10 text-cyan-300"
+                  : "border-cyan-500/8 text-cyan-500/25 hover:border-cyan-400/20 hover:text-cyan-400/50"
+              }`}
+              style={{ fontFamily: "Space Grotesk, sans-serif" }}
+            >
+              {filter}
+              {notIndexed && (
+                <span className="ml-0.5 text-cyan-500/30 normal-case">*</span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
+      {activeFilter === "cybersecurity" && (
+        <p
+          className="-mt-1.5 mb-2 text-[6px] sm:text-[7px] text-cyan-500/35 tracking-[0.1em]"
+          style={{ fontFamily: "Share Tech Mono, monospace" }}
+        >
+          * Reported but not counted in the index — no agreed threshold exists.
+        </p>
+      )}
 
       {/* Single clean list */}
       <div className="flex-1 overflow-y-auto custom-scrollbar">
@@ -724,23 +762,16 @@ export function NewsFeed() {
                       >
                         {formatTimeAgo(article.publishedAt)}
                       </span>
-                      {/* Tier badge */}
-                      {article.sourceTier &&
-                        article.sourceTier <= 2 &&
-                        (() => {
-                          const tier = TIER_CONFIG[article.sourceTier];
-                          return tier ? (
-                            <span
-                              className={`text-[5px] sm:text-[6px] border px-1 py-px flex-shrink-0 ${tier.color}`}
-                              style={{
-                                fontFamily: "Share Tech Mono, monospace",
-                              }}
-                              title={tier.title}
-                            >
-                              {tier.label}
-                            </span>
-                          ) : null;
-                        })()}
+                      {/* Credibility badge — only worth surfacing for tier 1-2 */}
+                      {isHighTier(article.sourceTier) && (
+                        <span
+                          className={`text-[5px] sm:text-[6px] border px-1 py-px flex-shrink-0 ${TIER_STYLES[article.sourceTier]}`}
+                          style={{ fontFamily: "Share Tech Mono, monospace" }}
+                          title={TIER_LABELS[article.sourceTier]}
+                        >
+                          T{article.sourceTier}
+                        </span>
+                      )}
                       {/* Relevance score badge — color-coded by level */}
                       {article.llmEnriched &&
                         article.relevanceScore !== undefined &&

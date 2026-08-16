@@ -157,7 +157,7 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
             if (shouldBeListeningRef.current && recognitionRef.current) {
               try {
                 recognitionRef.current.start();
-              } catch (e) {
+              } catch (_e) {
                 // Ignore if already started
               }
             }
@@ -186,7 +186,7 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
           if (shouldBeListeningRef.current && recognitionRef.current) {
             try {
               recognitionRef.current.start();
-            } catch (e) {
+            } catch (_e) {
               // If start fails, try reinitializing
               recognitionRef.current = null;
               if (shouldBeListeningRef.current) {
@@ -194,7 +194,7 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
                 if (recognitionRef.current) {
                   try {
                     recognitionRef.current.start();
-                  } catch (e2) {
+                  } catch (_e2) {
                     // Give up
                     const msg = getErrorMessage(errorCode);
                     if (msg) setError(msg);
@@ -231,7 +231,7 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
           if (shouldBeListeningRef.current && recognitionRef.current) {
             try {
               recognitionRef.current.start();
-            } catch (e) {
+            } catch (_e) {
               // Ignore if already started
             }
           }
@@ -276,7 +276,7 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
               recognitionRef.current.start();
               setState("listening");
               setError(null);
-            } catch (e2) {
+            } catch (_e2) {
               setError("Не удалось запустить распознавание речи");
               setState("error");
             }
@@ -299,7 +299,7 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
     if (recognitionRef.current) {
       try {
         recognitionRef.current.stop();
-      } catch (e) {
+      } catch (_e) {
         // Ignore errors when stopping
       }
     }
@@ -319,7 +319,7 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
       if (recognitionRef.current) {
         try {
           recognitionRef.current.stop();
-        } catch (e) {
+        } catch (_e) {
           // Ignore
         }
       }

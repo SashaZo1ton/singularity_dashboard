@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
+import { useSession } from "@/hooks/useSession";
 import {
   RefreshCw,
   Play,
@@ -30,10 +31,32 @@ interface UpdateResult {
   duration: number;
 }
 
+/**
+ * Data-pipeline status and controls.
+ *
+ * Every visitor sees the read-only status pill. The expandable control panel —
+ * which crawls 28 RSS feeds, spends LLM budget and pushes a report to the
+ * owner's phone — renders only for the owner. Before this gate, those buttons
+ * shipped to anonymous visitors in the site header.
+ */
+/** "4m ago" style relative time; exact timestamp lives in the title attribute. */
+function formatAgo(iso: string): string {
+  const minutes = Math.max(
+    0,
+    Math.round((Date.now() - new Date(iso).getTime()) / 60000)
+  );
+  if (minutes < 1) return "только что";
+  if (minutes < 60) return `${minutes} мин назад`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} ч назад`;
+  return `${Math.round(hours / 24)} дн назад`;
+}
+
 export function UpdateStatus() {
   const [lastResult, setLastResult] = useState<UpdateResult | null>(null);
   const [isExpanded, setIsExpanded] = useState(false);
   const { playClickSound, playHoverSound } = useAudioEngine();
+  const { isOwner } = useSession();
 
   // Get auto-refresh status
   const { data: refreshStatus } = trpc.dailyUpdate.status.useQuery(undefined, {
@@ -76,7 +99,7 @@ export function UpdateStatus() {
       <button
         onClick={() => {
           playClickSound();
-          setIsExpanded(!isExpanded);
+          if (isOwner) setIsExpanded(!isExpanded);
         }}
         onMouseEnter={playHoverSound}
         className="flex items-center gap-1.5 px-2 py-1 border border-cyan-500/30 rounded bg-cyan-950/30 hover:bg-cyan-950/50 transition-all text-[9px] sm:text-[10px] tracking-wider"
@@ -95,8 +118,8 @@ export function UpdateStatus() {
         <Clock size={10} className="text-cyan-500/50" />
       </button>
 
-      {/* Expanded panel */}
-      {isExpanded && (
+      {/* Expanded panel — owner only */}
+      {isExpanded && isOwner && (
         <div className="absolute top-full right-0 mt-1 w-72 sm:w-80 bg-[#0a1628] border border-cyan-500/30 rounded-lg shadow-[0_0_30px_rgba(6,182,212,0.15)] z-50 overflow-hidden">
           {/* Header */}
           <div className="px-3 py-2 border-b border-cyan-500/20 bg-cyan-950/30">
@@ -128,7 +151,9 @@ export function UpdateStatus() {
                     Авто-обновление
                   </div>
                   <div className="text-[8px] sm:text-[9px] text-cyan-500/50">
-                    {autoRefreshActive ? "Каждые 60 мин" : "Выключено"}
+                    {autoRefreshActive
+                      ? `Каждые ${refreshStatus?.intervalMinutes ?? 60} мин`
+                      : "Выключено"}
                   </div>
                 </div>
               </div>
@@ -148,6 +173,49 @@ export function UpdateStatus() {
                 {autoRefreshActive ? "СТОП" : "СТАРТ"}
               </button>
             </div>
+
+            {/* Last background run — distinguishes "found nothing" from "has
+                not run in days", which the status endpoint could not express
+                while lastRefresh was hardcoded to null. */}
+            {refreshStatus?.lastRefresh && (
+              <div className="border border-cyan-500/15 rounded p-2 space-y-1">
+                <div className="flex items-center justify-between text-[9px] sm:text-[10px]">
+                  <span className="text-cyan-500/60">Последний прогон</span>
+                  <span
+                    className="text-cyan-400/80 font-mono"
+                    title={new Date(refreshStatus.lastRefresh).toLocaleString()}
+                  >
+                    {formatAgo(refreshStatus.lastRefresh)}
+                  </span>
+                </div>
+
+                {refreshStatus.lastResult && (
+                  <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[8px] sm:text-[9px] text-cyan-500/50 font-mono">
+                    <span>
+                      +{refreshStatus.lastResult.articlesAdded} статей
+                    </span>
+                    <span>
+                      {refreshStatus.lastResult.metricsUpdated} метрик
+                    </span>
+                    <span>
+                      {refreshStatus.lastResult.breakthroughsFound} прорывов
+                    </span>
+                    <span>
+                      {(refreshStatus.lastResult.durationMs / 1000).toFixed(1)}s
+                    </span>
+                  </div>
+                )}
+
+                {refreshStatus.lastResult?.error && (
+                  <div className="flex items-start gap-1 text-[8px] sm:text-[9px] text-red-400/80">
+                    <AlertTriangle size={10} className="flex-shrink-0 mt-px" />
+                    <span className="break-all">
+                      {refreshStatus.lastResult.error}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Manual update button */}
             <button
