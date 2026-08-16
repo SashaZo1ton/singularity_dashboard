@@ -26,7 +26,7 @@ Key features:
 | Voice    | Whisper (transcription), Web Speech API (synthesis) |
 | Storage  | Manus Forge storage proxy                           |
 | Bundler  | Vite 7                                              |
-| Testing  | Vitest (448 tests)                                  |
+| Testing  | Vitest (459 tests)                                  |
 
 ## Project structure
 
@@ -244,3 +244,7 @@ into the document.
 ## License
 
 Private — all rights reserved.
+
+## Architecture decisions
+
+See [ADR-001](./docs/ADR-001-runtime-integrations.md) for the production runtime and portability decision.
