@@ -48,6 +48,15 @@ const OWNER_ONLY: Route[] = [
   // Makes outbound requests to third-party publishers and writes the values
   // that drive the index.
   { path: "metrics.refresh" },
+  {
+    path: "metrics.manualUpdate",
+    input: {
+      metricId: "arc_agi_2",
+      value: 92.5,
+      source: "ARC Prize",
+      sourceUrl: "https://arcprize.org/results",
+    },
+  },
 ];
 
 /** Personal actions. A session is required, but an admin role is not. */
