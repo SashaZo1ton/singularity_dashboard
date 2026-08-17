@@ -61,3 +61,7 @@ Production homepage отвечает по HTTPS с HSTS, CSP, `X-Content-Type-Op
 ## Persistent scenario state
 
 После повторного открытия production-домена ранее выбранный **Optimistic** countdown-сценарий сохранился: header остался в состоянии `OPTIMISTIC`, target — 85%, а таймер показывает 3 года 26 дней. Лента также восстановилась в `LIVE` с 20 статьями, что подтверждает persistence сценария без регрессии загрузки.
+
+## External access path
+
+Временный URL формата `3000-…manus.computer` — preview внутри рабочей среды и не предназначен для внешнего открытия. Оба опубликованных внешних адреса доступны: `https://singularity2026.manus.space` (основной) и `https://singularitydash-hadcw8q5.manus.space` (резервный) вернули HTTP 200. Во внешней коммуникации следует использовать основной домен `singularity2026.manus.space`.
