@@ -15,8 +15,17 @@
  * money, writes to the database or reaches the owner requires the admin role,
  * which is granted on login to OWNER_OPEN_ID (see `db.upsertUser`).
  */
-import { adminProcedure, publicProcedure } from "./_core/trpc";
+import {
+  adminProcedure,
+  protectedProcedure,
+  publicProcedure,
+} from "./_core/trpc";
 import { jarvisRateLimit, rateLimit, RATE_LIMITS } from "./rateLimit";
+
+/** Authenticated user writes such as private bookmarks. */
+export const userWriteProcedure = protectedProcedure.use(
+  rateLimit({ name: "userWrite", limit: 60, windowMs: 60 * 1000 })
+);
 
 /** Anonymous read access. Rate limited only to blunt scraping. */
 export const publicReadProcedure = publicProcedure.use(

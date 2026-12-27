@@ -1,6 +1,10 @@
 import crypto from "crypto";
 import type { NewsCategory } from "@shared/categories";
-import { isNoiseArticle, resolveCategory } from "./newsClassifier";
+import {
+  isNoiseArticle,
+  isRelevantToFeedCategory,
+  resolveCategory,
+} from "./newsClassifier";
 
 /**
  * RSS/Atom parsing.
@@ -113,6 +117,7 @@ export function parseRSSXML(
         : "";
 
       if (isNoiseArticle(title, summary)) continue;
+      if (!isRelevantToFeedCategory(feedCategory, title, summary)) continue;
 
       const rawDate = firstMatch(item, [
         /<pubDate[^>]*>([\s\S]*?)<\/pubDate>/i,

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
+type AudioWindow = Window &
+  typeof globalThis & { webkitAudioContext?: typeof AudioContext };
 
 export function useAudioEngine() {
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -7,7 +9,7 @@ export function useAudioEngine() {
   const musicAudioRef = useRef<HTMLAudioElement | null>(null);
 
   const MUSIC_URL =
-    "https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/RuUdXOvWwggXGNUY.mp3";
+    "https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/zMWjGfQbtRpkNWut.mp3";
   const MUSIC_VOLUME = 0.3;
   const DUCK_VOLUME = 0.08;
 
@@ -22,7 +24,7 @@ export function useAudioEngine() {
     if (audioContextRef.current) return;
 
     const AudioContextClass =
-      window.AudioContext || (window as any).webkitAudioContext;
+      window.AudioContext || (window as AudioWindow).webkitAudioContext;
     const ctx = new AudioContextClass();
     audioContextRef.current = ctx;
 
@@ -291,7 +293,7 @@ export function useAudioEngine() {
       music.addEventListener(
         "canplaythrough",
         () => {
-          console.log("[Audio] Music ready to play");
+          console.info("[Audio] Music ready to play");
         },
         { once: true }
       );
@@ -308,7 +310,7 @@ export function useAudioEngine() {
       if (playPromise) {
         playPromise
           .then(() => {
-            console.log("[Audio] Music playing successfully");
+            console.info("[Audio] Music playing successfully");
           })
           .catch(e => {
             console.warn(

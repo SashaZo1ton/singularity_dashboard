@@ -9,6 +9,7 @@ import {
   jarvisRouter,
   dailyUpdateRouter,
   metricsRouter,
+  bookmarksRouter,
 } from "./routers/index";
 
 export const appRouter = router({
@@ -19,6 +20,7 @@ export const appRouter = router({
   jarvis: jarvisRouter,
   dailyUpdate: dailyUpdateRouter,
   metrics: metricsRouter,
+  bookmarks: bookmarksRouter,
 
   auth: router({
     /**

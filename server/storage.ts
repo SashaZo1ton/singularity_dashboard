@@ -56,8 +56,8 @@ function toFormData(
 ): FormData {
   const blob =
     typeof data === "string"
-      ? new Blob([data], { type: contentType })
-      : new Blob([data as any], { type: contentType });
+      ? new Blob([Uint8Array.from(data)], { type: contentType })
+      : new Blob([Uint8Array.from(data)], { type: contentType });
   const form = new FormData();
   form.append("file", blob, fileName || "file");
   return form;

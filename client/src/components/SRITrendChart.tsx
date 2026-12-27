@@ -194,7 +194,11 @@ export function SRITrendChart({
       </svg>
 
       <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 mt-1">
-        <LegendSwatch color="#00f0ff" label="Observed" solid />
+        <LegendSwatch
+          color="#00f0ff"
+          label="History (reconstructed + recorded)"
+          solid
+        />
         {SCENARIO_LIST.map(type => (
           <LegendSwatch
             key={type}

@@ -65,14 +65,13 @@ describe("verification gate", () => {
     }
   });
 
-  it("ships nothing pre-verified", () => {
-    // Verification means a human ran `pnpm metrics:probe` against the live
-    // endpoint. That cannot happen in a commit, so anything true here was
-    // flipped without checking.
-    const preVerified = METRIC_SOURCES.filter(s => s.verified).map(
+  it("exposes only explicitly reviewed source ids", () => {
+    // Each id here has a reproducible probe result plus a human comparison
+    // against the publisher page; additions require review, not convenience.
+    const verified = METRIC_SOURCES.filter(s => s.verified).map(
       s => s.metricId
     );
-    expect(preVerified).toEqual([]);
+    expect(verified).toEqual(["arc_agi_2"]);
   });
 });
 

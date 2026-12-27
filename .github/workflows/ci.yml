@@ -67,3 +67,19 @@ jobs:
       - name: Build
         if: always()
         run: pnpm build
+
+      - name: Production dependency audit
+        if: always()
+        run: pnpm audit --prod --audit-level=high
+
+      - name: Public domain smoke test
+        if: ${{ always() && github.ref == 'refs/heads/main' }}
+        run: |
+          curl --fail --silent --show-error --retry 3 --max-time 20 https://singularity2026.manus.space/ -o home.html
+          grep -q '<div id="root"></div>' home.html
+          curl --fail --silent --show-error --retry 3 --max-time 20 https://singularity2026.manus.space/robots.txt -o robots.txt
+          grep -q 'Sitemap: https://singularity2026.manus.space/sitemap.xml' robots.txt
+
+      - name: Coverage report
+        if: always()
+        run: pnpm test:coverage

@@ -21,7 +21,7 @@ const SITE_URL = (
 
 const OG_IMAGE =
   process.env.VITE_PUBLIC_OG_IMAGE ||
-  "https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/pzSgYvvGNSwtgVsj.png";
+  "https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/ToBrlymNIlaAUZAJ.png";
 
 const outDir = path.resolve(import.meta.dirname, "..", "client", "public");
 const today = new Date().toISOString().slice(0, 10);
@@ -32,7 +32,7 @@ const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
   <url>
     <loc>${SITE_URL}/</loc>
     <lastmod>${today}</lastmod>
-    <changefreq>hourly</changefreq>
+    <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
       <image:loc>${OG_IMAGE}</image:loc>

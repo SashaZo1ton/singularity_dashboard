@@ -20,6 +20,7 @@ const CATEGORY_KEYWORDS = {
     "gpt",
     "claude",
     "gemini",
+    "grok",
     "transformer",
     "chatbot",
     "language model",
@@ -145,6 +146,7 @@ const CATEGORY_KEYWORDS = {
     "autonomous vehicle hack",
     "self-driving hack",
     "deepfake attack",
+    "deepfake",
     "synthetic identity",
     "ai fraud",
     "llm attack",
@@ -234,6 +236,39 @@ const NOISE_KEYWORDS = [
   "oled laptop",
   "affordable laptop",
   "budget laptop",
+  "ryzen 7",
+  "ryzen 5",
+  "ryzen 9",
+  "mosquito-zapping",
+  "mosquito zapping",
+  "mosquito laser",
+  "hard drive reliability",
+  "hard drives rank",
+  "mp3 player",
+  "vlc media player",
+  "tom's hardware premium",
+  "pc market",
+  "mainstream taking a beating",
+  "enthusiast sockets",
+  "solar power",
+  "every us power plant",
+  "replacement ssds",
+  "warranty clause",
+  // AI/tech culture rather than a development, deployment, or safety signal.
+  "have a laugh at ai",
+  "roleplaying as a chatbot",
+  "ai meme",
+  "ai memes",
+  "chatbot personality quiz",
+  // Tutorials and speculative finance are not industry developments.
+  "complete guide",
+  "step-by-step guide",
+  "how to fine-tune",
+  "stock bet",
+  "stock windfall",
+  "stock market",
+  "hack-back",
+  "offensive hack-back operations",
 ];
 
 /**
@@ -321,6 +356,21 @@ export function resolveCategory(
   return detectedScore >= OVERRIDE_MIN_MATCHES && detectedScore > feedScore
     ? detected
     : feedCategory;
+}
+
+/** Keep cybersecurity feed items only when they concern AI systems or robotics. */
+export function isRelevantToFeedCategory(
+  feedCategory: NewsCategory,
+  title: string,
+  summary: string
+): boolean {
+  if (feedCategory !== "cybersecurity") return true;
+  const text = `${title} ${summary}`;
+  return (
+    countCategoryMatches(text, "cybersecurity") > 0 ||
+    countCategoryMatches(text, "ai") > 0 ||
+    countCategoryMatches(text, "robotics") > 0
+  );
 }
 
 export { CATEGORY_KEYWORDS, NOISE_KEYWORDS };

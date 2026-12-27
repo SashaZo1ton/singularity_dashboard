@@ -3,6 +3,7 @@ import {
   countCategoryMatches,
   detectCategory,
   isNoiseArticle,
+  isRelevantToFeedCategory,
   resolveCategory,
 } from "./newsClassifier";
 
@@ -37,6 +38,77 @@ describe("isNoiseArticle", () => {
 
   it("is case insensitive", () => {
     expect(isNoiseArticle("BEST GIFTS FOR GAMERS", "")).toBe(true);
+  });
+  it("filters consumer hardware and entertainment posts even when they mention AI", () => {
+    expect(
+      isNoiseArticle(
+        "Have a laugh at AI\x27s expense by roleplaying as a chatbot",
+        "A light entertainment prompt for consumers"
+      )
+    ).toBe(true);
+    expect(
+      isNoiseArticle(
+        "AMD Ryzen 7 7700X3D vs Ryzen 7 7800X3D faceoff",
+        "A consumer gaming CPU comparison"
+      )
+    ).toBe(true);
+    expect(
+      isNoiseArticle(
+        "This week on Tom\x27s Hardware Premium",
+        "A paid editorial digest"
+      )
+    ).toBe(true);
+    expect(
+      isNoiseArticle(
+        "SK hynix runs out of replacement SSDs",
+        "A consumer warranty clause dispute"
+      )
+    ).toBe(true);
+
+    expect(
+      isNoiseArticle(
+        "Futuristic mosquito-zapping laser now available to buy",
+        "A consumer gadget demonstration"
+      )
+    ).toBe(true);
+  });
+  it("filters tutorials and speculative stock coverage while preserving research", () => {
+    expect(
+      isNoiseArticle(
+        "Fine-Tuning Tool-Calling LLMs: A Complete Guide",
+        "A tutorial for developers"
+      )
+    ).toBe(true);
+    expect(
+      isNoiseArticle(
+        "Nvidia stock bet produces a windfall",
+        "A market filing analysis"
+      )
+    ).toBe(true);
+    expect(
+      isNoiseArticle(
+        "White House authorizes hack-back operations",
+        "generic cybercrime policy"
+      )
+    ).toBe(true);
+    expect(
+      isNoiseArticle(
+        "Intel says PC market is a tale of two kingdoms",
+        "mainstream and enthusiast sockets"
+      )
+    ).toBe(true);
+    expect(
+      isNoiseArticle(
+        "So much solar: Every US power plant that went online this year",
+        ""
+      )
+    ).toBe(true);
+    expect(
+      isNoiseArticle(
+        "NVIDIA releases a datacenter GPU architecture",
+        "The accelerator targets AI training"
+      )
+    ).toBe(false);
   });
 });
 
@@ -118,5 +190,48 @@ describe("resolveCategory", () => {
     expect(
       resolveCategory("general", "Notes on Ordovician trilobites", "")
     ).toBe("general");
+  });
+});
+
+describe("isRelevantToFeedCategory", () => {
+  it("keeps AI and robot incidents from cybersecurity feeds", () => {
+    expect(
+      isRelevantToFeedCategory(
+        "cybersecurity",
+        "Researchers disclose a prompt injection in an AI agent",
+        ""
+      )
+    ).toBe(true);
+    expect(
+      isRelevantToFeedCategory(
+        "cybersecurity",
+        "Grok used to create deepfake imagery",
+        ""
+      )
+    ).toBe(true);
+    expect(
+      isRelevantToFeedCategory(
+        "cybersecurity",
+        "Robot vulnerability exposes warehouse fleet controls",
+        ""
+      )
+    ).toBe(true);
+  });
+
+  it("rejects generic cybercrime from cybersecurity feeds", () => {
+    expect(
+      isRelevantToFeedCategory(
+        "cybersecurity",
+        "Government authorizes hack-back operations against cybercrime groups",
+        ""
+      )
+    ).toBe(false);
+    expect(
+      isRelevantToFeedCategory(
+        "cybersecurity",
+        "Router botnet turns devices into traffic relays",
+        ""
+      )
+    ).toBe(false);
   });
 });

@@ -2,7 +2,7 @@
  * How much the index should trust each of its inputs.
  *
  * ── The problem this solves ──────────────────────────────────────────────────
- * The index treated all eighteen metrics as equally solid. "Autonomy Level 4.8"
+ * The index treated all eighteen metrics as equally solid. "Autonomy Level"
  * is a subjective rating this project assigns; "SWE-bench Verified 85.2%" is a
  * number anyone can look up on a leaderboard. Averaging them as though they
  * were the same kind of fact is what let the dashboard present a single crisp
