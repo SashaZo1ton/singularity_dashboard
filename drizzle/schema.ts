@@ -1,5 +1,6 @@
 import {
   double,
+  index,
   int,
   mysqlEnum,
   mysqlTable,
@@ -197,19 +198,28 @@ export type InsertMetricValue = typeof metricValues.$inferInsert;
  * Rejections are the interesting rows: a source that starts failing validation
  * is how a silently redesigned page announces itself.
  */
-export const metricReadings = mysqlTable("metric_readings", {
-  id: int("id").autoincrement().primaryKey(),
-  metricId: varchar("metricId", { length: 64 }).notNull(),
-  /** Raw extracted number before scaling; null when extraction itself failed. */
-  rawValue: double("rawValue"),
-  /** Post-scale value, null unless the reading was accepted. */
-  value: double("value"),
-  accepted: boolean("accepted").default(false).notNull(),
-  /** Why a reading was rejected, or the failure that prevented one. */
-  reason: text("reason"),
-  source: varchar("source", { length: 128 }).notNull(),
-  attemptedAt: timestamp("attemptedAt").defaultNow().notNull(),
-});
+export const metricReadings = mysqlTable(
+  "metric_readings",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    metricId: varchar("metricId", { length: 64 }).notNull(),
+    /** Raw extracted number before scaling; null when extraction itself failed. */
+    rawValue: double("rawValue"),
+    /** Post-scale value, null unless the reading was accepted. */
+    value: double("value"),
+    accepted: boolean("accepted").default(false).notNull(),
+    /** Why a reading was rejected, or the failure that prevented one. */
+    reason: text("reason"),
+    source: varchar("source", { length: 128 }).notNull(),
+    attemptedAt: timestamp("attemptedAt").defaultNow().notNull(),
+  },
+  table => [
+    index("metric_readings_metric_attempted_idx").on(
+      table.metricId,
+      table.attemptedAt
+    ),
+  ]
+);
 
 export type MetricReading = typeof metricReadings.$inferSelect;
 export type InsertMetricReading = typeof metricReadings.$inferInsert;
