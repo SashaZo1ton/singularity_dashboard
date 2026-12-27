@@ -26,7 +26,7 @@ Key features:
 | Voice    | Whisper (transcription), Web Speech API (synthesis) |
 | Storage  | Manus Forge storage proxy                           |
 | Bundler  | Vite 7                                              |
-| Testing  | Vitest (623 tests)                                  |
+| Testing  | Vitest (624 tests)                                  |
 
 ## Project structure
 
