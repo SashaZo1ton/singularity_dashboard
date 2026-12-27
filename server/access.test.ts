@@ -68,6 +68,11 @@ const USER_ONLY: Route[] = [
   { path: "bookmarks.ids" },
   { path: "bookmarks.add", input: { articleId: 1 } },
   { path: "bookmarks.remove", input: { articleId: 1 } },
+  { path: "billing.subscription" },
+  { path: "billing.checkout", input: { interval: "month" } },
+  { path: "billing.cancel" },
+  { path: "billing.resume" },
+  { path: "billing.portal" },
 ];
 
 /** Must stay reachable without a session — this is a public dashboard. */
@@ -88,6 +93,7 @@ const PUBLIC_READS: Route[] = [
   },
   { path: "metrics.history", input: {} },
   { path: "metrics.latest" },
+  { path: "billing.availability" },
 ];
 
 /**

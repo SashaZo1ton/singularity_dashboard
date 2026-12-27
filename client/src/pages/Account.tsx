@@ -51,12 +51,16 @@ export default function Account() {
             <dl className="mb-6">
               <Row label="Name">{user.name || "Not provided"}</Row>
               <Row label="Email">{user.email || "Not provided"}</Row>
-              <Row label="Plan">{user.plan === "paid" ? "Paid" : "Free"}</Row>
+              <Row label="Plan">{user.plan === "paid" ? "Pro" : "Free"}</Row>
               <Row label="JARVIS voice questions">
                 {JARVIS_LIMITS[user.plan].voice.limit} per{" "}
                 {JARVIS_LIMITS[user.plan].voice.per}
               </Row>
             </dl>
+
+            <Link href="/pricing" className={`${ACTION_CLASS} mb-3`}>
+              {user.plan === "paid" ? "Manage subscription" : "See Pro"}
+            </Link>
 
             <button
               type="button"

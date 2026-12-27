@@ -270,3 +270,89 @@ export const sriSnapshots = mysqlTable("sri_snapshots", {
 
 export type SRISnapshot = typeof sriSnapshots.$inferSelect;
 export type InsertSRISnapshot = typeof sriSnapshots.$inferInsert;
+
+/**
+ * Paid subscriptions, as last reported by the payment provider.
+ *
+ * The provider owns this state; rows are written from its signed webhooks (see
+ * `server/billing/`), never from the browser. Whether a user may use paid
+ * features is derived from these columns on every check and is not stored
+ * anywhere else, so access ends when the paid period does, even if the
+ * provider's final event never arrives.
+ */
+export const subscriptions = mysqlTable(
+  "subscriptions",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    userId: int("userId").notNull(),
+    /**
+     * Payment provider including its environment, e.g. "polar_sandbox". Test
+     * purchases therefore never count once the app runs against live payments.
+     */
+    provider: varchar("provider", { length: 32 }).notNull(),
+    providerSubscriptionId: varchar("providerSubscriptionId", {
+      length: 128,
+    }).notNull(),
+    interval: mysqlEnum("interval", ["month", "year"]).notNull(),
+    status: mysqlEnum("status", [
+      "pending",
+      "active",
+      "past_due",
+      "ended",
+    ]).notNull(),
+    /** End of the period the customer has been billed for. */
+    currentPeriodEnd: timestamp("currentPeriodEnd").notNull(),
+    /** Cancelled by the customer: stays usable until currentPeriodEnd. */
+    cancelAtPeriodEnd: boolean("cancelAtPeriodEnd").default(false).notNull(),
+    /**
+     * Provider timestamp of the newest event applied. Deliveries can arrive out
+     * of order, and an older one must not overwrite newer state.
+     */
+    lastEventAt: timestamp("lastEventAt", { fsp: 3 }).notNull(),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  },
+  table => [
+    uniqueIndex("subscriptions_provider_id_unique").on(
+      table.provider,
+      table.providerSubscriptionId
+    ),
+    index("subscriptions_user_idx").on(table.userId),
+  ]
+);
+
+export type Subscription = typeof subscriptions.$inferSelect;
+export type InsertSubscription = typeof subscriptions.$inferInsert;
+
+/**
+ * Every payment event processed, once. The unique key is what makes a repeated
+ * delivery harmless. Payloads are not kept: they carry customer details.
+ */
+export const paymentEvents = mysqlTable(
+  "payment_events",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    provider: varchar("provider", { length: 32 }).notNull(),
+    eventId: varchar("eventId", { length: 128 }).notNull(),
+    type: varchar("type", { length: 64 }).notNull(),
+    providerSubscriptionId: varchar("providerSubscriptionId", {
+      length: 128,
+    }).notNull(),
+    outcome: mysqlEnum("outcome", [
+      "applied",
+      "stale",
+      "unknown_user",
+      "unknown_product",
+    ]).notNull(),
+    occurredAt: timestamp("occurredAt", { fsp: 3 }).notNull(),
+    processedAt: timestamp("processedAt").defaultNow().notNull(),
+  },
+  table => [
+    uniqueIndex("payment_events_provider_event_unique").on(
+      table.provider,
+      table.eventId
+    ),
+  ]
+);
+
+export type PaymentEvent = typeof paymentEvents.$inferSelect;

@@ -8,6 +8,8 @@
  *   publicReadProcedure  — anonymous, read-only, rate limited
  *   metered*Procedure    — anonymous but costs the owner money per call;
  *                          the budget is larger on the paid plan
+ *   signedInReadProcedure — the caller's own data
+ *   billingProcedure     — signed in, calls the payment provider
  *   adminProcedure       — mutates the pipeline, sends notifications,
  *                          deletes data or changes settings
  *
@@ -47,6 +49,16 @@ export const meteredTextProcedure = publicProcedure.use(
  */
 export const meteredVoiceProcedure = publicProcedure.use(
   jarvisRateLimit("voice")
+);
+
+/** Reads of the caller's own data. Requires a session. */
+export const signedInReadProcedure = protectedProcedure.use(
+  rateLimit(RATE_LIMITS.read)
+);
+
+/** Purchase and cancellation. Each call reaches the payment provider. */
+export const billingProcedure = protectedProcedure.use(
+  rateLimit(RATE_LIMITS.billing)
 );
 
 export { adminProcedure };
