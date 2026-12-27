@@ -40,6 +40,20 @@ vi.mock("./db", () => ({
   getDb: vi.fn().mockResolvedValue(null), // No DB in tests
 }));
 
+// Otherwise a refresh downloads the published index sources, and the test
+// passes or times out depending on how fast those sites answer.
+vi.mock("./metrics/ingest", () => ({
+  ingestAllMetrics: vi.fn().mockResolvedValue({
+    attempted: 0,
+    accepted: 0,
+    rejected: 0,
+    errors: 0,
+    skippedUnverified: 0,
+    outcomes: [],
+    ranAt: "2026-01-01T00:00:00.000Z",
+  }),
+}));
+
 // Import after mocks
 import {
   runDailyUpdate,

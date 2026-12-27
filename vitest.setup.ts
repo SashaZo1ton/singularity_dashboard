@@ -19,3 +19,13 @@ process.env.OWNER_OPEN_ID ??= "test-owner";
 // No DATABASE_URL on purpose: `getDb()` returns null and the data layer takes
 // its documented degraded path, which is what the unit tests exercise.
 delete process.env.DATABASE_URL;
+
+// Refuse requests that leave this machine. Application code catches network
+// errors, so a forgotten mock would otherwise go unnoticed until the site it
+// calls is slow. Suites that start their own server still reach it.
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (input, init) => {
+  const url = new URL(input instanceof Request ? input.url : input);
+  if (url.hostname === "127.0.0.1") return realFetch(input, init);
+  throw new Error(`Tests must not use the network: ${url.origin}`);
+};
