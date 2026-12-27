@@ -848,6 +848,50 @@ export function mergeObservedHistory(
   return [...reconstruction.filter(p => p.date < firstObserved), ...sorted];
 }
 
+/**
+ * The series the trend is fitted to: reconstruction, recorded history, today.
+ *
+ * Recorded history is thinned to the last reading of each calendar month. The
+ * fit counts every point equally, while the reconstruction has about four a
+ * year and the scheduler writes one a day. Unthinned, a few quiet months
+ * outweighed the previous six years, and the projected date moved with the
+ * number of rows in the database: another year at the same index pushed the
+ * base scenario back by more than seven years.
+ *
+ * The chart still draws every recorded day; only the fit is thinned.
+ */
+export function buildTrendSeries(
+  observed: readonly SRIDataPoint[],
+  currentSRI: number,
+  now: Date = new Date()
+): { series: SRIDataPoint[]; recorded: number } {
+  const today = toISODate(now);
+  const past = mergeObservedHistory(observed).filter(p => p.date < today);
+  const firstObserved = observed.reduce(
+    (first, p) => (p.date < first ? p.date : first),
+    "9999-12-31"
+  );
+
+  // Dates are ISO and sorted, so the last write for a month wins. Today stands
+  // in for the current month.
+  const monthly = new Map<string, SRIDataPoint>();
+  for (const point of past) {
+    if (point.date >= firstObserved) {
+      monthly.set(point.date.slice(0, 7), point);
+    }
+  }
+  monthly.delete(today.slice(0, 7));
+
+  return {
+    series: [
+      ...past.filter(p => p.date < firstObserved),
+      ...Array.from(monthly.values()),
+      { date: today, sri: currentSRI },
+    ],
+    recorded: monthly.size,
+  };
+}
+
 /** Logit transform. The logistic model is linear in this space. */
 function logit(sriPercent: number): number {
   // Guard the asymptotes so a 0% or 100% observation cannot produce ±Infinity.
@@ -1031,12 +1075,7 @@ export function extrapolateSingularityDateForScenario(
   const sri = currentSRI ?? calculateSRI();
   const config = SCENARIOS[scenario];
 
-  const series: SRIDataPoint[] = [
-    ...mergeObservedHistory(observed).filter(p => p.date < toISODate(now)),
-    { date: toISODate(now), sri },
-  ];
-
-  const { k } = fitLogisticTrend(series);
+  const { k } = fitLogisticTrend(buildTrendSeries(observed, sri, now).series);
   const scenarioK = k * config.growthMultiplier;
 
   const tNow = (now.getTime() - T0_MS) / MS_PER_DAY;
@@ -1188,10 +1227,8 @@ export function getSingularityEstimate(
     now,
     observed
   );
-  const fit = fitLogisticTrend([
-    ...mergeObservedHistory(observed).filter(p => p.date < toISODate(now)),
-    { date: toISODate(now), sri },
-  ]);
+  const trend = buildTrendSeries(observed, sri, now);
+  const fit = fitLogisticTrend(trend.series);
 
   const uncertainty = calculateSRIUncertainty(thresholds, live, now);
   const provenanceMix = getProvenanceMix(thresholds, live);
@@ -1221,7 +1258,8 @@ export function getSingularityEstimate(
     methodology:
       `SRI is the weighted mean of ${thresholds.length} domains (${weights}). ` +
       `The date is a logistic curve fitted by least squares to ${fit.points} data points ` +
-      `(${observed.length} of them recorded by this deployment, the rest reconstructed) ` +
+      `(${trend.recorded} of them monthly readings recorded by this deployment, one today's value, ` +
+      `the rest reconstructed) ` +
       `(R²=${fit.r2.toFixed(3)}), scaled by the ${SCENARIOS[scenario].label} growth ` +
       `multiplier of ${SCENARIOS[scenario].growthMultiplier}x and solved for SRI ≥ ` +
       `${SCENARIOS[scenario].targetSRI}%. Reconstructed points estimate what today's ` +

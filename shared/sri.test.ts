@@ -7,6 +7,7 @@ import {
   calculateSRIUncertainty,
   extrapolateSingularityDateForScenario,
   getProvenanceMix,
+  buildTrendSeries,
   fitLogisticTrend,
   getAllScenarioEstimates,
   getDomain,
@@ -650,8 +651,44 @@ describe("observed history in the projection", () => {
     // not simply reconstruction + observations.
     expect(estimate.fit.points).toBeGreaterThan(observed.length);
     expect(estimate.methodology).toContain(
-      `${observed.length} of them recorded`
+      `${observed.length} of them monthly readings recorded`
     );
+  });
+
+  it("does not let the number of recorded days move the date", () => {
+    // Same readings, stored once a month or every day.
+    const days: { date: string; sri: number }[] = [];
+    for (let t = Date.UTC(2026, 2, 1); t < NOW.getTime(); t += 86_400_000) {
+      days.push({ date: new Date(t).toISOString().slice(0, 10), sri: 56.2 });
+    }
+    const monthEnds = days.filter(
+      (d, i) => days[i + 1]?.date.slice(0, 7) !== d.date.slice(0, 7)
+    );
+    const project = (rows: typeof days) =>
+      extrapolateSingularityDateForScenario("base", 56.2, NOW, rows).date;
+
+    expect(monthEnds.length).toBeLessThan(days.length / 20);
+    expect(project(days)).toEqual(project(monthEnds));
+  });
+
+  it("fits one reading per recorded month plus today", () => {
+    const { series, recorded } = buildTrendSeries(
+      [
+        { date: "2026-04-02", sri: 54 },
+        { date: "2026-04-28", sri: 55 },
+        { date: "2026-05-10", sri: 56 },
+        { date: "2026-08-03", sri: 57 },
+      ],
+      58,
+      new Date("2026-08-12T12:00:00Z")
+    );
+
+    expect(recorded).toBe(2);
+    expect(series.slice(-3)).toEqual([
+      { date: "2026-04-28", sri: 55 },
+      { date: "2026-05-10", sri: 56 },
+      { date: "2026-08-12", sri: 58 },
+    ]);
   });
 
   it("keeps the index itself untouched — history moves the date, not the score", () => {

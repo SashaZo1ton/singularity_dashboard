@@ -166,6 +166,10 @@ shrinks on its own as the deployment keeps running. The trend chart marks where
 the reconstruction ends and shows the recorded share of the fit (`N/M REC`).
 Nothing has to be maintained for this to improve.
 
+The fit uses one recorded reading per calendar month, close to the spacing of
+the reconstruction. Counting every daily row would let the number of rows, not
+the index, move the projected date.
+
 ### Refreshing the hand-maintained values
 
 ```bash
