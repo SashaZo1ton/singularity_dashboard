@@ -186,7 +186,7 @@ export default function Home() {
               <VoiceControl />
             </Suspense>
 
-            <div className="hidden sm:flex items-center gap-1.5">
+            <div className="hidden md:flex items-center gap-1.5">
               <div className="w-20 h-4">
                 <Suspense fallback={null}>
                   <AudioVisualizer />

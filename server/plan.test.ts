@@ -107,6 +107,14 @@ describe("paid JARVIS budget", () => {
     }
   });
 
+  it("counts text and voice separately", async () => {
+    await ask(freeUser, JARVIS_LIMITS.free.text.limit);
+
+    await expect(
+      callerFor(freeUser).jarvis.processVoice({ audioBase64: " " })
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
   it("starts a paid budget at once when a free account is upgraded", async () => {
     await ask(freeUser, JARVIS_LIMITS.free.text.limit);
 
