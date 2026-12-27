@@ -778,13 +778,13 @@ function Dashboard() {
                     className="text-sm sm:text-base font-bold text-white"
                     style={{ fontFamily: "Share Tech Mono, monospace" }}
                   >
-                    {SINGULARITY_DATA.robotics.autonomyLevel}
+                    {SINGULARITY_DATA.robotics.householdTasks}%
                   </div>
                   <div
                     className="text-[6px] text-cyan-500/40 tracking-wider"
                     style={{ fontFamily: "Space Grotesk, sans-serif" }}
                   >
-                    AUTONOMY
+                    TASKS (SIM)
                   </div>
                   <div
                     className="w-full h-0.5 mt-1 rounded-full"
@@ -793,7 +793,7 @@ function Dashboard() {
                     <div
                       className="h-full rounded-full"
                       style={{
-                        width: `${(SINGULARITY_DATA.robotics.autonomyLevel / 5) * 100}%`,
+                        width: `${SINGULARITY_DATA.robotics.householdTasks}%`,
                         background:
                           "linear-gradient(90deg, rgba(0,255,136,0.6), rgba(0,240,255,0.8))",
                         boxShadow: "0 0 4px rgba(0,240,255,0.4)",

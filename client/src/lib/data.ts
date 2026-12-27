@@ -18,8 +18,8 @@ export const SINGULARITY_DATA = {
     mmlu: getMetric("ai", "MMLU").current,
     gpqa: getMetric("ai", "GPQA Diamond").current,
     coding: getMetric("ai", "SWE-bench Verified").current,
-    multimodal: getMetric("ai", "Multimodal Understanding").current,
-    trainingSpeed: getMetric("ai", "Training Speed").current,
+    computerUse: getMetric("ai", "OSWorld 2.0").current,
+    remoteLabor: getMetric("ai", "Remote Labor Index").current,
     // Display-only benchmarks that carry no weight in the index.
     reasoning: 100.0, // AIME 2025: 100% maintained
     creativity: 93.5,
@@ -36,10 +36,9 @@ export const SINGULARITY_DATA = {
     ],
   },
   compute: {
-    flopCost: getMetric("compute", "FLOP Cost").current,
+    chipPrice: getMetric("compute", "AI Chip Price").current,
     globalCompute: getMetric("compute", "Global AI Compute").current,
-    // Display only: NVIDIA's share of the accelerator market, which is a
-    // narrower quantity than the index's "GPU Market Maturity" metric.
+    // Display only: NVIDIA's share of the accelerator market.
     nvidiaShare: 84,
     topClusters: [
       { name: "xAI Colossus", size: 200000, type: "H100/H200", heat: 98 },
@@ -64,7 +63,7 @@ export const SINGULARITY_DATA = {
   robotics: {
     humanoidsProduced: getMetric("robotics", "Humanoid Units Deployed").current,
     costPerUnit: getMetric("robotics", "Unit Cost").current,
-    autonomyLevel: getMetric("robotics", "Autonomy Level").current,
+    householdTasks: getMetric("robotics", "Household Robot Tasks").current,
     keyPlayers: [
       "Boston Dynamics",
       "Tesla",

@@ -1,10 +1,10 @@
 import { METRIC_EVIDENCE } from "@shared/metricEvidence";
 import { MANUAL_ONLY, METRIC_SOURCES } from "@shared/metricSources";
-import { SINGULARITY_THRESHOLDS } from "@shared/sri";
+import { SINGULARITY_THRESHOLDS, type MetricId } from "@shared/sri";
 import type { MetricProvenance } from "@shared/confidence";
 
 export interface MetricLedgerRow {
-  id: string;
+  id: MetricId;
   domain: string;
   name: string;
   verifiedAt: string;

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import type { MetricSource } from "@shared/metricSources";
-import { ingestSource, type FetchLike } from "./ingest";
+import { ingestSource, shareDownloads, type FetchLike } from "./ingest";
 
 /**
  * End-to-end behaviour of one ingestion attempt, with the network injected.
@@ -175,5 +175,41 @@ describe("ingestSource — leaderboard shape", () => {
     );
 
     expect(outcome).toMatchObject({ status: "accepted", value: 85.2 });
+  });
+});
+
+describe("ingestSource — dated entries", () => {
+  const dated = source({
+    extractor: { kind: "csv-max", field: "Score" },
+    asOfField: "Date",
+  });
+
+  it("dates the reading by its newest entry, not by the fetch", async () => {
+    const csv = "Score,Date\n40,2026-07-24\n30,2026-09-02\n10,2999-01-01\n";
+    expect(await ingestSource(dated, 40, respondWith(csv))).toMatchObject({
+      status: "unchanged",
+      value: 40,
+      asOf: "2026-09-02",
+    });
+  });
+
+  it("rejects a file whose dates are gone", async () => {
+    const outcome = await ingestSource(dated, 40, respondWith("Score\n41\n"));
+    expect(outcome.status).toBe("rejected");
+    expect(outcome.value).toBeUndefined();
+  });
+});
+
+describe("shareDownloads", () => {
+  it("fetches a file once for several sources", async () => {
+    const fetchImpl = respondWith(JSON.stringify({ score: 85.2 }));
+    const shared = shareDownloads(fetchImpl);
+    const outcomes = await Promise.all([
+      ingestSource(source(), undefined, shared),
+      ingestSource(source({ metricId: "mmlu" }), undefined, shared),
+    ]);
+
+    expect(outcomes.map(o => o.value)).toEqual([85.2, 85.2]);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 });

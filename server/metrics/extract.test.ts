@@ -221,3 +221,41 @@ it("extracts the ARC-AGI-2 cell from the official ARC Prize row markup", () => {
     value: 92.5,
   });
 });
+
+describe("csv-latest-ratio", () => {
+  const spec = {
+    kind: "csv-latest-ratio" as const,
+    where: { Maker: "Nvidia", China: "" },
+    latestBy: "Released",
+    numerator: "Price",
+    denominator: "Ops",
+  };
+  const header = "Name,Maker,China,Released,Price,Ops\n";
+
+  it("divides the columns of the newest matching row", () => {
+    const csv =
+      header +
+      "Old,Nvidia,,2025-02-15,37000,5000\n" +
+      "New,Nvidia,,2026-09-30,75000,17500\n" +
+      "Export,Nvidia,True,2026-10-30,1,1\n" +
+      "Other,Google,,2026-11-30,1,1\n";
+    expect(extract(spec, csv)).toEqual({ ok: true, value: 75000 / 17500 });
+  });
+
+  it("skips chips that are unpriced or not out yet", () => {
+    const csv =
+      header +
+      "Out,Nvidia,,2026-09-30,75000,17500\n" +
+      "Unpriced,Nvidia,,2026-10-30,,17500\n" +
+      "Announced,Nvidia,,2999-01-01,90000,35000\n";
+    expect(extract(spec, csv)).toEqual({ ok: true, value: 75000 / 17500 });
+  });
+
+  it("fails when a filter column disappears instead of matching every row", () => {
+    const csv = "Name,Maker,Released,Price,Ops\nX,Nvidia,2026-09-30,1,1\n";
+    expect(extract(spec, csv)).toEqual({
+      ok: false,
+      reason: 'no "China" column',
+    });
+  });
+});

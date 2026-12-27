@@ -2,8 +2,8 @@
  * How much the index should trust each of its inputs.
  *
  * ── The problem this solves ──────────────────────────────────────────────────
- * The index treated all eighteen metrics as equally solid. "Autonomy Level"
- * is a subjective rating this project assigns; "SWE-bench Verified 85.2%" is a
+ * The index treated all its metrics as equally solid. "Autonomy Level", since
+ * replaced, was a subjective rating this project assigned; "SWE-bench Verified 85.2%" is a
  * number anyone can look up on a leaderboard. Averaging them as though they
  * were the same kind of fact is what let the dashboard present a single crisp
  * percentage with no indication that a third of it rests on guesswork.
@@ -25,7 +25,7 @@
 export type MetricProvenance =
   /**
    * An objective figure published on a leaderboard or in a dataset, which two
-   * people would read the same way. SWE-bench, ARC-AGI, GPQA, cost per FLOP.
+   * people would read the same way. SWE-bench, ARC-AGI, GPQA.
    */
   | "measured"
   /**
@@ -36,7 +36,7 @@ export type MetricProvenance =
   | "reported"
   /**
    * This project's own judgement. No external publisher exists, or the figure
-   * blends several incompatible ones. Autonomy level, market maturity.
+   * blends several incompatible ones. None at present.
    */
   | "estimated";
 
@@ -53,7 +53,7 @@ export const BASE_CONFIDENCE: Record<MetricProvenance, number> = {
  * Faster-moving evidence decays faster: a benchmark leaderboard from six months
  * ago is likely superseded, while a fusion investment total from six months ago
  * is probably still close. Kept per provenance rather than per metric to avoid
- * eighteen more numbers nobody can justify individually.
+ * many more numbers nobody can justify individually.
  */
 export const CONFIDENCE_HALF_LIFE_DAYS: Record<MetricProvenance, number> = {
   measured: 120,

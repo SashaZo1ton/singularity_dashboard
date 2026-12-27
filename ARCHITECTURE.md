@@ -171,10 +171,10 @@ correct dashboard.
 
 ### Confidence and uncertainty
 
-The index has always been a weighted mean of eighteen numbers, but those numbers
-are not equally solid: two are measured by independent benchmark publishers,
-eleven are figures the organisations involved report about themselves, and five
-are this project's own estimates. Presenting their mean as a single figure claimed a
+The index has always been a weighted mean of many numbers, but those numbers
+are not equally solid: of seventeen, five are measured by independent benchmark
+publishers and twelve are published ad hoc, mostly by the organisations involved
+about themselves. Presenting their mean as a single figure claimed a
 precision the inputs cannot support.
 
 `shared/confidence.ts` quantifies that:

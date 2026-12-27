@@ -87,6 +87,8 @@ export function extract(spec: ExtractorSpec, payload: string): ExtractResult {
       return extractJsonMax(spec.path, spec.field, payload);
     case "csv-max":
       return extractCsvMax(spec.field, payload);
+    case "csv-latest-ratio":
+      return extractCsvLatestRatio(spec, payload);
     case "regex":
       return extractRegex(spec.pattern, spec.flags, payload);
     case "regex-max":
@@ -205,6 +207,68 @@ function extractCsvMax(field: string, payload: string): ExtractResult {
         reason: `no numeric "${field}" in any of ${rows.length} rows`,
       }
     : { ok: true, value: best };
+}
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const todayISO = () => new Date().toISOString().slice(0, 10);
+
+/** One column divided by another, in the newest row that has both. */
+function extractCsvLatestRatio(
+  spec: Extract<ExtractorSpec, { kind: "csv-latest-ratio" }>,
+  payload: string
+): ExtractResult {
+  const [header = [], ...rows] = parseCsv(payload);
+  const filters = Object.entries(spec.where);
+  const wanted = [
+    spec.latestBy,
+    spec.numerator,
+    spec.denominator,
+    ...filters.map(([column]) => column),
+  ];
+  // A renamed filter column must fail, not match every row.
+  const missing = wanted.find(column => !header.includes(column));
+  if (missing) return { ok: false, reason: `no "${missing}" column` };
+
+  const cell = (row: string[], column: string) =>
+    row[header.indexOf(column)] ?? "";
+  const today = todayISO();
+
+  let newest: { date: string; ratio: number } | undefined;
+  for (const row of rows) {
+    if (filters.some(([column, value]) => cell(row, column) !== value)) {
+      continue;
+    }
+    const date = cell(row, spec.latestBy);
+    if (!ISO_DATE.test(date) || date > today) continue;
+
+    const top = toNumber(cell(row, spec.numerator));
+    const bottom = toNumber(cell(row, spec.denominator));
+    if (!top.ok || !bottom.ok || bottom.value === 0) continue;
+    if (!newest || date > newest.date) {
+      newest = { date, ratio: top.value / bottom.value };
+    }
+  }
+
+  return newest
+    ? { ok: true, value: newest.ratio }
+    : { ok: false, reason: `no usable row among ${rows.length}` };
+}
+
+/** Newest ISO date in a CSV column, ignoring blanks and future dates. */
+export function latestCsvDate(
+  field: string,
+  payload: string
+): string | undefined {
+  const [header = [], ...rows] = parseCsv(payload);
+  const column = header.indexOf(field);
+  if (column === -1) return undefined;
+
+  const today = todayISO();
+  return rows
+    .map(row => row[column] ?? "")
+    .filter(date => ISO_DATE.test(date) && date <= today)
+    .sort()
+    .at(-1);
 }
 
 function extractRegex(

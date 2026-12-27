@@ -111,15 +111,15 @@ describe("applyMetricEdit against the real shared/sri.ts", () => {
 
   it("edits a metric that carries a trailing `inverse: true`", () => {
     const result = applyMetricEdit(REAL_SOURCE, {
-      metricId: "flop_cost",
-      value: 150,
+      metricId: "ai_chip_price",
+      value: 3900,
       verifiedAt: "2026-08-11",
     });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
 
-    const block = blockFor(result.text, "flop_cost");
-    expect(block).toContain("current: 150,");
+    const block = blockFor(result.text, "ai_chip_price");
+    expect(block).toContain("current: 3900,");
     // The flag must survive — it decides how the metric is scored.
     expect(block).toContain("inverse: true,");
   });

@@ -72,7 +72,13 @@ describe("verification gate", () => {
     const preVerified = METRIC_SOURCES.filter(s => s.verified).map(
       s => s.metricId
     );
-    expect(preVerified).toEqual(["arc_agi_2", "gpqa_diamond"]);
+    expect(preVerified).toEqual([
+      "arc_agi_2",
+      "gpqa_diamond",
+      "osworld_2",
+      "remote_labor_index",
+      "ai_chip_price",
+    ]);
   });
 });
 
@@ -110,6 +116,6 @@ describe("getMetricSource", () => {
   });
 
   it("returns undefined for a metric with no source", () => {
-    expect(getMetricSource("autonomy_level")).toBeUndefined();
+    expect(getMetricSource("behavior_1k")).toBeUndefined();
   });
 });

@@ -81,6 +81,12 @@ export interface MetricThreshold {
   provenance: MetricProvenance;
   /** True when a lower value means more progress (cost, latency, error rate). */
   inverse?: boolean;
+  /**
+   * True when the source itself publishes an estimate. Fetching an estimate
+   * automatically keeps it current but does not turn it into a measurement, so
+   * such a metric keeps its declared provenance even when it is live.
+   */
+  publisherEstimate?: boolean;
 }
 
 export interface DomainThresholds {
@@ -103,14 +109,13 @@ export type MetricId =
   | "arc_agi_2"
   | "mmlu"
   | "gpqa_diamond"
-  | "multimodal_understanding"
-  | "training_speed"
-  | "flop_cost"
+  | "osworld_2"
+  | "remote_labor_index"
+  | "ai_chip_price"
   | "global_ai_compute"
-  | "gpu_market_maturity"
   | "humanoid_units_deployed"
   | "humanoid_unit_cost"
-  | "autonomy_level"
+  | "behavior_1k"
   | "logical_qubits"
   | "quantum_error_rate"
   | "quantum_volume"
@@ -234,29 +239,29 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         provenance: "measured",
       },
       {
-        id: "multimodal_understanding",
-        name: "Multimodal Understanding",
-        current: 97.5,
-        threshold: 99.0,
+        id: "osworld_2",
+        name: "OSWorld 2.0",
+        current: 31.4,
+        threshold: 100.0,
         unit: "%",
-        description: "Vision, audio, video comprehension",
+        description: "Long computer-use tasks an AI agent completes in full",
         plausibleMin: 0,
         plausibleMax: 100,
-        verifiedAt: "2026-03-14",
-        provenance: "estimated",
+        verifiedAt: "2026-07-24",
+        provenance: "measured",
       },
       {
-        id: "training_speed",
-        name: "Training Speed",
-        current: 4,
-        threshold: 0.5,
-        unit: "days",
-        description: "Time per model iteration",
-        plausibleMin: 0.01,
-        plausibleMax: 365,
-        verifiedAt: "2026-03-14",
-        provenance: "estimated",
-        inverse: true,
+        id: "remote_labor_index",
+        name: "Remote Labor Index",
+        current: 41.3,
+        threshold: 100.0,
+        unit: "%",
+        description:
+          "Freelance projects an AI agent delivers at professional quality",
+        plausibleMin: 0,
+        plausibleMax: 100,
+        verifiedAt: "2026-11-18",
+        provenance: "measured",
       },
     ],
   },
@@ -266,17 +271,19 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
     weight: 0.3,
     metrics: [
       {
-        id: "flop_cost",
-        name: "FLOP Cost",
-        current: 195,
-        threshold: 10,
-        unit: "$/PetaFLOP",
-        description: "Cost of computation (lower = better)",
-        plausibleMin: 0.1,
+        id: "ai_chip_price",
+        name: "AI Chip Price",
+        current: 4286,
+        threshold: 1000,
+        unit: "$ per PFLOP/s",
+        description:
+          "Epoch AI's price estimate for Nvidia's newest AI chip per PFLOP/s of 8-bit compute (lower = better). The target was chosen by this project",
+        plausibleMin: 100,
         plausibleMax: 100000,
-        verifiedAt: "2026-03-14",
-        provenance: "estimated",
+        verifiedAt: "2026-12-23",
+        provenance: "reported",
         inverse: true,
+        publisherEstimate: true,
       },
       {
         id: "global_ai_compute",
@@ -289,18 +296,6 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         plausibleMax: 100000000,
         verifiedAt: "2026-12-23",
         provenance: "reported",
-      },
-      {
-        id: "gpu_market_maturity",
-        name: "GPU Market Maturity",
-        current: 86,
-        threshold: 95,
-        unit: "%",
-        description: "AI accelerator ecosystem maturity",
-        plausibleMin: 0,
-        plausibleMax: 100,
-        verifiedAt: "2026-03-14",
-        provenance: "estimated",
       },
     ],
   },
@@ -336,17 +331,17 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         inverse: true,
       },
       {
-        id: "autonomy_level",
-        name: "Autonomy Level",
-        current: 2.5,
-        threshold: 5.0,
-        unit: "level (1-5)",
+        id: "behavior_1k",
+        name: "Household Robot Tasks",
+        current: 48.2,
+        threshold: 100.0,
+        unit: "%",
         description:
-          "Internal maturity rubric; not a standardized autonomy taxonomy",
-        plausibleMin: 1,
-        plausibleMax: 5,
-        verifiedAt: "2026-03-14",
-        provenance: "estimated",
+          "BEHAVIOR-1K household tasks a robot completes in full, in simulation",
+        plausibleMin: 0,
+        plausibleMax: 100,
+        verifiedAt: "2026-11-14",
+        provenance: "measured",
       },
     ],
   },
@@ -664,8 +659,18 @@ function confidenceInputFor(metric: MetricThreshold, live: LiveMetrics) {
   return {
     provenance: metric.provenance,
     verifiedAt: entry?.verifiedAt ?? metric.verifiedAt,
-    automated: entry?.automated ?? false,
+    automated: effectiveProvenance(metric, live) === "measured",
   };
+}
+
+/** Provenance after accounting for what is supplying the value right now. */
+function effectiveProvenance(
+  metric: MetricThreshold,
+  live: LiveMetrics
+): MetricProvenance {
+  return live.get(metric.id)?.automated && !metric.publisherEstimate
+    ? "measured"
+    : metric.provenance;
 }
 
 /** Share of each provenance kind across the metric set. */
@@ -682,9 +687,7 @@ export function getProvenanceMix(
       domain.metrics.length === 0 ? 0 : domain.weight / domain.metrics.length;
 
     for (const metric of domain.metrics) {
-      const kind = live.get(metric.id)?.automated
-        ? "measured"
-        : metric.provenance;
+      const kind = effectiveProvenance(metric, live);
       counts[kind] += 1;
       totalWeight += perMetricWeight;
       if (kind === "measured") measuredWeight += perMetricWeight;
@@ -752,7 +755,7 @@ export function getSRIBreakdown(
         unit: m.unit,
         progress: round1(calcMetricProgress(m) * 100),
         inverse: Boolean(m.inverse),
-        provenance: isAutomated ? ("measured" as const) : m.provenance,
+        provenance: effectiveProvenance(m, live),
         verifiedAt: entry?.verifiedAt ?? m.verifiedAt,
         confidence: Math.round(confidence * 100) / 100,
         automated: isAutomated,

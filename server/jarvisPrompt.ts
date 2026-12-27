@@ -1,3 +1,4 @@
+import { INDEX_REVISION_NOTE, METRIC_EVIDENCE } from "@shared/metricEvidence";
 import {
   applyMetricOverlay,
   calculateSRI,
@@ -35,6 +36,13 @@ export function buildJarvisSystemPrompt(
   const sri = calculateSRI(thresholds);
   const uncertainty = calculateSRIUncertainty(thresholds, live, now);
   const mix = getProvenanceMix(thresholds, live);
+  const caveats = thresholds
+    .flatMap(d => d.metrics)
+    .flatMap(m => {
+      const caveat = METRIC_EVIDENCE[m.id].caveat;
+      return caveat ? [`- ${m.name}: ${caveat}`] : [];
+    })
+    .join("\n");
   const breakdown = getSRIBreakdown(thresholds, live, now);
   const scenarios = getAllScenarioEstimates(sri, now, uncertainty, observed);
 
@@ -64,6 +72,11 @@ Singularity Readiness Index: ${sri}% ± ${uncertainty} points
 Metric values last verified: ${METRICS_AS_OF}
 
 How solid this is: of ${mix.measured + mix.reported + mix.estimated} inputs, ${mix.measured} are measured against a public benchmark, ${mix.reported} are figures reported by the organisations involved, and ${mix.estimated} are this project's own estimates. ${Math.round(mix.measuredWeightShare * 100)}% of the index weight rests on measurement. That is where the ± comes from, and it is why single-year predictions are not defensible.
+
+${INDEX_REVISION_NOTE}
+
+Limits to mention when these metrics come up:
+${caveats}
 
 ${domainLines}
 

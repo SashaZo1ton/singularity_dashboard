@@ -310,7 +310,7 @@ describe("index uncertainty", () => {
         ["swe_bench_verified", auto(today)],
         ["arc_agi_2", auto(today)],
         ["gpqa_diamond", auto(today)],
-        ["flop_cost", auto(today)],
+        ["mmlu", auto(today)],
       ]),
       NOW
     );
@@ -361,13 +361,11 @@ describe("getProvenanceMix", () => {
     const before = getProvenanceMix();
     const after = getProvenanceMix(
       SINGULARITY_THRESHOLDS,
-      new Map([
-        ["autonomy_level", { verifiedAt: "2026-08-11", automated: true }],
-      ])
+      new Map([["mmlu", { verifiedAt: "2026-08-11", automated: true }]])
     );
 
     expect(after.measured).toBe(before.measured + 1);
-    expect(after.estimated).toBe(before.estimated - 1);
+    expect(after.reported).toBe(before.reported - 1);
     expect(after.measuredWeightShare).toBeGreaterThan(
       before.measuredWeightShare
     );
@@ -817,8 +815,26 @@ describe("getSingularityEstimate", () => {
   });
 });
 
+describe("a source that publishes an estimate", () => {
+  it("stays reported when fetched automatically", () => {
+    const today = NOW.toISOString().slice(0, 10);
+    const live = new Map([
+      ["ai_chip_price" as const, { verifiedAt: today, automated: true }],
+    ]);
+    const row = getSRIBreakdown(SINGULARITY_THRESHOLDS, live, NOW)
+      .flatMap(d => d.metrics)
+      .find(m => m.id === "ai_chip_price");
+
+    expect(row).toMatchObject({ provenance: "reported", automated: true });
+    expect(row?.confidence).toBeLessThanOrEqual(0.75);
+    expect(getProvenanceMix(SINGULARITY_THRESHOLDS, live)).toEqual(
+      getProvenanceMix()
+    );
+  });
+});
+
 describe("manual entries vs automated readings", () => {
-  const METRIC: MetricId = "autonomy_level"; // declared "estimated"
+  const METRIC: MetricId = "mmlu"; // declared "reported"
   const TODAY = "2026-08-12";
 
   const manual = new Map([[METRIC, { verifiedAt: TODAY, automated: false }]]);
@@ -831,7 +847,7 @@ describe("manual entries vs automated readings", () => {
     const after = getProvenanceMix(SINGULARITY_THRESHOLDS, manual);
 
     expect(after.measured).toBe(before.measured);
-    expect(after.estimated).toBe(before.estimated);
+    expect(after.reported).toBe(before.reported);
     expect(after.measuredWeightShare).toBe(before.measuredWeightShare);
   });
 
@@ -846,7 +862,7 @@ describe("manual entries vs automated readings", () => {
     // A metric checked today is worth more than the same metric checked in
     // March, even when a human did the checking. Asserted per metric: the
     // index-level figure is rounded to one decimal, which one metric out of
-    // eighteen does not reliably move.
+    // many does not reliably move.
     const confidenceOf = (live: Parameters<typeof getSRIBreakdown>[1]) =>
       getSRIBreakdown(SINGULARITY_THRESHOLDS, live, NOW)
         .flatMap(d => d.metrics)
@@ -911,42 +927,42 @@ describe("buildLiveMetrics", () => {
     // Rows written before manual entry existed carry no kind; treating them
     // as manual would silently downgrade every ingested value.
     const { live } = buildLiveMetrics([
-      { metricId: "flop_cost", value: 1, fetchedAt: "2026-08-12" },
+      { metricId: "ai_chip_price", value: 1, fetchedAt: "2026-08-12" },
     ]);
 
-    expect(live.get("flop_cost")?.automated).toBe(true);
+    expect(live.get("ai_chip_price")?.automated).toBe(true);
   });
 
   it("carries the value through to the overlay", () => {
     const { overlay } = buildLiveMetrics([
-      { metricId: "flop_cost", value: 42, fetchedAt: "2026-08-12" },
+      { metricId: "ai_chip_price", value: 42, fetchedAt: "2026-08-12" },
     ]);
 
-    expect(overlay.get("flop_cost")).toBe(42);
+    expect(overlay.get("ai_chip_price")).toBe(42);
   });
 
   it("marks a manual row as not automated", () => {
     const { live } = buildLiveMetrics([
       {
-        metricId: "flop_cost",
+        metricId: "ai_chip_price",
         value: 1,
         fetchedAt: "2026-08-12",
         entryKind: "manual",
       },
     ]);
 
-    expect(live.get("flop_cost")?.automated).toBe(false);
+    expect(live.get("ai_chip_price")?.automated).toBe(false);
   });
 
   it("normalises a Date to an ISO day", () => {
     const { live } = buildLiveMetrics([
       {
-        metricId: "flop_cost",
+        metricId: "ai_chip_price",
         value: 1,
         fetchedAt: new Date("2026-08-12T22:45:00Z"),
       },
     ]);
 
-    expect(live.get("flop_cost")?.verifiedAt).toBe("2026-08-12");
+    expect(live.get("ai_chip_price")?.verifiedAt).toBe("2026-08-12");
   });
 });
