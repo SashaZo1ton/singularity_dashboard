@@ -423,8 +423,8 @@ async function performQuickRefresh(): Promise<RefreshResult> {
     error = describeError(metricError);
   }
 
-  // Record what the index actually is today. This is what progressively
-  // replaces the reconstructed HISTORICAL_SRI prefix with observed data.
+  // Record what the index actually is today. The chart continues
+  // the computed history with these readings.
   try {
     const snapshot = await recordSRISnapshot();
     console.log(

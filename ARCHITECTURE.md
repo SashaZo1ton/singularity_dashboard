@@ -158,10 +158,10 @@ Runs entirely client-side so scenario switching is instant:
 
 0. `applyMetricOverlay()` substitutes any automatically ingested values over the compiled-in ones, falling back to the hand-verified numbers wherever ingestion has produced nothing.
 1. `calculateSRI()` scores each metric against its threshold, averages per domain, weights across domains.
-2. `mergeObservedHistory()` splices this deployment's recorded snapshots onto the reconstructed prefix, dropping reconstructed points from the observed era.
-3. `fitLogisticTrend()` fits `SRI(t) = 100/(1 + e^(−k(t − t_mid)))` by least squares on the logit-transformed series, and reports R².
-4. `extrapolateSingularityDateForScenario()` scales k by the scenario multiplier, re-anchors the curve through today's actual SRI, and solves for the scenario's target.
-5. `calculateSRIUncertainty()` turns per-metric confidence and the disagreement between metrics into a ± band, which is projected through the same curve to give each scenario an `earliest`/`latest`.
+2. `reconstructIndex()` applies the same scoring to the dated values in `shared/metricHistory.ts`, month by month, and returns a low and a high for metrics that had no value yet.
+3. `buildForecast()` fits `score(t) = 100/(1 + e^(−k(t − t_mid)))` to each domain since January 2024 by least squares on the logit-transformed scores, anchors each curve at today's score, and sums them with the domain weights.
+4. `extrapolateSingularityDateForScenario()` scales every domain's k by the scenario multiplier and finds when the sum reaches the scenario's target.
+5. `calculateSRIUncertainty()` turns per-metric confidence and the disagreement between metrics into a ± band, which is projected through the same curves to give each scenario an `earliest`/`latest`.
 6. A wide sanity window guards against a degenerate fit. When it binds, the result is flagged `clamped` rather than silently presented as a projection.
 
 `getSingularityEstimate(scenario, now, inputs)` composes all of the above;
@@ -219,18 +219,16 @@ The role check in the client is cosmetic. Every mutation the panel can reach goe
 
 ### Recorded history
 
-`HISTORICAL_SRI` is a reconstruction: the index did not exist before this
-dashboard, so every point before 2026 estimates what today's formula would have
-produced. Fitting a projection to invented data was the weakest part of the
-model.
+The history up to December 2026 is computed, not recorded: `metricHistory.ts`
+holds published values with their dates and sources.
 
-Every scheduled run now calls `recordSRISnapshot()`, which computes the index
-from live data and writes one row per day to `sri_snapshots` (re-running a day
-overwrites it, so a manual refresh cannot double-count). `metrics.history`
-serves those rows publicly, the client merges them over the reconstruction, and
-the invented prefix shrinks on its own as the deployment keeps running — with
-nobody maintaining it. The trend chart marks where the reconstruction ends and
-reports the recorded share of the fit as `N/M REC`.
+Every scheduled run calls `recordSRISnapshot()`, which computes the index from
+live data and writes one row per day to `sri_snapshots` (re-running a day
+overwrites it, so a manual refresh cannot double-count). `metrics.history` serves
+those rows publicly and `comparableReadings()` drops the ones from before
+`RECORDED_BASIS_FROM`, which used other metrics. The rest continue the line on the
+chart. They do not feed the projection, because a row holds only the index and
+the projection needs each domain.
 
 ### JARVIS
 

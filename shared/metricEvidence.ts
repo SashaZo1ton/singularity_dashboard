@@ -25,11 +25,11 @@ export interface MetricEvidence {
 }
 
 /**
- * Shown next to the trend, because a change of inputs looks exactly like a
- * change in the world on a chart. Remove it once the drop is old news.
+ * Shown next to the trend, because someone who saw the index before the change
+ * will find a lower number now. Remove it once that is old news.
  */
 export const INDEX_REVISION_NOTE =
-  "Why the index fell in December 2026: its inputs changed, technology did not move backwards. Three targets that had already been met were raised (56.3% to 52.6%). Then four figures nobody published were replaced with public ones, and a fifth, GPU Market Maturity, was removed (52.6% to 46.4%). Earlier points on the chart still use the old inputs.";
+  "Until December 2026 this index read 56.3%. It is lower now because its inputs changed; technology did not move backwards. Three targets that had already been met were raised (56.3% to 52.6%). Then four figures nobody published were replaced with public ones, and a fifth, GPU Market Maturity, was removed (52.6% to 46.4%). The history on the chart has been recalculated with the same inputs from dated public sources, so figures published before that cannot be compared with it.";
 
 export const METRIC_EVIDENCE: Record<MetricId, MetricEvidence> = {
   swe_bench_verified: {

@@ -11,11 +11,9 @@ import {
   buildLiveMetrics,
   type DomainThresholds,
   type LiveMetrics,
-  type SRIDataPoint,
 } from "@shared/sri";
 import { ASSISTANT_NAME } from "@shared/assistant";
 import { loadMetricOverlay } from "./metrics/store";
-import { getObservedHistory } from "./metrics/snapshots";
 
 /**
  * Build the assistant's system prompt from live dashboard state.
@@ -30,8 +28,7 @@ import { getObservedHistory } from "./metrics/snapshots";
 export function buildJarvisSystemPrompt(
   now: Date = new Date(),
   thresholds: DomainThresholds[] = SINGULARITY_THRESHOLDS,
-  live: LiveMetrics = new Map(),
-  observed: readonly SRIDataPoint[] = []
+  live: LiveMetrics = new Map()
 ): string {
   const sri = calculateSRI(thresholds);
   const uncertainty = calculateSRIUncertainty(thresholds, live, now);
@@ -44,7 +41,7 @@ export function buildJarvisSystemPrompt(
     })
     .join("\n");
   const breakdown = getSRIBreakdown(thresholds, live, now);
-  const scenarios = getAllScenarioEstimates(sri, now, uncertainty, observed);
+  const scenarios = getAllScenarioEstimates(sri, now, uncertainty, thresholds);
 
   const domainLines = breakdown
     .map(domain => {
@@ -117,18 +114,14 @@ export async function buildLiveJarvisSystemPrompt(
   now: Date = new Date()
 ): Promise<string> {
   try {
-    const [overlay, observed] = await Promise.all([
-      loadMetricOverlay(),
-      getObservedHistory(),
-    ]);
+    const overlay = await loadMetricOverlay();
 
     const { overlay: values, live } = buildLiveMetrics(overlay.values());
 
     return buildJarvisSystemPrompt(
       now,
       applyMetricOverlay(values, SINGULARITY_THRESHOLDS),
-      live,
-      observed
+      live
     );
   } catch (error) {
     console.error("[Assistant] Falling back to compiled-in metrics:", error);

@@ -17,16 +17,19 @@
  *   threshold itself (100%).
  * - A domain score is the mean of its metric progresses.
  * - SRI is the weight-normalised sum of domain scores, expressed as a percent.
- * - The projected date comes from a logistic curve fitted by least squares to
- *   the full historical series (see `fitLogisticTrend`).
+ * - The history is the same formula applied to dated, published values of each
+ *   metric (`./metricHistory`).
+ * - The projected date comes from one logistic curve per domain, fitted by least
+ *   squares to that domain's history since 2024 and summed with the domain
+ *   weights (see `buildForecast`).
  *
  * ── Honest limitations ───────────────────────────────────────────────────────
  * - `SINGULARITY_THRESHOLDS` values are hand-maintained; see `METRICS_AS_OF`
  *   for when they were last verified.
- * - `HISTORICAL_SRI` is a *reconstruction*: the index did not exist before this
- *   dashboard, so earlier points are estimates of what the same formula would
- *   have produced. Treat the projected date as a trend illustration, not a
- *   forecast.
+ * - The history is computed after the fact, and before 2024 many metrics did not
+ *   exist, so that part is a wide range and is not used for the projection.
+ * - Three years of history carry a projection of ten years and more. Treat the
+ *   date as a trend illustration, not a forecast.
  */
 
 import {
@@ -39,6 +42,7 @@ import {
   type MetricProvenance,
   type ProvenanceMix,
 } from "./confidence";
+import { HISTORY_CHECKED_ON, METRIC_HISTORY } from "./metricHistory";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Metric definitions
@@ -816,110 +820,110 @@ export interface SRIDataPoint {
   sri: number;
 }
 
-/**
- * Reconstructed SRI history. Each point is an estimate of what the current
- * formula would have produced given the metric values known at that date.
- *
- * Milestones are annotated for the history chart and for sanity when the
- * numbers are revised.
- */
-export const HISTORICAL_SRI: readonly SRIDataPoint[] = [
-  { date: "2020-01-01", sri: 15.0 },
-  { date: "2020-06-01", sri: 16.5 }, // GPT-3
-  { date: "2021-01-01", sri: 18.0 },
-  { date: "2021-06-01", sri: 20.0 },
-  { date: "2022-01-01", sri: 22.5 },
-  { date: "2022-06-01", sri: 24.0 },
-  { date: "2022-12-01", sri: 25.5 }, // ChatGPT
-  { date: "2023-03-01", sri: 28.0 }, // GPT-4
-  { date: "2023-06-01", sri: 31.0 },
-  { date: "2023-12-01", sri: 33.5 }, // Gemini 1.0
-  { date: "2024-03-01", sri: 36.0 }, // Claude 3
-  { date: "2024-06-01", sri: 39.0 }, // Claude 3.5 Sonnet
-  { date: "2024-09-01", sri: 42.0 }, // o1
-  { date: "2024-12-01", sri: 45.0 }, // o3, Gemini 2.0
-  { date: "2025-03-01", sri: 47.5 }, // Gemini 2.5 Pro
-  { date: "2025-06-01", sri: 49.0 },
-  { date: "2025-09-01", sri: 50.5 },
-  { date: "2025-12-01", sri: 52.0 },
-  { date: "2026-01-15", sri: 52.8 },
-  { date: "2026-02-19", sri: 53.3 },
-] as const;
+/** A computed point of the past, with the range its missing metrics leave. */
+export interface SRIHistoryPoint extends SRIDataPoint {
+  /** Index if every metric not measured yet stood at zero. */
+  low: number;
+  /** Index if every metric not measured yet already had its first value. */
+  high: number;
+  /** Domain scores, 0-100, each the middle of its own range. */
+  domains: Partial<Record<DomainKey, number>>;
+}
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-/** Epoch for the time axis: the first historical observation. */
-const T0_MS = new Date(HISTORICAL_SRI[0].date).getTime();
+/** Epoch for the time axis. */
+const T0_MS = Date.UTC(2020, 0, 1);
+
+/** First month on the chart. */
+const HISTORY_FROM_YEAR = 2020;
 
 /**
- * Splice recorded observations onto the reconstruction.
+ * First month solid enough to draw as a line and to fit a trend to.
  *
- * `HISTORICAL_SRI` is the weakest input to the whole model: it was written by
- * hand to describe what the index *would* have read before the index existed.
- * Every scheduled run now records the real value (`sri_snapshots`), and those
- * rows are passed in here. Reconstructed points from the observed era are
- * dropped — where a real measurement exists, the guess about the same period is
- * not evidence — so the invented prefix shrinks on its own as the deployment
- * keeps running, with nobody maintaining it.
- *
- * Observations are assumed unique per date (the store enforces one row per day)
- * and are sorted defensively; a caller passing an unordered page still gets a
- * correctly ordered series.
+ * Before 2024 many metrics did not exist yet, and the gaps alone leave a range
+ * of up to six points on an index of ten to seventeen. From January 2024 the
+ * range is under a point and a half.
  */
-export function mergeObservedHistory(
-  observed: readonly SRIDataPoint[] = [],
-  reconstruction: readonly SRIDataPoint[] = HISTORICAL_SRI
-): SRIDataPoint[] {
-  if (observed.length === 0) return [...reconstruction];
+export const RELIABLE_HISTORY_FROM = "2024-01-01";
 
-  const sorted = [...observed].sort((a, b) => a.date.localeCompare(b.date));
-  const firstObserved = sorted[0].date;
+/**
+ * First day whose recorded reading uses the present set of metrics.
+ *
+ * The set and three targets changed on 2026-12-27. Rows stored up to then
+ * measure something else (56.3% where today's formula gives about 46%), so they
+ * are left in the database and ignored here. Move this date whenever a metric
+ * or a target changes, together with the history that change rewrites.
+ */
+export const RECORDED_BASIS_FROM = "2026-12-28";
 
-  return [...reconstruction.filter(p => p.date < firstObserved), ...sorted];
+/**
+ * Today's formula applied to what was known on `date`.
+ *
+ * The basket stays fixed at today's metrics. Averaging only the ones that
+ * existed at the time would make the index fall whenever a new, harder
+ * benchmark appeared. Instead a metric without a value yet counts as anything
+ * from zero to its first published value: these are "best so far" records, so
+ * the true figure cannot have been higher than the first one measured.
+ */
+export function reconstructIndex(
+  date: string,
+  thresholds: DomainThresholds[] = SINGULARITY_THRESHOLDS
+): SRIHistoryPoint {
+  const totalWeight = thresholds.reduce((acc, d) => acc + d.weight, 0);
+  const domains: SRIHistoryPoint["domains"] = {};
+  let low = 0;
+  let high = 0;
+
+  for (const domain of thresholds) {
+    let domainLow = 0;
+    let domainHigh = 0;
+    for (const metric of domain.metrics) {
+      const { records } = METRIC_HISTORY[metric.id];
+      const known = records.filter(([from]) => from <= date).at(-1);
+      const [, value] = known ?? records[0];
+      const progress = calcMetricProgress({ ...metric, current: value });
+      domainHigh += progress;
+      if (known) domainLow += progress;
+    }
+    const share = domain.weight / totalWeight;
+    const count = Math.max(1, domain.metrics.length);
+    low += (domainLow / count) * share * 100;
+    high += (domainHigh / count) * share * 100;
+    domains[domain.key] = ((domainLow + domainHigh) / 2 / count) * 100;
+  }
+
+  return { date, sri: (low + high) / 2, low, high, domains };
 }
 
 /**
- * The series the trend is fitted to: reconstruction, recorded history, today.
- *
- * Recorded history is thinned to the last reading of each calendar month. The
- * fit counts every point equally, while the reconstruction has about four a
- * year and the scheduler writes one a day. Unthinned, a few quiet months
- * outweighed the previous six years, and the projected date moved with the
- * number of rows in the database: another year at the same index pushed the
- * base scenario back by more than seven years.
- *
- * The chart still draws every recorded day; only the fit is thinned.
+ * Computed history: the first of every month since 2020, up to the day the
+ * published values were last checked.
  */
-export function buildTrendSeries(
-  observed: readonly SRIDataPoint[],
-  currentSRI: number,
-  now: Date = new Date()
-): { series: SRIDataPoint[]; recorded: number } {
-  const today = toISODate(now);
-  const past = mergeObservedHistory(observed).filter(p => p.date < today);
-  const firstObserved = observed.reduce(
-    (first, p) => (p.date < first ? p.date : first),
-    "9999-12-31"
-  );
-
-  // Dates are ISO and sorted, so the last write for a month wins. Today stands
-  // in for the current month.
-  const monthly = new Map<string, SRIDataPoint>();
-  for (const point of past) {
-    if (point.date >= firstObserved) {
-      monthly.set(point.date.slice(0, 7), point);
-    }
+export const RECONSTRUCTED_HISTORY: readonly SRIHistoryPoint[] = (() => {
+  const points: SRIHistoryPoint[] = [];
+  for (let month = 0; ; month++) {
+    const date = toISODate(new Date(Date.UTC(HISTORY_FROM_YEAR, month, 1)));
+    if (date > HISTORY_CHECKED_ON) break;
+    points.push(reconstructIndex(date));
   }
-  monthly.delete(today.slice(0, 7));
+  points.push(reconstructIndex(HISTORY_CHECKED_ON));
+  return points;
+})();
 
-  return {
-    series: [
-      ...past.filter(p => p.date < firstObserved),
-      ...Array.from(monthly.values()),
-      { date: today, sri: currentSRI },
-    ],
-    recorded: monthly.size,
-  };
+/**
+ * Readings this deployment recorded that can be compared with today's index,
+ * oldest first. They continue the line on the chart after the computed history.
+ *
+ * They do not feed the projection: a stored row holds only the index, and the
+ * projection needs each domain.
+ */
+export function comparableReadings(
+  observed: readonly SRIDataPoint[] = []
+): SRIDataPoint[] {
+  return observed
+    .filter(p => p.date >= RECORDED_BASIS_FROM)
+    .sort((a, b) => a.date.localeCompare(b.date));
 }
 
 /** Logit transform. The logistic model is linear in this space. */
@@ -940,6 +944,11 @@ export interface LogisticFit {
   points: number;
 }
 
+/** Undo `logit`: back to a percentage. */
+function fromLogit(y: number): number {
+  return 100 / (1 + Math.exp(-y));
+}
+
 /**
  * Fit `SRI(t) = 100 / (1 + e^(-k(t - tMid)))` by ordinary least squares on the
  * logit-transformed series.
@@ -949,9 +958,7 @@ export interface LogisticFit {
  * between was decorative. This uses all of them and reports R² so a degraded
  * fit is visible rather than silent.
  */
-export function fitLogisticTrend(
-  series: readonly SRIDataPoint[] = HISTORICAL_SRI
-): LogisticFit {
+export function fitLogisticTrend(series: readonly SRIDataPoint[]): LogisticFit {
   const points = series.map(p => ({
     t: (new Date(p.date).getTime() - T0_MS) / MS_PER_DAY,
     y: logit(p.sri),
@@ -988,6 +995,104 @@ export function fitLogisticTrend(
     r2: totalSS === 0 ? 1 : 1 - residualSS / totalSS,
     points: n,
   };
+}
+
+export interface Forecast {
+  /**
+   * The index `days` from now, with every domain's own growth rate scaled by
+   * `growthMultiplier`. Negative days give the fitted past.
+   */
+  indexAt: (days: number, growthMultiplier?: number) => number;
+  /** Fitted growth rate of each domain, per day. */
+  growth: Partial<Record<DomainKey, number>>;
+  /** How well the summed curves explain the index since 2024, 0-1. */
+  r2: number;
+  /** Months of history plus today. */
+  points: number;
+}
+
+/**
+ * Project the index domain by domain.
+ *
+ * A single curve through the index assumes that fusion and compute will speed
+ * up to AI's pace, because AI's growth dominates the total. Here every domain
+ * keeps its own rate and slows as it nears its own ceiling, and the index is
+ * their weighted sum. Each curve passes through the domain's score today.
+ *
+ * `sri` asks "what if the index were this instead": every domain moves by the
+ * same step on the logit scale until the weighted sum matches. The uncertainty
+ * band is projected this way.
+ */
+export function buildForecast(
+  thresholds: DomainThresholds[] = SINGULARITY_THRESHOLDS,
+  now: Date = new Date(),
+  sri?: number
+): Forecast {
+  const today = toISODate(now);
+  const totalWeight = thresholds.reduce((acc, d) => acc + d.weight, 0);
+  const past = RECONSTRUCTED_HISTORY.filter(
+    p => p.date >= RELIABLE_HISTORY_FROM && p.date < today
+  );
+
+  const curves = thresholds.map(domain => {
+    const score = calcDomainScore(domain) * 100;
+    const { k, tMid } = fitLogisticTrend([
+      ...past.map(p => ({ date: p.date, sri: p.domains[domain.key] ?? score })),
+      { date: today, sri: score },
+    ]);
+    // Records do not get worse. A negative rate could only come from a
+    // corrected value, and would project a decline nobody observed.
+    return {
+      key: domain.key,
+      share: domain.weight / totalWeight,
+      start: logit(score),
+      k: Math.max(0, k),
+      fittedAt: (t: number) => fromLogit(k * (t - tMid)),
+    };
+  });
+
+  const sumAt = (days: number, multiplier: number, shift: number) =>
+    curves.reduce(
+      (acc, c) =>
+        acc + c.share * fromLogit(c.start + shift + c.k * multiplier * days),
+      0
+    );
+
+  const shift =
+    sri === undefined ? 0 : solveIncreasing(x => sumAt(0, 1, x), sri, -20, 20);
+
+  // Quality of the fit itself, before the curves are moved to today's scores.
+  const index = [...past, { date: today, sri: sumAt(0, 1, 0) }];
+  const mean = index.reduce((a, p) => a + p.sri, 0) / index.length;
+  const total = index.reduce((a, p) => a + (p.sri - mean) ** 2, 0);
+  const residual = index.reduce((a, p) => {
+    const t = (new Date(p.date).getTime() - T0_MS) / MS_PER_DAY;
+    const fitted = curves.reduce((sum, c) => sum + c.share * c.fittedAt(t), 0);
+    return a + (p.sri - fitted) ** 2;
+  }, 0);
+
+  return {
+    indexAt: (days, growthMultiplier = 1) =>
+      sumAt(days, growthMultiplier, shift),
+    growth: Object.fromEntries(curves.map(c => [c.key, c.k])),
+    r2: total === 0 ? 1 : Math.max(0, 1 - residual / total),
+    points: index.length,
+  };
+}
+
+/** Bisection: the x in [low, high] where a rising function reaches `target`. */
+function solveIncreasing(
+  f: (x: number) => number,
+  target: number,
+  low: number,
+  high: number
+): number {
+  for (let i = 0; i < 60; i++) {
+    const middle = (low + high) / 2;
+    if (f(middle) < target) low = middle;
+    else high = middle;
+  }
+  return (low + high) / 2;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1091,43 +1196,34 @@ export interface ScenarioEstimate {
 /**
  * Project the date a scenario reaches its target SRI.
  *
- * The fitted growth rate is scaled by the scenario multiplier, then the curve
- * is re-anchored so it passes through the latest observed SRI — otherwise
- * changing the multiplier would also shift today's value, which is fixed.
+ * Every domain's fitted growth rate is scaled by the scenario multiplier; the
+ * curves always start from today's scores, so a scenario changes the future and
+ * never the present.
  */
 export function extrapolateSingularityDateForScenario(
   scenario: ScenarioType,
   currentSRI?: number,
   now: Date = new Date(),
-  /** Recorded snapshots, which replace the reconstruction where they overlap. */
-  observed: readonly SRIDataPoint[] = []
+  /** Metric values to project from; `currentSRI` then shifts them as a group. */
+  thresholds: DomainThresholds[] = SINGULARITY_THRESHOLDS
 ): { date: Date; clamped: boolean } {
-  const sri = currentSRI ?? calculateSRI();
-  const config = SCENARIOS[scenario];
+  const { targetSRI, growthMultiplier } = SCENARIOS[scenario];
+  const forecast = buildForecast(thresholds, now, currentSRI);
+  const indexInYears = (years: number) =>
+    forecast.indexAt(years * 365.25, growthMultiplier);
 
-  const { k } = fitLogisticTrend(buildTrendSeries(observed, sri, now).series);
-  const scenarioK = k * config.growthMultiplier;
-
-  const tNow = (now.getTime() - T0_MS) / MS_PER_DAY;
-
-  if (!Number.isFinite(scenarioK) || scenarioK <= 0) {
-    // No positive trend: the target is never reached on this model.
+  if (indexInYears(MIN_YEARS_AHEAD) >= targetSRI)
+    return { date: addYears(now, MIN_YEARS_AHEAD), clamped: true };
+  if (indexInYears(MAX_YEARS_AHEAD) < targetSRI)
     return { date: addYears(now, MAX_YEARS_AHEAD), clamped: true };
-  }
 
-  const tMid = tNow - logit(sri) / scenarioK;
-  const tTarget = tMid + logit(config.targetSRI) / scenarioK;
-
-  const projected = new Date(T0_MS + tTarget * MS_PER_DAY);
-  const earliest = addYears(now, MIN_YEARS_AHEAD);
-  const latest = addYears(now, MAX_YEARS_AHEAD);
-
-  if (projected.getTime() < earliest.getTime())
-    return { date: earliest, clamped: true };
-  if (projected.getTime() > latest.getTime())
-    return { date: latest, clamped: true };
-
-  return { date: projected, clamped: false };
+  const years = solveIncreasing(
+    indexInYears,
+    targetSRI,
+    MIN_YEARS_AHEAD,
+    MAX_YEARS_AHEAD
+  );
+  return { date: addYears(now, years), clamped: false };
 }
 
 function toISODate(date: Date): string {
@@ -1143,17 +1239,17 @@ export function getAllScenarioEstimates(
   now: Date = new Date(),
   /** ± percentage points on the index; 0 reproduces the old point estimate. */
   uncertainty = 0,
-  /** Recorded snapshots, which replace the reconstruction where they overlap. */
-  observed: readonly SRIDataPoint[] = []
+  /** Metric values to project from. */
+  thresholds: DomainThresholds[] = SINGULARITY_THRESHOLDS
 ): ScenarioEstimate[] {
-  const sri = currentSRI ?? calculateSRI();
+  const sri = currentSRI ?? calculateSRI(thresholds);
 
   return SCENARIO_LIST.map(type => {
     const { date, clamped } = extrapolateSingularityDateForScenario(
       type,
       sri,
       now,
-      observed
+      thresholds
     );
 
     // A higher index means an earlier date, so the upper SRI bound gives the
@@ -1162,13 +1258,13 @@ export function getAllScenarioEstimates(
       type,
       Math.min(99.5, sri + uncertainty),
       now,
-      observed
+      thresholds
     ).date;
     const latest = extrapolateSingularityDateForScenario(
       type,
       Math.max(0.5, sri - uncertainty),
       now,
-      observed
+      thresholds
     ).date;
 
     const totalDays = Math.max(
@@ -1201,13 +1297,14 @@ export interface SingularityEstimate {
   /** Counts and weight share by provenance, for "how solid is this" display. */
   provenanceMix: ProvenanceMix;
   breakdown: DomainBreakdown[];
-  fit: LogisticFit;
+  /** How the summed domain curves match the history they were fitted to. */
+  fit: Pick<Forecast, "r2" | "points">;
   /**
    * Overall data quality, 0-1: the weight-share of the index carried by
    * measured inputs. Distinct from `fitQuality`, which is about the curve.
    */
   dataQuality: number;
-  /** How well the logistic curve explains the series. */
+  /** How well the fitted curves explain the index since 2024. */
   fitQuality: "low" | "medium" | "high";
   methodology: string;
   metricsAsOf: string;
@@ -1237,7 +1334,7 @@ export interface SRIInputs {
    * last confirmed.
    */
   live?: LiveMetrics;
-  /** Recorded index snapshots, which supersede the reconstruction. */
+  /** Recorded index readings. Drawn on the chart, not used by the projection. */
   observed?: readonly SRIDataPoint[];
 }
 
@@ -1247,7 +1344,6 @@ export function getSingularityEstimate(
   {
     thresholds = SINGULARITY_THRESHOLDS,
     live = NO_LIVE_METRICS,
-    observed = [],
   }: SRIInputs = {}
 ): SingularityEstimate {
   const sri = calculateSRI(thresholds);
@@ -1255,10 +1351,9 @@ export function getSingularityEstimate(
     scenario,
     sri,
     now,
-    observed
+    thresholds
   );
-  const trend = buildTrendSeries(observed, sri, now);
-  const fit = fitLogisticTrend(trend.series);
+  const { r2, points } = buildForecast(thresholds, now);
 
   const uncertainty = calculateSRIUncertainty(thresholds, live, now);
   const provenanceMix = getProvenanceMix(thresholds, live);
@@ -1266,7 +1361,7 @@ export function getSingularityEstimate(
   // Two separate qualities, previously conflated into one "confidence" field:
   // how well the curve fits the series, and how much the inputs are worth.
   const fitQuality: "low" | "medium" | "high" =
-    fit.r2 >= 0.98 ? "high" : fit.r2 >= 0.9 ? "medium" : "low";
+    r2 >= 0.98 ? "high" : r2 >= 0.9 ? "medium" : "low";
 
   const weights = thresholds
     .map(d => `${d.name.split(" ")[0]} ${Math.round(d.weight * 100)}%`)
@@ -1278,22 +1373,23 @@ export function getSingularityEstimate(
     uncertainty,
     provenanceMix,
     breakdown: getSRIBreakdown(thresholds, live, now),
-    fit,
+    fit: { r2, points },
     dataQuality: provenanceMix.measuredWeightShare,
     fitQuality,
     scenario,
     clamped,
     metricsAsOf: METRICS_AS_OF,
-    allScenarios: getAllScenarioEstimates(sri, now, uncertainty, observed),
+    allScenarios: getAllScenarioEstimates(sri, now, uncertainty, thresholds),
     methodology:
       `SRI is the weighted mean of ${thresholds.length} domains (${weights}). ` +
-      `The date is a logistic curve fitted by least squares to ${fit.points} data points ` +
-      `(${trend.recorded} of them monthly readings recorded by this deployment, one today's value, ` +
-      `the rest reconstructed) ` +
-      `(R²=${fit.r2.toFixed(3)}), scaled by the ${SCENARIOS[scenario].label} growth ` +
-      `multiplier of ${SCENARIOS[scenario].growthMultiplier}x and solved for SRI ≥ ` +
-      `${SCENARIOS[scenario].targetSRI}%. Reconstructed points estimate what today's ` +
-      `formula would have produced, so this is a trend illustration rather than a forecast. ` +
+      `The history applies the same formula to published values of each metric with their dates. ` +
+      `Before 2024 many of these metrics did not exist, so that part is shown as a range. ` +
+      `The date comes from one logistic curve per domain, fitted by least squares to ${points} ` +
+      `monthly points since January 2024 (R²=${r2.toFixed(3)} for the index), added up with the ` +
+      `domain weights, sped up or slowed down by the ${SCENARIOS[scenario].label} multiplier of ` +
+      `${SCENARIOS[scenario].growthMultiplier}x and solved for SRI ≥ ` +
+      `${SCENARIOS[scenario].targetSRI}%. Three years of history are a thin basis for a date this ` +
+      `far away, so this is a trend illustration rather than a forecast. ` +
       `Inputs: ${provenanceMix.measured} measured, ${provenanceMix.reported} reported, ` +
       `${provenanceMix.estimated} estimated by this project — ` +
       `${Math.round(provenanceMix.measuredWeightShare * 100)}% of index weight rests on ` +

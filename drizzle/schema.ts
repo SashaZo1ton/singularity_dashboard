@@ -271,11 +271,9 @@ export type InsertMetricReading = typeof metricReadings.$inferInsert;
 /**
  * Recorded index values, one per scheduled run.
  *
- * The compiled-in `HISTORICAL_SRI` series is a reconstruction — the index did
- * not exist before this dashboard, so those points estimate what today's
- * formula would have produced. Every scheduled run now records what the index
- * actually was, so that invented prefix is progressively replaced by observed
- * data and the projection stops resting on guesswork.
+ * The chart draws them after the history computed in `shared/sri.ts`. Rows from
+ * before `RECORDED_BASIS_FROM` were measured with other metrics and are kept but
+ * not drawn.
  */
 export const sriSnapshots = mysqlTable("sri_snapshots", {
   id: int("id").autoincrement().primaryKey(),

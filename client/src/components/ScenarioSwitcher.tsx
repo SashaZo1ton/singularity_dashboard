@@ -141,9 +141,8 @@ export function ScenarioSwitcher({
 
       {/*
         What the number above actually is. The countdown reads like a
-        prediction; it is a logistic curve extended past its data, anchored on
-        metrics that are entered by hand and on a pre-2026 series that was
-        reconstructed rather than recorded. Saying so costs one line.
+        prediction; it is one logistic curve per domain, extended far past
+        three years of history, on metrics that are mostly entered by hand. Saying so costs one line.
       */}
       <p
         className={`text-[6px] sm:text-[7px] tracking-[0.12em] text-center max-w-[280px] leading-relaxed uppercase ${
@@ -153,7 +152,7 @@ export function ScenarioSwitcher({
         title={
           displayEstimate?.clamped
             ? "This scenario's projection fell outside the model's plausible range, so the boundary is shown instead of the fitted result."
-            : "Trend extrapolation from a logistic fit — not a forecast."
+            : "Trend extrapolation from one logistic curve per domain — not a forecast."
         }
       >
         {displayEstimate?.clamped
