@@ -238,7 +238,9 @@ wake word / button / spacebar
   → jarvis.transcribeVoice: size checked before decoding, then Whisper
     (the recording is never stored)
   → jarvis.askText: LLM (GPT | Gemini | Claude) with a prompt generated from shared/sri.ts
-  → Web Speech API synthesis
+    and recent stories from the news feed; cited stories come back as links
+  → owner: jarvis.speak, Google Chirp 3 HD (docs/live-voice.md)
+    everyone else, or if that fails: Web Speech API synthesis
 ```
 
 The system prompt is **generated per request** from the live index rather than written by hand, so the assistant cannot quote figures the screen disagrees with.

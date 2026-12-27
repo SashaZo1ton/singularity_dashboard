@@ -160,6 +160,8 @@ export function jarvisRateLimit(kind: JarvisRequestKind) {
 export const RATE_LIMITS = {
   /** Checkout, cancel, portal: a person clicks these a few times at most. */
   billing: { name: "billing", limit: 20, windowMs: 10 * 60 * 1000 },
+  /** Live voice: an answer is read in a few requests, each billed. */
+  speech: { name: "speech", limit: 120, windowMs: 10 * 60 * 1000 },
   /** Read endpoints: generous, but enough to blunt scraping. */
   read: { name: "read", limit: 300, windowMs: 60 * 1000 },
 } as const satisfies Record<string, RateLimitOptions>;

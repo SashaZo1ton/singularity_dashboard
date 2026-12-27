@@ -83,6 +83,7 @@ export function numberBetween(
 export const STORAGE_KEYS = {
   scenario: "sri.scenario",
   musicVolume: "sri.musicVolume",
+  liveVoice: "sri.liveVoice",
   newsCategory: "sri.news.category",
   newsTimeRange: "sri.news.timeRange",
   newsSortBy: "sri.news.sortBy",
