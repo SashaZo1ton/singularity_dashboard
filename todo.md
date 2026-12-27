@@ -69,8 +69,8 @@
       human who can read the sources; they must not be filled in from memory.
       The confidence model makes the staleness visible rather than silent: the
       ± band widens as values age, so it costs precision instead of hiding. A
-      hand-entered value re-dates its metric but stays at its declared
-      provenance — it will not claim to be measured.
+      hand-entered value re-dates its metric but keeps its declared provenance:
+      the five declared measured stay measured, the rest are not upgraded.
 
 ### Product
 
@@ -84,10 +84,14 @@
 
 ### Infrastructure
 
+- [ ] Add a sign-in link. `getLoginUrl()` exists but nothing on the page leads
+      to it, so an owner without a session cannot reach the owner panel
 - [ ] Move rate limiting to Redis if the app is ever run on more than one instance
 - [ ] Decide whether to stay on Manus Forge for LLM/storage/notifications, or
       put an adapter in front of it
 - [ ] Self-host the ambient audio track and OG image; both currently load from
       the Manus CDN and would break if the project moves
-- [ ] Pay down the 26 remaining lint warnings (mostly `any` in the platform
-      `_core/` layer and a few React Compiler advisories)
+- [x] Remove every `any` from project code. Six casts remain in
+      `server/_core/sdk.ts`, which is platform-generated
+- [ ] Pay down the 9 remaining lint warnings (React hook advisories, two
+      `console.log` calls, one unused catch binding in `_core/`)

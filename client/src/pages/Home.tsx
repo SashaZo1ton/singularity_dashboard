@@ -18,7 +18,7 @@ import { UpdateStatus } from "@/components/UpdateStatus";
 import { IndexSummary } from "@/components/IndexSummary";
 import { useSRIInputs } from "@/hooks/useSRIInputs";
 import { useMountAfterFirstOpen } from "@/hooks/useMountAfterFirstOpen";
-import { trpc } from "@/lib/trpc";
+import { useSession } from "@/hooks/useSession";
 import {
   oneOf,
   STORAGE_KEYS,
@@ -108,11 +108,7 @@ export default function Home() {
   // Owner-only controls. The server enforces the same rule on every mutation
   // the panel can reach; this query only decides whether to draw the button,
   // so a visitor never downloads the panel's chunk.
-  const { data: session } = trpc.auth.me.useQuery(undefined, {
-    staleTime: 10 * 60 * 1000,
-    retry: false,
-  });
-  const isOwner = session?.role === "admin";
+  const { isOwner } = useSession();
 
   // The active scenario's projection, including its uncertainty range. Passed
   // to the countdown so the clock and the headline cannot disagree.

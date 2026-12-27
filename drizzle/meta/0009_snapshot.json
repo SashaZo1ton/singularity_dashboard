@@ -493,26 +493,30 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
-          "default": "(now())"
+          "default": "(now())",
+          "onUpdate": true
         },
         "entryKind": {
           "name": "entryKind",
           "type": "enum('automated','manual')",
           "primaryKey": false,
           "notNull": true,
-          "default": "'automated'"
+          "default": "'automated'",
+          "autoincrement": false
         },
         "enteredBy": {
           "name": "enteredBy",
           "type": "varchar(128)",
           "primaryKey": false,
-          "notNull": false
+          "notNull": false,
+          "autoincrement": false
         },
         "note": {
           "name": "note",
           "type": "varchar(512)",
           "primaryKey": false,
-          "notNull": false
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {},

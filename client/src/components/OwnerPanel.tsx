@@ -9,22 +9,18 @@ import {
 } from "@shared/sri";
 import { getManualReason } from "@shared/metricSources";
 import { trpc } from "@/lib/trpc";
+import { parseMetricValue } from "@/lib/parseMetricValue";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
 
 /**
  * Owner panel.
  *
- * The app had seventeen owner-only mutations and no interface for any of them:
- * refreshing the pipeline, scanning for breakthroughs, editing the numbers the
- * index is built from — all reachable only by hand-crafting a tRPC call. This
- * is their home.
+ * Edits the numbers the index is built from, and runs the pipeline steps.
  *
- * The reason it matters more than a convenience: until `metrics.setValue`
- * existed the index could not be updated by anybody. Automated ingestion
- * refuses a source until it has been probed against a live endpoint, and no
- * endpoint is currently reachable, so every figure was frozen on the date it
- * was last hand-entered into the source file. This panel is the way out of
- * that.
+ * Until `metrics.setValue` existed, changing a figure meant editing
+ * `shared/sri.ts` (`pnpm metrics:update`) and redeploying: automated ingestion
+ * refuses every source that has not been probed against its live endpoint, and
+ * none has been yet.
  *
  * Rendering is gated on `auth.me` reporting the admin role, and the server
  * enforces the same rule independently on every mutation — the gate here is
@@ -297,10 +293,19 @@ function MetricRow({
             type="button"
             disabled={setValueMutation.isPending}
             onClick={() => {
+              const parsed = parseMetricValue(value);
+              if (parsed === null) {
+                setError("Enter a number for the value.");
+                return;
+              }
+              if (!URL.canParse(sourceUrl)) {
+                setError("Enter the full URL the figure came from.");
+                return;
+              }
               setError(null);
               setValueMutation.mutate({
                 metricId: metric.id,
-                value: Number(value),
+                value: parsed,
                 sourceUrl,
                 note: note || undefined,
               });
@@ -414,7 +419,7 @@ function PipelineTab() {
       />
       <Action
         label="Run the full daily update"
-        hint="News, breakthroughs, notifications and a snapshot, with a report"
+        hint="News, breakthrough scan and breakthrough notifications; no report"
         mutation={runFull}
         onRun={() => runFull.mutate({ sendReport: false })}
       />

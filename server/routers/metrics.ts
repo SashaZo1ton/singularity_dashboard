@@ -96,10 +96,9 @@ export const metricsRouter = router({
   /**
    * Set a metric by hand.
    *
-   * Until this existed there was no way for anyone to update a metric at all.
-   * Automated ingestion refuses every source until it has been probed against
-   * a live endpoint, and no endpoint is currently reachable — so the index was
-   * frozen on values last checked in March with no mechanism to change that.
+   * Until this existed, changing a metric meant editing `shared/sri.ts` and
+   * redeploying: automated ingestion refuses every source until it has been
+   * probed against a live endpoint, and none has been yet.
    *
    * The value is bounded by the metric's own `plausibleMin`/`plausibleMax`,
    * the same guard `pnpm metrics:update` applies: a mistyped 940 for a

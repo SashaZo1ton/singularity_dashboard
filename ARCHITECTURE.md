@@ -205,9 +205,9 @@ all call it, so none of them can disagree about what counts as measured.
 
 ### The owner panel
 
-Seventeen owner-only mutations existed with no interface; `client/src/components/OwnerPanel.tsx` is their home. It is lazy-loaded behind `useMountAfterFirstOpen` and its button only renders when `auth.me` reports the admin role, so a visitor never downloads it.
+`client/src/components/OwnerPanel.tsx` edits metric values and runs four pipeline steps: metric ingestion, news fetch, breakthrough scan and the full daily update. The remaining owner-only mutations (enrichment, cleanup, tier backfill, alert settings) still have no interface. It is lazy-loaded behind `useMountAfterFirstOpen` and its button only renders when `auth.me` reports the admin role, so a visitor never downloads it.
 
-The part that matters is `metrics.setValue`. Before it, the index could not be updated by anyone: automated ingestion refuses a source until it has been probed against a live endpoint, no endpoint is currently reachable, and nothing else wrote to the overlay — so every figure was frozen on the date it was last hand-edited into `shared/sri.ts`. Manual entries are bounded by each metric's own `plausibleMin`/`plausibleMax`, require a source URL, and are stored as `manual`.
+The part that matters is `metrics.setValue`. Before it, changing a figure meant editing `shared/sri.ts` (`pnpm metrics:update`) and redeploying: automated ingestion refuses a source until it has been probed against a live endpoint, and nothing else wrote to the overlay. Manual entries are bounded by each metric's own `plausibleMin`/`plausibleMax`, require a source URL, and are stored as `manual`.
 
 The role check in the client is cosmetic. Every mutation the panel can reach goes through `adminProcedure`, verified by forcing the client gate open and watching the server return `FORBIDDEN` anyway.
 
@@ -259,7 +259,7 @@ The system prompt is **generated per request** from the live index rather than w
 Seven tables (`drizzle/schema.ts`):
 
 - **`users`** — OAuth identity and role. `OWNER_OPEN_ID` is promoted to `admin` on login.
-- **`metric_values`** — current live value per index metric, with provenance. `entryKind` separates an automated reading from an owner's manual entry; only the former counts as measured.
+- **`metric_values`** — current live value per index metric, with provenance. `entryKind` separates an automated reading from an owner's manual entry; only the former upgrades provenance to measured.
 - **`metric_readings`** — append-only log of every ingestion attempt and why it was rejected.
 - **`sri_snapshots`** — one row per day: the index, its uncertainty band, the measured weight share and how many metrics were automated at the time. Unique on `observedOn`, so a re-run overwrites rather than skewing the fit.
 - **`news_articles`** — articles with enrichment and analysis state. Indexed on `isAnalyzed`, `publishedAt`, `(category, publishedAt)` and `llmEnriched`, matching the four hot query paths.
@@ -270,7 +270,7 @@ Seven tables (`drizzle/schema.ts`):
 
 ## Testing
 
-485 tests, all hermetic — no network, no database, no API keys. `vitest.setup.ts` injects fake credentials and removes `DATABASE_URL` so the data layer takes its documented degraded path.
+495 tests, all hermetic — no network, no database, no API keys. `vitest.setup.ts` injects fake credentials and removes `DATABASE_URL` so the data layer takes its documented degraded path.
 
 | Area                 | Covered                                                               |
 | -------------------- | --------------------------------------------------------------------- |
