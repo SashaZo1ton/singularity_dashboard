@@ -4,7 +4,7 @@ A real-time command center tracking humanity's measurable progress toward techno
 
 ## Overview
 
-The dashboard computes a **Singularity Readiness Index (SRI)** — a weighted mean of five domain scores — and projects when it reaches a chosen threshold using a logistic curve fitted to the historical series. Alongside it runs a news pipeline that aggregates 30 curated RSS sources across six categories, scores each article for relevance and credibility, and raises alerts on likely breakthroughs.
+The dashboard computes a **Singularity Readiness Index (SRI)** — a weighted mean of five domain scores — and projects when it reaches a chosen threshold using a logistic curve per domain, fitted to its history since 2024. Alongside it runs a news pipeline that aggregates 30 curated RSS sources across six categories, scores each article for relevance and credibility, and raises alerts on likely breakthroughs.
 
 Key features:
 
@@ -125,7 +125,7 @@ The `admin` role is granted on login to the account matching `OWNER_OPEN_ID`. Ow
 Three caveats the dashboard states in the UI and this README repeats:
 
 - Most metric values are **maintained by hand**. Each carries its own `verifiedAt` date; the header badge turns amber once any metric passes 60 days and names the stalest one.
-- The pre-2026 history is a **reconstruction**, not a record — the index did not exist then. Those points estimate what today's formula would have produced.
+- The history is **computed afterwards** from dated, published values with today's formula. Before 2024 many of the metrics did not exist, so that part is drawn as a range.
 - The projected date is therefore a **trend illustration, not a forecast**.
 
 ### Why the index is shown as a band
@@ -142,7 +142,7 @@ Those confidences propagate into a ± band on the index, assuming errors move
 together rather than cancel out. The band also includes how much the index would
 move if other metrics stood for each domain, which is the larger part. It does
 not cover the thresholds, the domain weights or future growth. The band is projected
-through the same logistic curve to give every scenario an earliest and latest
+through the same curves to give every scenario an earliest and latest
 date rather than a single day.
 
 Two things this deliberately does **not** do:
@@ -166,24 +166,45 @@ Four figures nobody published were replaced: multimodal understanding by OSWorld
 2.0, training speed by the Remote Labor Index, FLOP cost by the price of
 Nvidia's newest chip per PFLOP/s, and autonomy level by BEHAVIOR-1K. GPU market
 maturity was removed. The index went from 52.6% to 46.4% for that reason alone,
-and the trend window says so.
+and the trend window says so. The history was then recomputed with the same
+inputs.
 
 Two limits are stated in the UI: the chip price is Epoch AI's estimate and its
 $1,000 target was chosen by this project, and BEHAVIOR-1K runs in a simulator.
 
-### The history records itself
+### Where the history comes from
 
-`HISTORICAL_SRI` is the reconstruction described above. Every scheduled run now
-also records what the index _actually_ read, one row per day in `sri_snapshots`.
-The client merges those over the reconstruction — where a real measurement
-exists, the guess about the same period is dropped — so the invented prefix
-shrinks on its own as the deployment keeps running. The trend chart marks where
-the reconstruction ends and shows the recorded share of the fit (`N/M REC`).
-Nothing has to be maintained for this to improve.
+`shared/metricHistory.ts` lists what each metric was at earlier dates, with a
+link for every value. `reconstructIndex()` applies today's formula to them, month
+by month from January 2020. The basket stays fixed at today's metrics. One that
+had no published value yet counts as anything from zero to its first value,
+which gives a range instead of an invented number:
 
-The fit uses one recorded reading per calendar month, close to the spacing of
-the reconstruction. Counting every daily row would let the number of rows, not
-the index, move the projected date.
+| Start of | Index  | Metrics with a value |
+| -------- | ------ | -------------------- |
+| 2020     | 2–8%   | 5 of 17              |
+| 2022     | 9–15%  | 9 of 17              |
+| 2024     | 17–19% | 12 of 17             |
+| 2025     | 25–27% | 14 of 17             |
+| 2026     | 34–35% | 16 of 17             |
+
+Only the part since January 2024 is drawn as a line and used for the projection.
+It replaced a hand-written series that read 15% in 2020 and 34% in 2024.
+
+Every scheduled run also stores what the index actually read in `sri_snapshots`,
+and the chart continues the line with those rows. Rows from before
+`RECORDED_BASIS_FROM` used other metrics; they stay in the database and are not
+drawn. Move that date when a metric or a target changes, and extend
+`metricHistory.ts` when a value does (a test fails otherwise).
+
+### How the date is projected
+
+Each domain gets its own logistic curve, fitted to its scores since January 2024.
+The curves are added up with the domain weights, and the date is when the sum
+reaches the scenario's target. One curve for the whole index would put the base
+date around 2034 instead of 2038, because it assumes that slow domains will
+speed up to AI's pace. A test on the past could not tell which of the two is more
+accurate, so the choice is a judgement.
 
 ### Refreshing the hand-maintained values
 

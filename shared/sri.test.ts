@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { METRIC_HISTORY } from "./metricHistory";
 import { describe, it, expect } from "vitest";
 import {
   applyMetricOverlay,
@@ -8,7 +10,8 @@ import {
   getUncertaintyParts,
   extrapolateSingularityDateForScenario,
   getProvenanceMix,
-  buildTrendSeries,
+  buildForecast,
+  comparableReadings,
   fitLogisticTrend,
   getAllScenarioEstimates,
   getDomain,
@@ -16,8 +19,10 @@ import {
   getSingularityEstimate,
   getMetricsFreshness,
   getSRIBreakdown,
-  HISTORICAL_SRI,
-  mergeObservedHistory,
+  RECONSTRUCTED_HISTORY,
+  RECORDED_BASIS_FROM,
+  reconstructIndex,
+  RELIABLE_HISTORY_FROM,
   METRICS_AS_OF,
   METRICS_STALE_AFTER_DAYS,
   SCENARIO_LIST,
@@ -529,22 +534,6 @@ describe("fitLogisticTrend", () => {
     expect(fit.r2).toBeCloseTo(1, 6);
   });
 
-  it("uses every point, not just the endpoints", () => {
-    // The previous implementation derived k from the first and last observation
-    // alone while advertising a fit over the whole series. On the real data the
-    // two approaches differ by ~6%, so this pins the interior points as load
-    // bearing rather than decorative.
-    const endpointsOnly = fitLogisticTrend([
-      HISTORICAL_SRI[0],
-      HISTORICAL_SRI[HISTORICAL_SRI.length - 1],
-    ]);
-
-    expect(fitLogisticTrend(HISTORICAL_SRI).k).not.toBeCloseTo(
-      endpointsOnly.k,
-      6
-    );
-  });
-
   it("responds to an interior point that is off-trend", () => {
     // Asymmetric spacing, so the perturbed point is not at the centroid.
     const series = [
@@ -561,14 +550,6 @@ describe("fitLogisticTrend", () => {
     );
   });
 
-  it("reports how many points it consumed", () => {
-    expect(fitLogisticTrend(HISTORICAL_SRI).points).toBe(HISTORICAL_SRI.length);
-  });
-
-  it("fits the real historical series well", () => {
-    expect(fitLogisticTrend(HISTORICAL_SRI).r2).toBeGreaterThan(0.95);
-  });
-
   it("rejects a series too short to fit", () => {
     expect(() => fitLogisticTrend([{ date: "2020-01-01", sri: 20 }])).toThrow(
       /two data points/
@@ -576,146 +557,127 @@ describe("fitLogisticTrend", () => {
   });
 });
 
-describe("mergeObservedHistory", () => {
-  it("returns the reconstruction untouched when nothing was recorded", () => {
-    expect(mergeObservedHistory([])).toEqual([...HISTORICAL_SRI]);
-  });
+describe("computed history", () => {
+  const NOW_2026 = new Date("2026-12-27T12:00:00Z");
 
-  it("does not return the reconstruction array itself", () => {
-    // Callers filter and concatenate the result; handing out the exported
-    // constant invites a mutation that would corrupt every later fit.
-    expect(mergeObservedHistory([])).not.toBe(HISTORICAL_SRI);
-  });
-
-  it("drops reconstructed points from the observed era", () => {
-    // Where a real measurement exists, the guess about the same period is not
-    // evidence and must not be fitted alongside it.
-    const merged = mergeObservedHistory([
-      { date: "2025-01-01", sri: 46.0 },
-      { date: "2025-07-01", sri: 49.5 },
-    ]);
-
-    expect(merged.some(p => p.date >= "2025-01-01" && p.sri === 47.5)).toBe(
-      false
-    );
-    expect(merged.filter(p => p.date >= "2025-01-01")).toHaveLength(2);
-  });
-
-  it("keeps reconstructed points from before the first observation", () => {
-    const merged = mergeObservedHistory([{ date: "2026-03-01", sri: 54 }]);
-    expect(merged[0]).toEqual(HISTORICAL_SRI[0]);
-    expect(merged).toHaveLength(HISTORICAL_SRI.length + 1);
-  });
-
-  it("orders the result even when observations arrive unsorted", () => {
-    const merged = mergeObservedHistory([
-      { date: "2026-05-01", sri: 55 },
-      { date: "2026-03-01", sri: 54 },
-    ]);
-
-    const dates = merged.map(p => p.date);
-    expect([...dates].sort()).toEqual(dates);
-  });
-
-  it("lets observations replace the reconstruction entirely", () => {
-    const observed = [
-      { date: "2019-01-01", sri: 10 },
-      { date: "2020-01-01", sri: 12 },
-    ];
-    expect(mergeObservedHistory(observed)).toEqual(observed);
-  });
-});
-
-describe("observed history in the projection", () => {
-  const observed = [
-    { date: "2026-03-01", sri: 60 },
-    { date: "2026-05-01", sri: 68 },
-    { date: "2026-07-01", sri: 76 },
-  ];
-
-  it("changes the fitted date — recorded data is load bearing", () => {
-    const withoutObserved = extrapolateSingularityDateForScenario(
-      "base",
-      56.2,
-      NOW
-    ).date;
-    const withObserved = extrapolateSingularityDateForScenario(
-      "base",
-      56.2,
-      NOW,
-      observed
-    ).date;
-
-    expect(withObserved.getTime()).not.toBe(withoutObserved.getTime());
-  });
-
-  it("pulls the date in when the recorded trend is steeper", () => {
-    const withoutObserved = extrapolateSingularityDateForScenario(
-      "base",
-      56.2,
-      NOW
-    ).date;
-    const withObserved = extrapolateSingularityDateForScenario(
-      "base",
-      56.2,
-      NOW,
-      observed
-    ).date;
-
-    expect(withObserved.getTime()).toBeLessThan(withoutObserved.getTime());
-  });
-
-  it("counts recorded points in the fit and says so in the methodology", () => {
-    const estimate = getSingularityEstimate("base", NOW, { observed });
-
-    // Reconstruction points from the observed era are dropped, so the total is
-    // not simply reconstruction + observations.
-    expect(estimate.fit.points).toBeGreaterThan(observed.length);
-    expect(estimate.methodology).toContain(
-      `${observed.length} of them monthly readings recorded`
-    );
-  });
-
-  it("does not let the number of recorded days move the date", () => {
-    // Same readings, stored once a month or every day.
-    const days: { date: string; sri: number }[] = [];
-    for (let t = Date.UTC(2026, 2, 1); t < NOW.getTime(); t += 86_400_000) {
-      days.push({ date: new Date(t).toISOString().slice(0, 10), sri: 56.2 });
+  it("ends every metric's records at the value the index uses", () => {
+    // Fails when a value is updated without extending its history.
+    for (const metric of SINGULARITY_THRESHOLDS.flatMap(d => d.metrics)) {
+      const { records } = METRIC_HISTORY[metric.id];
+      expect([metric.id, records.at(-1)?.[1]]).toEqual([
+        metric.id,
+        metric.current,
+      ]);
     }
-    const monthEnds = days.filter(
-      (d, i) => days[i + 1]?.date.slice(0, 7) !== d.date.slice(0, 7)
-    );
-    const project = (rows: typeof days) =>
-      extrapolateSingularityDateForScenario("base", 56.2, NOW, rows).date;
-
-    expect(monthEnds.length).toBeLessThan(days.length / 20);
-    expect(project(days)).toEqual(project(monthEnds));
   });
 
-  it("fits one reading per recorded month plus today", () => {
-    const { series, recorded } = buildTrendSeries(
-      [
-        { date: "2026-04-02", sri: 54 },
-        { date: "2026-04-28", sri: 55 },
-        { date: "2026-05-10", sri: 56 },
-        { date: "2026-08-03", sri: 57 },
-      ],
-      58,
-      new Date("2026-08-12T12:00:00Z")
-    );
-
-    expect(recorded).toBe(2);
-    expect(series.slice(-3)).toEqual([
-      { date: "2026-04-28", sri: 55 },
-      { date: "2026-05-10", sri: 56 },
-      { date: "2026-08-12", sri: 58 },
-    ]);
+  it("lists records in order, each better than the last and sourced", () => {
+    for (const metric of SINGULARITY_THRESHOLDS.flatMap(d => d.metrics)) {
+      const { records, source, note } = METRIC_HISTORY[metric.id];
+      expect(source).toMatch(/^https:\/\//);
+      expect(note).not.toBe("");
+      for (let i = 1; i < records.length; i++) {
+        expect(records[i][0] > records[i - 1][0]).toBe(true);
+        const gain = records[i][1] - records[i - 1][1];
+        expect(metric.inverse ? -gain : gain).toBeGreaterThan(0);
+      }
+      for (const [date, , own] of records) {
+        expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        if (own) expect(own).toMatch(/^https:\/\//);
+      }
+    }
   });
 
-  it("keeps the index itself untouched — history moves the date, not the score", () => {
-    expect(getSingularityEstimate("base", NOW, { observed }).sri).toBe(
-      getSingularityEstimate("base", NOW).sri
+  it("meets today's index at the end", () => {
+    const last = RECONSTRUCTED_HISTORY.at(-1)!;
+    expect(last.low).toBeCloseTo(last.high, 9);
+    expect(Math.abs(last.sri - calculateSRI())).toBeLessThan(0.051);
+  });
+
+  it("matches an independent calculation for each new year", () => {
+    // Computed separately in Python from the same sources.
+    const expected: Record<string, [number, number]> = {
+      "2020-01-01": [1.9, 7.9],
+      "2022-01-01": [9.0, 14.9],
+      "2024-01-01": [17.2, 18.6],
+      "2025-01-01": [25.3, 26.7],
+      "2026-01-01": [34.5, 35.0],
+    };
+    for (const [date, [low, high]] of Object.entries(expected)) {
+      const point = reconstructIndex(date);
+      expect(point.low).toBeCloseTo(low, 0);
+      expect(point.high).toBeCloseTo(high, 0);
+    }
+  });
+
+  it("never falls: no metric gets worse and none is dropped", () => {
+    for (let i = 1; i < RECONSTRUCTED_HISTORY.length; i++) {
+      const [before, after] = RECONSTRUCTED_HISTORY.slice(i - 1, i + 1);
+      expect(after.low).toBeGreaterThanOrEqual(before.low - 1e-9);
+      expect(after.high).toBeGreaterThanOrEqual(before.high - 1e-9);
+    }
+  });
+
+  it("leaves a wide range before 2024 and a narrow one after", () => {
+    for (const p of RECONSTRUCTED_HISTORY) {
+      const width = p.high - p.low;
+      if (p.date >= RELIABLE_HISTORY_FROM) expect(width).toBeLessThan(1.5);
+      else expect(width).toBeGreaterThan(1.3);
+    }
+  });
+
+  it("ignores readings recorded with the previous set of metrics", () => {
+    const rows = [
+      { date: "2027-01-02", sri: 46.6 },
+      { date: "2026-12-26", sri: 56.3 },
+      { date: RECORDED_BASIS_FROM, sri: 46.4 },
+    ];
+    expect(comparableReadings(rows)).toEqual([rows[2], rows[0]]);
+    expect(comparableReadings()).toEqual([]);
+  });
+
+  it("starts every projection at today's index", () => {
+    const forecast = buildForecast(SINGULARITY_THRESHOLDS, NOW_2026);
+    expect(forecast.indexAt(0)).toBeCloseTo(calculateSRI(), 0);
+    expect(forecast.indexAt(0, 1.5)).toBeCloseTo(forecast.indexAt(0), 9);
+    expect(
+      buildForecast(SINGULARITY_THRESHOLDS, NOW_2026, 60).indexAt(0)
+    ).toBeCloseTo(60, 6);
+  });
+
+  it("gives each domain its own growth rate", () => {
+    const { growth, points } = buildForecast(SINGULARITY_THRESHOLDS, NOW_2026);
+    expect(points).toBe(37);
+    expect(growth.ai!).toBeGreaterThan(growth.fusion!);
+  });
+
+  it("projects from the values it is given, not the compiled-in ones", () => {
+    const better = applyMetricOverlay(
+      new Map<MetricId, number>([["global_ai_compute", 900_000]])
     );
+    const date = (thresholds = SINGULARITY_THRESHOLDS) =>
+      extrapolateSingularityDateForScenario(
+        "base",
+        undefined,
+        NOW_2026,
+        thresholds
+      ).date.getTime();
+    expect(date(better)).toBeLessThan(date());
+  });
+
+  it("puts the scenario years where the page's FAQ says", () => {
+    const faq = readFileSync(
+      new URL("../client/index.html", import.meta.url),
+      "utf8"
+    );
+    for (const { date, scenario } of getAllScenarioEstimates(
+      undefined,
+      NOW_2026
+    )) {
+      expect(faq).toContain(
+        `around ${date.getUTCFullYear()} (SRI threshold ${scenario.targetSRI}%)`
+      );
+    }
   });
 });
 
@@ -825,7 +787,7 @@ describe("getSingularityEstimate", () => {
     // The old methodology string claimed a fit over 21 points while the maths
     // used 2. Assert the stated count matches what the fit consumed.
     expect(estimate.methodology).toContain(
-      `${estimate.fit.points} data points`
+      `${estimate.fit.points} monthly points`
     );
     expect(estimate.methodology).toContain("Optimistic");
     expect(estimate.methodology).toContain("least squares");

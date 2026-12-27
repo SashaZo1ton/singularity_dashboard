@@ -1,9 +1,10 @@
 import { useMemo } from "react";
 import {
-  buildTrendSeries,
+  buildForecast,
   calculateSRI,
-  fitLogisticTrend,
-  mergeObservedHistory,
+  comparableReadings,
+  RECONSTRUCTED_HISTORY,
+  RELIABLE_HISTORY_FROM,
   SCENARIOS,
   SCENARIO_LIST,
   type ScenarioType,
@@ -11,13 +12,13 @@ import {
 } from "@shared/sri";
 
 /**
- * The index over time: the observed series, and where each scenario's fitted
- * curve goes from here.
+ * The index over time: its computed history, the readings recorded since, and
+ * where each scenario goes from here.
  *
  * The predecessor of this component plotted three hand-written forecast lines
  * that had no relationship to the model driving the countdown — it was drawn
- * from its own invented arrays. This one renders the same logistic fit the
- * projection uses, so the picture and the number cannot disagree.
+ * from its own invented arrays. This one renders the same forecast the
+ * countdown uses, so the picture and the number cannot disagree.
  *
  * Drawn as inline SVG rather than through a charting library: it is two paths
  * and some ticks, and the alternative pulls 167 kB into a panel that is always
@@ -55,8 +56,8 @@ export function SRITrendChart({
         role="img"
         aria-label={
           `Singularity Readiness Index from ${model.startYear} to ` +
-          `${model.endYear}: observed history rising to ${model.currentSRI}%, ` +
-          `with logistic projections for each scenario.`
+          `${model.endYear}: history rising to ${model.currentSRI}%, shown as a ` +
+          `range before 2024, with a projection for each scenario.`
         }
       >
         <defs>
@@ -130,7 +131,10 @@ export function SRITrendChart({
           strokeDasharray="5 3"
         />
 
-        {/* Observed history */}
+        {/* Before 2024 many metrics did not exist, so the past is a range. */}
+        <path d={model.rangeArea} fill="#00f0ff" fillOpacity="0.16" />
+
+        {/* History */}
         <path d={model.historyArea} fill="url(#sri-history-fill)" />
         <path
           d={model.historyLine}
@@ -140,8 +144,7 @@ export function SRITrendChart({
           strokeLinejoin="round"
         />
 
-        {/* Where the reconstruction ends and recorded observations begin.
-            Drawn only once this deployment has recorded something. */}
+        {/* Where the computed history ends and this site's own readings begin. */}
         {model.recordedX !== null && (
           <>
             <line
@@ -197,9 +200,10 @@ export function SRITrendChart({
       <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 mt-1">
         <LegendSwatch
           color="#00f0ff"
-          label="History (reconstructed + recorded)"
+          label="History, computed from published data"
           solid
         />
+        <LegendSwatch color="#00f0ff" label="Before 2024: range" range />
         {SCENARIO_LIST.map(type => (
           <LegendSwatch
             key={type}
@@ -212,12 +216,11 @@ export function SRITrendChart({
           className="text-[6px] text-cyan-500/30 tracking-[0.1em]"
           style={{ fontFamily: "Share Tech Mono, monospace" }}
           title={
-            `Logistic fit over ${model.points} points, ` +
-            `${model.recordedCount} of them monthly readings recorded by this ` +
-            `deployment, one today's value and the rest reconstructed.`
+            `One logistic curve per domain, fitted to ${model.points} monthly ` +
+            `points since January 2024 and added up. R² is for the index.`
           }
         >
-          R²={model.r2.toFixed(3)} · {model.recordedCount}/{model.points} REC
+          R²={model.r2.toFixed(3)} · {model.points} PTS SINCE 2024
         </span>
       </div>
     </div>
@@ -229,11 +232,14 @@ function LegendSwatch({
   label,
   solid = false,
   dimmed = false,
+  range = false,
 }: {
   color: string;
   label: string;
   solid?: boolean;
   dimmed?: boolean;
+  /** Drawn as a band rather than a line. */
+  range?: boolean;
 }) {
   return (
     <span
@@ -249,8 +255,9 @@ function LegendSwatch({
           x2="12"
           y2="2"
           stroke={color}
-          strokeWidth="2"
-          strokeDasharray={solid ? undefined : "3 2"}
+          strokeWidth={range ? 4 : 2}
+          strokeOpacity={range ? 0.3 : 1}
+          strokeDasharray={solid || range ? undefined : "3 2"}
         />
       </svg>
       {label}
@@ -264,33 +271,28 @@ function buildModel(inputs?: SRIInputs) {
   const today = now.toISOString().slice(0, 10);
   const currentSRI = calculateSRI(inputs?.thresholds);
 
-  // Recorded snapshots supersede the reconstruction where the two overlap, so
-  // the drawn line becomes real data as the deployment accumulates history.
-  const series = [
-    ...mergeObservedHistory(inputs?.observed).filter(p => p.date < today),
+  // Readings recorded with the present set of metrics continue the computed
+  // history. Older rows measured something else and are left out.
+  const recorded = comparableReadings(inputs?.observed).filter(
+    p => p.date < today
+  );
+  const computed = RECONSTRUCTED_HISTORY.filter(
+    p => p.date < (recorded[0]?.date ?? today)
+  );
+  const time = (date: string) => new Date(`${date}T00:00:00Z`).getTime();
+
+  const points = [
+    ...computed.filter(p => p.date >= RELIABLE_HISTORY_FROM),
+    ...recorded,
     { date: today, sri: currentSRI },
-  ];
+  ].map(p => ({ t: time(p.date), sri: p.sri }));
 
-  const points = series.map(p => ({
-    t: new Date(`${p.date}T00:00:00Z`).getTime(),
-    sri: p.sri,
-  }));
-
-  // Where the reconstruction ends and this deployment's own record begins.
-  const firstRecorded = inputs?.observed?.length
-    ? Math.min(
-        ...inputs.observed.map(p => new Date(`${p.date}T00:00:00Z`).getTime())
-      )
-    : null;
-
-  // The line draws every recorded day; the fit uses one reading a month.
-  const trend = buildTrendSeries(inputs?.observed ?? [], currentSRI, now);
-  const fit = fitLogisticTrend(trend.series);
+  const forecast = buildForecast(inputs?.thresholds, now);
 
   // Horizon: far enough to show the slowest scenario bending, capped so the
   // conservative curve cannot squash everything else into the left edge.
   const HORIZON_YEARS = 16;
-  const tMin = points[0].t;
+  const tMin = time(RECONSTRUCTED_HISTORY[0].date);
   const tMax = now.getTime() + HORIZON_YEARS * MS_PER_YEAR;
 
   const xScale = (t: number) =>
@@ -302,20 +304,27 @@ function buildModel(inputs?: SRIInputs) {
   const historyLine = `M ${historyPoints.join(" L ")}`;
   const historyArea =
     `${historyLine} L ${xScale(points[points.length - 1].t)},` +
-    `${yScale(0)} L ${xScale(tMin)},${yScale(0)} Z`;
+    `${yScale(0)} L ${xScale(points[0].t)},${yScale(0)} Z`;
 
-  // Project each scenario forward from today using the same anchoring the
-  // countdown uses: scale k by the multiplier, re-anchor through today's SRI.
+  const early = computed.filter(p => p.date <= RELIABLE_HISTORY_FROM);
+  const edge = (p: (typeof early)[number], value: number) =>
+    `${xScale(time(p.date))},${yScale(value)}`;
+  const rangeArea = `M ${[
+    ...early.map(p => edge(p, p.high)),
+    ...[...early].reverse().map(p => edge(p, p.low)),
+  ].join(" L ")} Z`;
+
+  // The same forecast the countdown solves for its dates.
   const projections = Object.fromEntries(
     SCENARIO_LIST.map(type => {
-      const k = fit.k * SCENARIOS[type].growthMultiplier;
+      const { growthMultiplier } = SCENARIOS[type];
       const points: string[] = [];
 
       for (let step = 0; step <= 64; step++) {
         const t = now.getTime() + (step / 64) * (tMax - now.getTime());
         const days = (t - now.getTime()) / (24 * 60 * 60 * 1000);
         points.push(
-          `${xScale(t)},${yScale(logisticFrom(currentSRI, k, days))}`
+          `${xScale(t)},${yScale(forecast.indexAt(days, growthMultiplier))}`
         );
       }
 
@@ -335,26 +344,15 @@ function buildModel(inputs?: SRIInputs) {
     currentSRI,
     historyLine,
     historyArea,
+    rangeArea,
     projections,
     todayX: xScale(now.getTime()),
-    recordedX: firstRecorded === null ? null : xScale(firstRecorded),
-    recordedCount: trend.recorded,
+    recordedX: recorded.length === 0 ? null : xScale(time(recorded[0].date)),
     yScale,
     yearTicks,
     startYear,
     endYear,
-    r2: fit.r2,
-    points: fit.points,
+    r2: forecast.r2,
+    points: forecast.points,
   };
-}
-
-/**
- * Logistic value `days` after a point where the curve passes through `sri`.
- * Derived from the same equation as the projection, so the drawn curve and the
- * computed date are the same object seen two ways.
- */
-function logisticFrom(sri: number, k: number, days: number): number {
-  const clamped = Math.min(99.9, Math.max(0.1, sri));
-  const logitNow = Math.log(clamped / (100 - clamped));
-  return 100 / (1 + Math.exp(-(logitNow + k * days)));
 }
