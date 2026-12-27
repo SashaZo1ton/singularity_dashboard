@@ -43,7 +43,7 @@
 }
 
 :root {
-  /* Iron Man JARVIS HUD Palette — Enhanced */
+  /* HUD palette — Enhanced */
   --color-cyan-glow: #00f0ff;
   --color-cyan-bright: #22d3ee;
   --color-blue-deep: #00bfff;
@@ -749,7 +749,7 @@
 }
 
 /* ═══════════════════════════════════════════════
-   ARC REACTOR — Iron Man style animations
+   CORE RING ANIMATIONS
    ═══════════════════════════════════════════════ */
 
 /* Keyframes: ring vibration on hover */

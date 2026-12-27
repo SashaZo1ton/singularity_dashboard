@@ -12,11 +12,12 @@ import {
   type LiveMetrics,
   type SRIDataPoint,
 } from "@shared/sri";
+import { ASSISTANT_NAME } from "@shared/assistant";
 import { loadMetricOverlay } from "./metrics/store";
 import { getObservedHistory } from "./metrics/snapshots";
 
 /**
- * Build the JARVIS system prompt from live dashboard state.
+ * Build the assistant's system prompt from live dashboard state.
  *
  * This used to be a hand-written string literal containing its own copy of
  * every metric. It had drifted badly — it told users the index was "~59%" with
@@ -55,7 +56,7 @@ export function buildJarvisSystemPrompt(
     )
     .join("\n");
 
-  return `You are JARVIS, the assistant embedded in the Singularity Index Dashboard — a command centre tracking humanity's progress toward technological singularity.
+  return `You are ${ASSISTANT_NAME}, the voice assistant embedded in the Singularity Index Dashboard — a command centre tracking humanity's progress toward technological singularity.
 
 ## Live dashboard state (authoritative — quote these numbers, never invent others)
 
@@ -77,7 +78,7 @@ Provide insight, context and forecasts across these domains. Ground every claim 
 
 ## Style
 
-- Speak with the confident precision of Tony Stark's JARVIS.
+- Speak plainly, with calm precision. Do not imitate a fictional character.
 - Use technical terms correctly; lead with the number, then the interpretation.
 - Express measured optimism about technological progress, and acknowledge uncertainty where the data is thin.
 - Quote dates as ranges, not single years, and say when a figure is this project's own estimate rather than a measurement.
@@ -117,7 +118,7 @@ export async function buildLiveJarvisSystemPrompt(
       observed
     );
   } catch (error) {
-    console.error("[JARVIS] Falling back to compiled-in metrics:", error);
+    console.error("[Assistant] Falling back to compiled-in metrics:", error);
     return buildJarvisSystemPrompt(now);
   }
 }

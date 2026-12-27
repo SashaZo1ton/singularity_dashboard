@@ -1,6 +1,6 @@
 # Singularity Index Dashboard
 
-A real-time command center tracking humanity's measurable progress toward technological singularity, presented as a JARVIS-inspired HUD.
+A real-time command center tracking humanity's measurable progress toward technological singularity, presented as a HUD.
 
 ## Overview
 
@@ -10,7 +10,7 @@ Key features:
 
 - **Live news aggregation** from 30 curated sources with LLM relevance scoring and a four-tier credibility rating
 - **Breakthrough detection** — keyword scoring with severity levels and owner notifications
-- **JARVIS voice assistant** — ask questions by voice or text; answers are grounded in the dashboard's own figures
+- **SINGULARITY GUIDE voice assistant** — ask questions by voice or text; answers are grounded in the dashboard's own figures
 - **Scenario modelling** — optimistic / base / conservative projections with a live countdown
 - **Index transparency** — click the headline figure for the trend chart, domain breakdown and methodology
 - **Interactive HUD panels** for AI, compute, quantum, robotics and fusion
