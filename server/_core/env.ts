@@ -17,5 +17,7 @@ export const ENV = {
     process.env.POLAR_SERVER === "production"
       ? ("production" as const)
       : ("sandbox" as const),
+  /** Shared with the external scheduler. Unset keeps its endpoint closed. */
+  cronSecret: process.env.CRON_SECRET ?? "",
   publicSiteUrl: process.env.VITE_PUBLIC_SITE_URL ?? "",
 };

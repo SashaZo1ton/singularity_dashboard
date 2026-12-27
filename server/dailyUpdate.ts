@@ -356,10 +356,24 @@ export function stopAutoRefresh(): void {
   }
 }
 
+type RefreshResult = NonNullable<AutoRefreshStatus["lastResult"]>;
+
+let refreshInFlight: Promise<RefreshResult> | null = null;
+
 /**
- * Quick refresh: fetch news + scan breakthroughs + LLM enrichment (no report)
+ * Quick refresh: fetch news + scan breakthroughs + LLM enrichment (no report).
+ *
+ * A call during a run joins it. A scheduler that wakes the server would
+ * otherwise start a second run beside the one every start performs.
  */
-async function runQuickRefresh(): Promise<void> {
+export function runQuickRefresh(): Promise<RefreshResult> {
+  refreshInFlight ??= performQuickRefresh().finally(() => {
+    refreshInFlight = null;
+  });
+  return refreshInFlight;
+}
+
+async function performQuickRefresh(): Promise<RefreshResult> {
   console.log("[DailyUpdate] Running quick refresh...");
 
   const startedAt = Date.now();
@@ -443,13 +457,15 @@ async function runQuickRefresh(): Promise<void> {
   // Recorded whether or not the run succeeded: an owner needs to distinguish
   // "ran and found nothing" from "has not run since Tuesday".
   lastRefreshAt = new Date();
-  lastRefreshResult = {
+  const result: RefreshResult = {
     articlesAdded,
     metricsUpdated,
     breakthroughsFound,
     durationMs: Date.now() - startedAt,
     error,
   };
+  lastRefreshResult = result;
+  return result;
 }
 
 function describeError(error: unknown): string {

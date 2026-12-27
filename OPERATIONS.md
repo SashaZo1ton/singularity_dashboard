@@ -70,6 +70,14 @@ machine-readable primary source exists.
   `server/newsClassifier.test.ts` before extending the noise filter. Avoid broad
   keywords that would suppress legitimate research.
 
+## Hourly collection
+
+The in-process timer runs only while the server does, and Autoscale hosting
+stops an idle site. `POST /api/scheduled/refresh` with
+`Authorization: Bearer <CRON_SECRET>` runs the same refresh and answers when it
+is done. Without `CRON_SECRET` the endpoint returns 503. Reserved hosting keeps
+the timer alive and needs no scheduler.
+
 ## Database and migrations
 
 1. Back up production data before structural changes.
