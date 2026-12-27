@@ -224,9 +224,7 @@ export default function Pricing() {
               </button>
             ) : (
               availability.data && (
-                <p className="text-sm text-cyan-200">
-                  Not on sale yet. The price may change before launch.
-                </p>
+                <p className="text-sm text-cyan-200">Not on sale yet.</p>
               )
             )}
             <p className="mt-3 text-xs text-cyan-100/70">

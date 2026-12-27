@@ -15,13 +15,10 @@ export function useSession() {
     retry: false,
   });
 
-  const utils = trpc.useUtils();
   const logout = trpc.auth.logout.useMutation({
-    onSuccess: async () => {
-      utils.auth.me.setData(undefined, null);
-      // Drop anything else that was fetched with the old session.
-      await utils.invalidate();
-    },
+    // A full page load drops everything fetched with the old session, private
+    // bookmarks included, without refetching any of it as a signed-out visitor.
+    onSuccess: () => window.location.assign("/"),
   });
 
   return {
