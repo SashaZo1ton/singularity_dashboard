@@ -1,192 +1,125 @@
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createSilenceDetector, type AutoStop } from "@/lib/silenceDetector";
 
-export type RecordingState = "idle" | "recording" | "processing";
-
-export interface UseVoiceRecorderReturn {
-  state: RecordingState;
-  startRecording: () => Promise<void>;
-  stopRecording: () => Promise<string | null>; // Returns base64 audio
-  cancelRecording: () => void;
-  audioLevel: number; // 0-100 for visualization
-  error: string | null;
+export interface Recording {
+  audioBase64: string;
+  mimeType: "audio/webm" | "audio/mp4";
 }
 
-export function useVoiceRecorder(): UseVoiceRecorderReturn {
-  const [state, setState] = useState<RecordingState>("idle");
-  const [audioLevel, setAudioLevel] = useState(0);
-  const [error, setError] = useState<string | null>(null);
+interface Session {
+  recorder: MediaRecorder;
+  chunks: Blob[];
+  mimeType: Recording["mimeType"];
+  release: () => void;
+}
 
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const audioChunksRef = useRef<Blob[]>([]);
-  const streamRef = useRef<MediaStream | null>(null);
-  const analyserRef = useRef<AnalyserNode | null>(null);
-  const animationFrameRef = useRef<number | null>(null);
-  const stateRef = useRef<RecordingState>("idle");
-  const monitorAudioLevelRef = useRef<() => void>(() => undefined);
+const LEVEL_INTERVAL_MS = 100;
 
-  useEffect(() => {
-    stateRef.current = state;
-  }, [state]);
-
-  // Audio level monitoring
-  const monitorAudioLevel = useCallback(() => {
-    if (!analyserRef.current) return;
-
-    const dataArray = new Uint8Array(analyserRef.current.frequencyBinCount);
-    analyserRef.current.getByteFrequencyData(dataArray);
-
-    // Calculate average level
-    const average = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
-    const normalizedLevel = Math.min(100, (average / 128) * 100);
-    setAudioLevel(normalizedLevel);
-
-    if (stateRef.current === "recording") {
-      animationFrameRef.current = requestAnimationFrame(() =>
-        monitorAudioLevelRef.current()
-      );
-    }
-  }, []);
+/**
+ * Microphone recording for one question at a time.
+ *
+ * `onAutoStop` fires when the speaker has gone quiet; the caller then decides
+ * between `stop` (keep the audio) and `cancel` (drop it).
+ */
+export function useVoiceRecorder(onAutoStop: (reason: AutoStop) => void) {
+  const [level, setLevel] = useState(0);
+  const sessionRef = useRef<Session | null>(null);
+  const onAutoStopRef = useRef(onAutoStop);
 
   useEffect(() => {
-    monitorAudioLevelRef.current = monitorAudioLevel;
-  }, [monitorAudioLevel]);
+    onAutoStopRef.current = onAutoStop;
+  }, [onAutoStop]);
 
-  const startRecording = useCallback(async () => {
-    try {
-      setError(null);
-      audioChunksRef.current = [];
-
-      // Request microphone access
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          sampleRate: 44100,
-        },
-      });
-      streamRef.current = stream;
-
-      // Set up audio analysis for level monitoring
-      const audioContext = new AudioContext();
-      const source = audioContext.createMediaStreamSource(stream);
-      const analyser = audioContext.createAnalyser();
-      analyser.fftSize = 256;
-      source.connect(analyser);
-      analyserRef.current = analyser;
-
-      // Determine best supported format
-      const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
-        ? "audio/webm;codecs=opus"
-        : MediaRecorder.isTypeSupported("audio/webm")
-          ? "audio/webm"
-          : "audio/mp4";
-
-      const mediaRecorder = new MediaRecorder(stream, { mimeType });
-      mediaRecorderRef.current = mediaRecorder;
-
-      mediaRecorder.ondataavailable = event => {
-        if (event.data.size > 0) {
-          audioChunksRef.current.push(event.data);
-        }
-      };
-
-      mediaRecorder.start(100); // Collect data every 100ms
-      setState("recording");
-      stateRef.current = "recording";
-
-      // Start monitoring audio levels
-      monitorAudioLevel();
-    } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Failed to access microphone";
-      setError(message);
-      setState("idle");
-      stateRef.current = "idle";
-    }
-  }, [monitorAudioLevel]);
-
-  const stopRecording = useCallback(async (): Promise<string | null> => {
-    return new Promise(resolve => {
-      if (!mediaRecorderRef.current || stateRef.current !== "recording") {
-        resolve(null);
-        return;
-      }
-
-      setState("processing");
-      stateRef.current = "processing";
-
-      // Stop audio level monitoring
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-        animationFrameRef.current = null;
-      }
-      setAudioLevel(0);
-
-      mediaRecorderRef.current.onstop = async () => {
-        // Stop all tracks
-        if (streamRef.current) {
-          streamRef.current.getTracks().forEach(track => track.stop());
-          streamRef.current = null;
-        }
-
-        // Combine chunks into a single blob
-        const audioBlob = new Blob(audioChunksRef.current, {
-          type: mediaRecorderRef.current?.mimeType || "audio/webm",
-        });
-
-        // Convert to base64
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          const base64 = reader.result as string;
-          // Remove data URL prefix (e.g., "data:audio/webm;base64,")
-          const base64Data = base64.split(",")[1];
-          setState("idle");
-          stateRef.current = "idle";
-          resolve(base64Data);
-        };
-        reader.onerror = () => {
-          setError("Failed to process audio");
-          setState("idle");
-          stateRef.current = "idle";
-          resolve(null);
-        };
-        reader.readAsDataURL(audioBlob);
-      };
-
-      mediaRecorderRef.current.stop();
+  /** Resolves once recording; rejects when the microphone is unavailable. */
+  const start = useCallback(async () => {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true },
     });
+
+    const context = new AudioContext();
+    let timer: number | undefined;
+    const release = () => {
+      window.clearInterval(timer);
+      stream.getTracks().forEach(track => track.stop());
+      // Browsers allow only a handful of open contexts per page.
+      void context.close();
+      setLevel(0);
+    };
+
+    try {
+      const mimeType = MediaRecorder.isTypeSupported("audio/webm")
+        ? "audio/webm"
+        : "audio/mp4";
+      const recorder = new MediaRecorder(stream, { mimeType });
+      const chunks: Blob[] = [];
+      recorder.ondataavailable = event => {
+        if (event.data.size > 0) chunks.push(event.data);
+      };
+
+      const analyser = context.createAnalyser();
+      context.createMediaStreamSource(stream).connect(analyser);
+      const samples = new Float32Array(analyser.fftSize);
+      const detect = createSilenceDetector(performance.now());
+
+      // An interval, not animation frames: those stop in a background tab.
+      timer = window.setInterval(() => {
+        analyser.getFloatTimeDomainData(samples);
+        const loudness = Math.sqrt(
+          samples.reduce((sum, s) => sum + s * s, 0) / samples.length
+        );
+        setLevel(Math.min(100, loudness * 250));
+
+        const reason = detect(loudness, performance.now());
+        if (reason) {
+          window.clearInterval(timer);
+          onAutoStopRef.current(reason);
+        }
+      }, LEVEL_INTERVAL_MS);
+
+      recorder.start(LEVEL_INTERVAL_MS);
+      sessionRef.current = { recorder, chunks, mimeType, release };
+    } catch (error) {
+      release();
+      throw error;
+    }
   }, []);
 
-  const cancelRecording = useCallback(() => {
-    // Stop audio level monitoring
-    if (animationFrameRef.current) {
-      cancelAnimationFrame(animationFrameRef.current);
-      animationFrameRef.current = null;
-    }
-    setAudioLevel(0);
+  /** Ends the recording and returns it, or null if there is none. */
+  const stop = useCallback(async (): Promise<Recording | null> => {
+    const session = sessionRef.current;
+    if (!session) return null;
+    sessionRef.current = null;
 
-    // Stop recording
-    if (mediaRecorderRef.current && stateRef.current === "recording") {
-      mediaRecorderRef.current.stop();
-    }
+    const { recorder, chunks, mimeType, release } = session;
+    await new Promise<void>(resolve => {
+      if (recorder.state === "inactive") return resolve();
+      recorder.onstop = () => resolve();
+      recorder.stop();
+    });
+    release();
 
-    // Stop all tracks
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => track.stop());
-      streamRef.current = null;
-    }
-
-    audioChunksRef.current = [];
-    setState("idle");
-    stateRef.current = "idle";
+    const audioBase64 = await toBase64(new Blob(chunks, { type: mimeType }));
+    return audioBase64 ? { audioBase64, mimeType } : null;
   }, []);
 
-  return {
-    state,
-    startRecording,
-    stopRecording,
-    cancelRecording,
-    audioLevel,
-    error,
-  };
+  const cancel = useCallback(() => {
+    const session = sessionRef.current;
+    sessionRef.current = null;
+    if (session?.recorder.state === "recording") session.recorder.stop();
+    session?.release();
+  }, []);
+
+  useEffect(() => cancel, [cancel]);
+
+  return { level, start, stop, cancel };
+}
+
+function toBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    // A data URL is "data:audio/webm;base64,<data>".
+    reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
 }

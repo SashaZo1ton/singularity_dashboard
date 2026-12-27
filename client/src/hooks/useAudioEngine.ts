@@ -1,10 +1,42 @@
-import { useEffect, useRef, useState, useCallback } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { splitSentences } from "@/lib/speech";
 
-export function useAudioEngine() {
+type AudioEngine = ReturnType<typeof useCreateAudioEngine>;
+
+export const AudioEngineContext = createContext<AudioEngine | null>(null);
+
+/**
+ * The page's audio engine.
+ *
+ * Shared through context: this hook used to build a new engine for every
+ * component, each muted until its own first click. Only the header's was ever
+ * unmuted, so everything that spoke from elsewhere stayed silent.
+ */
+export function useAudioEngine(): AudioEngine {
+  const engine = useContext(AudioEngineContext);
+  if (!engine) throw new Error("useAudioEngine needs an AudioEngineProvider");
+  return engine;
+}
+
+/** Builds the engine. For `AudioEngineProvider` only. */
+export function useCreateAudioEngine() {
   const audioContextRef = useRef<AudioContext | null>(null);
   const masterGainRef = useRef<GainNode | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const musicAudioRef = useRef<HTMLAudioElement | null>(null);
+  const greetingRef = useRef<HTMLAudioElement | null>(null);
+  /** True while the microphone needs silence. */
+  const isHeldRef = useRef(false);
+  /** The sentences being spoken. Chrome drops utterances nothing refers to. */
+  const utterancesRef = useRef<SpeechSynthesisUtterance[]>([]);
 
   const MUSIC_URL =
     "https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/zMWjGfQbtRpkNWut.mp3";
@@ -121,68 +153,6 @@ export function useAudioEngine() {
     }, stepTime);
   }, []);
 
-  const speakTime = useCallback(
-    (years: number, days: number, hours: number, minutes: number) => {
-      if (isMuted) return;
-
-      duckMusic();
-
-      const text = `Time remaining to Singularity: ${years} years, ${days} days, ${hours} hours, and ${minutes} minutes.`;
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 0.9;
-      utterance.pitch = 0.8;
-      utterance.volume = 1.0;
-
-      const voices = window.speechSynthesis.getVoices();
-      const roboticVoice = voices.find(
-        v =>
-          v.name.includes("Google US English") ||
-          v.name.includes("Samantha") ||
-          v.name.includes("Daniel")
-      );
-      if (roboticVoice) utterance.voice = roboticVoice;
-
-      utterance.onend = () => restoreMusic();
-      utterance.onerror = () => restoreMusic();
-
-      window.speechSynthesis.speak(utterance);
-    },
-    [isMuted, duckMusic, restoreMusic]
-  );
-
-  const speakMetrics = useCallback(
-    (title: string, metrics: { label: string; value: string }[]) => {
-      if (isMuted) return;
-
-      duckMusic();
-
-      const metricsText = metrics
-        .map(m => `${m.label} is ${m.value}`)
-        .join(". ");
-      const text = `Analyzing ${title}. ${metricsText}`;
-
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 0.95;
-      utterance.pitch = 0.9;
-      utterance.volume = 1.0;
-
-      const voices = window.speechSynthesis.getVoices();
-      const roboticVoice = voices.find(
-        v =>
-          v.name.includes("Google US English") ||
-          v.name.includes("Samantha") ||
-          v.name.includes("Daniel")
-      );
-      if (roboticVoice) utterance.voice = roboticVoice;
-
-      utterance.onend = () => restoreMusic();
-      utterance.onerror = () => restoreMusic();
-
-      window.speechSynthesis.speak(utterance);
-    },
-    [isMuted, duckMusic, restoreMusic]
-  );
-
   const playTickSound = useCallback(() => {
     if (!audioContextRef.current || !analyserRef.current || isMuted) return;
     const ctx = audioContextRef.current;
@@ -279,6 +249,7 @@ export function useAudioEngine() {
   // Start background music using plain HTML5 Audio — NO crossOrigin, NO Web Audio API connection
   // This avoids CORS issues completely since the CDN doesn't return CORS headers
   const startMusic = useCallback(() => {
+    if (isHeldRef.current) return;
     if (!musicAudioRef.current) {
       const music = new Audio();
       // DO NOT set crossOrigin — the CDN doesn't support CORS headers
@@ -329,7 +300,7 @@ export function useAudioEngine() {
   }, []);
 
   const playSystemVoice = useCallback(() => {
-    if (isMuted) return;
+    if (isMuted || isHeldRef.current) return;
 
     // Start background music
     startMusic();
@@ -340,6 +311,7 @@ export function useAudioEngine() {
     // Play the startup announcement
     const audio = new Audio("/audio/system_init.wav");
     audio.volume = 0.8;
+    greetingRef.current = audio;
 
     audio.onended = () => restoreMusic();
     audio.onerror = () => {
@@ -353,50 +325,71 @@ export function useAudioEngine() {
     });
   }, [isMuted, startMusic, duckMusic, restoreMusic]);
 
-  const speakText = useCallback(
-    (text: string) => {
-      if (isMuted) return;
-
-      window.speechSynthesis.cancel();
-      duckMusic();
-
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 0.95;
-      utterance.pitch = 0.85;
-      utterance.volume = 1.0;
-
-      const voices = window.speechSynthesis.getVoices();
-      const roboticVoice = voices.find(
-        v =>
-          v.name.includes("Google US English") ||
-          v.name.includes("Samantha") ||
-          v.name.includes("Daniel") ||
-          v.name.includes("Alex")
-      );
-      if (roboticVoice) utterance.voice = roboticVoice;
-
-      utterance.onstart = () => setIsSpeaking(true);
-
-      utterance.onend = () => {
-        setIsSpeaking(false);
-        restoreMusic();
-      };
-
-      utterance.onerror = () => {
-        setIsSpeaking(false);
-        restoreMusic();
-      };
-
-      window.speechSynthesis.speak(utterance);
-    },
-    [isMuted, duckMusic, restoreMusic]
-  );
-
   const stopSpeaking = useCallback(() => {
+    utterancesRef.current = [];
     window.speechSynthesis.cancel();
     setIsSpeaking(false);
     restoreMusic();
   }, [restoreMusic]);
+
+  /** Before the first click nothing is muted yet, only not started. */
+  const isSoundOff = isInitialized && isMuted;
+
+  /** Reads text aloud in the given language, e.g. "en-US". */
+  const speakText = useCallback(
+    (text: string, language?: string) => {
+      const sentences = splitSentences(text);
+      if (isSoundOff || sentences.length === 0) return;
+
+      stopSpeaking();
+      duckMusic();
+      setIsSpeaking(true);
+
+      const voice = pickVoice(language);
+      const utterances = sentences.map(sentence => {
+        const utterance = new SpeechSynthesisUtterance(sentence);
+        utterance.rate = 0.95;
+        utterance.pitch = 0.85;
+        if (language) utterance.lang = language;
+        if (voice) utterance.voice = voice;
+        return utterance;
+      });
+      utterancesRef.current = utterances;
+
+      // A cancelled speech still reports its end; ignore it once replaced.
+      const finish = () => {
+        if (utterancesRef.current === utterances) stopSpeaking();
+      };
+      utterances[utterances.length - 1].onend = finish;
+      utterances.forEach(utterance => {
+        utterance.onerror = finish;
+        window.speechSynthesis.speak(utterance);
+      });
+    },
+    [isSoundOff, duckMusic, stopSpeaking]
+  );
+
+  const speakMetrics = useCallback(
+    (title: string, metrics: { label: string; value: string }[]) => {
+      const values = metrics.map(m => `${m.label} is ${m.value}`).join(". ");
+      speakText(`Analyzing ${title}. ${values}`, "en-US");
+    },
+    [speakText]
+  );
+
+  /** Silences music and the greeting while the microphone is open. */
+  const holdMusic = useCallback(
+    (hold: boolean) => {
+      isHeldRef.current = hold;
+      if (hold) {
+        greetingRef.current?.pause();
+        musicAudioRef.current?.pause();
+      } else if (!isMuted) {
+        startMusic();
+      }
+    },
+    [isMuted, startMusic]
+  );
 
   const toggleMute = useCallback(() => {
     if (!audioContextRef.current) {
@@ -456,24 +449,62 @@ export function useAudioEngine() {
     };
   }, []);
 
-  return {
-    initAudio,
-    musicVolume,
-    setMusicVolume,
-    playHoverSound,
-    playClickSound,
-    playTickSound,
-    playSystemVoice,
-    playModalOpenSound,
-    playModalCloseSound,
-    speakTime,
-    speakMetrics,
-    speakText,
-    stopSpeaking,
-    isSpeaking,
-    toggleMute,
-    getAudioData,
-    isMuted,
-    isInitialized,
-  };
+  return useMemo(
+    () => ({
+      initAudio,
+      musicVolume,
+      setMusicVolume,
+      playHoverSound,
+      playClickSound,
+      playTickSound,
+      playSystemVoice,
+      playModalOpenSound,
+      playModalCloseSound,
+      speakMetrics,
+      speakText,
+      stopSpeaking,
+      isSpeaking,
+      toggleMute,
+      getAudioData,
+      isMuted,
+      isInitialized,
+      holdMusic,
+      isSoundOff,
+    }),
+    [
+      initAudio,
+      musicVolume,
+      setMusicVolume,
+      playHoverSound,
+      playClickSound,
+      playTickSound,
+      playSystemVoice,
+      playModalOpenSound,
+      playModalCloseSound,
+      speakMetrics,
+      speakText,
+      stopSpeaking,
+      isSpeaking,
+      toggleMute,
+      getAudioData,
+      isMuted,
+      isInitialized,
+      holdMusic,
+      isSoundOff,
+    ]
+  );
+}
+
+const PREFERRED_ENGLISH_VOICES = ["Google US English", "Samantha", "Daniel"];
+
+/** A voice that can read the language, or undefined for the browser's own. */
+function pickVoice(language = ""): SpeechSynthesisVoice | undefined {
+  const voices = window.speechSynthesis.getVoices();
+  if (language.startsWith("en")) {
+    const preferred = voices.find(voice =>
+      PREFERRED_ENGLISH_VOICES.some(name => voice.name.includes(name))
+    );
+    if (preferred) return preferred;
+  }
+  return voices.find(voice => voice.lang.slice(0, 2) === language.slice(0, 2));
 }

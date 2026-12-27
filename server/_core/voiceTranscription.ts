@@ -118,7 +118,7 @@ export async function transcribeAudio(
     const whisperResponse = (await response.json()) as WhisperResponse;
 
     // Validate response structure
-    if (!whisperResponse.text || typeof whisperResponse.text !== "string") {
+    if (typeof whisperResponse.text !== "string") {
       return {
         error: "Invalid transcription response",
         code: "SERVICE_ERROR",

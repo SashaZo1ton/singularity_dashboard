@@ -87,7 +87,7 @@ Declared in `server/procedures.ts`:
 | ----------------------- | ---------------------------------------------------- | -------------------------------------------------- |
 | `publicReadProcedure`   | Feed, stats, alerts, sources, pipeline status        | It is a public dashboard                           |
 | `meteredTextProcedure`  | `jarvis.askText`                                     | Anonymous by design, but each call bills the owner |
-| `meteredVoiceProcedure` | `jarvis.processVoice`                                | Also uploads caller-supplied binary, so stricter   |
+| `meteredVoiceProcedure` | `jarvis.transcribeVoice`                             | Also takes caller-supplied binary, so stricter     |
 | `adminProcedure`        | Crawls, enrichment, deletion, settings, metric edits | Spends money or mutates shared state               |
 
 `server/access.test.ts` enumerates the router and fails if a procedure is not classified, so a new route cannot ship public by accident.
@@ -234,10 +234,10 @@ reports the recorded share of the fit as `N/M REC`.
 
 ```
 wake word / button / spacebar
-  → MediaRecorder → base64
-  → size checked before decoding
-  → Whisper transcription (the recording is never stored)
-  → LLM (GPT | Gemini | Claude) with a prompt generated from shared/sri.ts
+  → MediaRecorder, ended by a pause in speech → base64
+  → jarvis.transcribeVoice: size checked before decoding, then Whisper
+    (the recording is never stored)
+  → jarvis.askText: LLM (GPT | Gemini | Claude) with a prompt generated from shared/sri.ts
   → Web Speech API synthesis
 ```
 

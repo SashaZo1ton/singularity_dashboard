@@ -10,7 +10,7 @@ import {
 
 /**
  * The rate limiter is the only thing standing between an anonymous visitor and
- * the owner's LLM bill: `jarvis.askText` and `jarvis.processVoice` are reachable
+ * the owner's LLM bill: `jarvis.askText` and `jarvis.transcribeVoice` are reachable
  * without a session and each call spends real money.
  *
  * `access.test.ts` asserts which procedures are limited. Nothing asserted that

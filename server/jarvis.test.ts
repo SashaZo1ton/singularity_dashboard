@@ -136,17 +136,17 @@ describe("jarvis.askText", () => {
   });
 });
 
-describe("jarvis.processVoice", () => {
+describe("jarvis.transcribeVoice", () => {
   it("rejects a payload above the base64 size ceiling", async () => {
     const oversized = "A".repeat(8 * 1024 * 1024);
     await expect(
-      caller().jarvis.processVoice({ audioBase64: oversized })
+      caller().jarvis.transcribeVoice({ audioBase64: oversized })
     ).rejects.toThrow();
   });
 
   it("rejects an unknown mime type", async () => {
     await expect(
-      caller().jarvis.processVoice({
+      caller().jarvis.transcribeVoice({
         audioBase64: "AAAA",
         mimeType: "application/zip" as never,
       })
@@ -161,12 +161,11 @@ describe("jarvis.processVoice", () => {
     });
 
     const audio = Buffer.from("fake recording");
-    const result = await caller().jarvis.processVoice({
+    const result = await caller().jarvis.transcribeVoice({
       audioBase64: audio.toString("base64"),
     });
 
-    expect(result.transcription).toBe("What is the index?");
-    expect(result.response).toBe("gemini answer");
+    expect(result).toEqual({ text: "What is the index?", language: "en" });
     // One request, to the transcription service: nothing went to storage.
     expect(sent).toHaveLength(1);
     expect(sent[0].url).toMatch(/\/v1\/audio\/transcriptions$/);
@@ -177,7 +176,7 @@ describe("jarvis.processVoice", () => {
 
   it("rejects an empty payload", async () => {
     await expect(
-      caller().jarvis.processVoice({ audioBase64: "" })
+      caller().jarvis.transcribeVoice({ audioBase64: "" })
     ).rejects.toThrow();
   });
 });

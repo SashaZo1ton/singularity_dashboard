@@ -105,7 +105,7 @@ const PUBLIC_READS: Route[] = [
  */
 const METERED_PUBLIC: ProcedurePath[] = [
   "jarvis.askText",
-  "jarvis.processVoice",
+  "jarvis.transcribeVoice",
 ];
 
 /** Session lifecycle and liveness — no side effects worth protecting. */
