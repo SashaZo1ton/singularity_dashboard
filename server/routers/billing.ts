@@ -1,6 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { BILLING_INTERVALS } from "@shared/billing";
+import { BILLING_INTERVALS, TRIAL_DAYS } from "@shared/billing";
 import type { Subscription, User } from "../../drizzle/schema";
 import { ENV } from "../_core/env";
 import type { TrpcContext } from "../_core/context";
@@ -41,6 +41,15 @@ function pickCurrent(subs: Subscription[], now: Date): Subscription | null {
 }
 
 /**
+ * Free days this customer still gets. A checkout that never went through does
+ * not use the trial up. The provider also checks by email and card, which
+ * catches a second account.
+ */
+function trialDaysFor(subs: Subscription[]): number {
+  return subs.every(s => s.status === "pending") ? TRIAL_DAYS : 0;
+}
+
+/**
  * The subscription to cancel or resume. A failed renewal counts: the provider
  * keeps retrying the card, and the customer must be able to stop that.
  */
@@ -73,10 +82,13 @@ async function callProvider<T>(call: () => Promise<T>): Promise<T> {
 }
 
 export const billingRouter = router({
-  /** Whether this visitor can buy, and whether purchases are only a test. */
-  availability: publicReadProcedure.query(({ ctx }) => ({
+  /** What this visitor can buy, and whether purchases are only a test. */
+  availability: publicReadProcedure.query(async ({ ctx }) => ({
     canBuy: canBuy(ctx.user),
     isTestMode,
+    trialDays: trialDaysFor(
+      ctx.user ? await getUserSubscriptions(ctx.user.id) : []
+    ),
   })),
 
   /** The caller's own subscription, or null. */
@@ -117,6 +129,7 @@ export const billingRouter = router({
           email: ctx.user.email,
           interval: input.interval,
           returnUrl: pricingUrl(ctx.req),
+          trialDays: trialDaysFor(subs),
         })
       );
       return { url };

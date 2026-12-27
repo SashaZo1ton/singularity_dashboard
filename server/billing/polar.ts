@@ -42,6 +42,8 @@ export async function createCheckout(options: {
   email: string | null;
   interval: BillingInterval;
   returnUrl: string;
+  /** 0 charges immediately. */
+  trialDays: number;
 }): Promise<string> {
   const checkout = await api().checkouts.create({
     products: [PRODUCTS[options.interval]],
@@ -51,6 +53,9 @@ export async function createCheckout(options: {
     customer_email: options.email,
     success_url: `${options.returnUrl}?checkout=success`,
     return_url: options.returnUrl,
+    ...(options.trialDays > 0
+      ? { trial_interval: "day", trial_interval_count: options.trialDays }
+      : { allow_trial: false }),
   });
   return checkout.url;
 }
