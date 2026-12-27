@@ -413,28 +413,27 @@ async function runQuickRefresh(): Promise<void> {
       `[DailyUpdate] Quick refresh: ${newsResult.added} new articles`
     );
 
-    if (newsResult.added > 0) {
-      // LLM enrichment: classify and score new articles
-      try {
-        const enrichResult = await enrichNewArticles(30);
-        console.log(
-          `[DailyUpdate] LLM enrichment: ${enrichResult.enriched} articles enriched`
-        );
-      } catch (enrichError) {
-        console.error(
-          "[DailyUpdate] LLM enrichment error (non-fatal):",
-          enrichError
-        );
-      }
+    // Both steps run even when nothing new arrived: one pass handles a limited
+    // number of articles, so an earlier run may have left some waiting.
+    try {
+      const enrichResult = await enrichNewArticles(30);
+      console.log(
+        `[DailyUpdate] LLM enrichment: ${enrichResult.enriched} articles enriched`
+      );
+    } catch (enrichError) {
+      console.error(
+        "[DailyUpdate] LLM enrichment error (non-fatal):",
+        enrichError
+      );
+    }
 
-      const breakthroughResult = await scanForBreakthroughs();
-      breakthroughsFound = breakthroughResult.breakthroughs;
-      if (breakthroughResult.breakthroughs > 0) {
-        console.log(
-          `[DailyUpdate] Found ${breakthroughResult.breakthroughs} new breakthroughs`
-        );
-        await sendBreakthroughNotifications();
-      }
+    const breakthroughResult = await scanForBreakthroughs();
+    breakthroughsFound = breakthroughResult.breakthroughs;
+    if (breakthroughResult.breakthroughs > 0) {
+      console.log(
+        `[DailyUpdate] Found ${breakthroughResult.breakthroughs} new breakthroughs`
+      );
+      await sendBreakthroughNotifications();
     }
   } catch (newsError) {
     console.error("[DailyUpdate] Quick refresh error:", newsError);

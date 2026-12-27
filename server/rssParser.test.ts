@@ -227,3 +227,77 @@ describe("generateSourceId", () => {
     expect(generateSourceId("https://example.com/a")).toHaveLength(32);
   });
 });
+
+describe("parseRSSXML — publisher quirks", () => {
+  it("decodes numeric and named entities in titles and summaries", () => {
+    const xml = rss(`
+      <item>
+        <title><![CDATA[Nature&#039;s robots &#038; more&#x2026;]]></title>
+        <link>https://example.com/e</link>
+        <description><![CDATA[Caf&eacute; robots&#8230;]]></description>
+      </item>`);
+    const [article] = parseRSSXML(xml, "ieee_spectrum", "general");
+    expect(article.title).toBe("Nature's robots & more…");
+    expect(article.summary).toBe("Café robots…");
+  });
+
+  it("closes CDATA that is followed by a line break", () => {
+    const xml = rss(item({ description: "<![CDATA[<p>Chips.</p>\n]]>\n    " }));
+    const [article] = parseRSSXML(xml, "eetimes", "compute");
+    expect(article.summary).toBe("Chips.");
+  });
+
+  it("strips markup that arrives escaped", () => {
+    const xml = rss(
+      item({ description: "&lt;p&gt;Qubits &amp;amp; gates&lt;/p&gt;" })
+    );
+    const [article] = parseRSSXML(xml, "quantum_insider", "quantum");
+    expect(article.summary).toBe("Qubits & gates");
+  });
+
+  it("removes text the publisher adds to every item", () => {
+    const xml = rss(
+      item({
+        link: "https://x.test/1",
+        description:
+          "arXiv:2612.11933v1 Announce Type: new \nAbstract: We study robots.",
+      }) +
+        item({
+          link: "https://x.test/2",
+          description:
+            "The post office uses robots.\nThe post Robots appeared first on EE Times.",
+        })
+    );
+    const [arxiv, wordpress] = parseRSSXML(xml, "eetimes", "compute");
+    expect(arxiv.summary).toBe("We study robots.");
+    expect(wordpress.summary).toBe("The post office uses robots.");
+  });
+
+  it("keeps the newest items when the feed is not in date order", () => {
+    const old = Array.from(
+      { length: 15 },
+      (_, i) => `<item><title>Old ${i}</title><link>https://x.test/${i}</link>
+        <pubDate>Mon, 03 Aug 2026 09:00:00 GMT</pubDate></item>`
+    ).join("");
+    const fresh = `<item><title>Fresh</title><link>https://x.test/f</link>
+      <pubDate>Tue, 04 Aug 2026 09:00:00 GMT</pubDate></item>`;
+    const articles = parseRSSXML(
+      rss(old + fresh),
+      "world_nuclear_news",
+      "fusion"
+    );
+    expect(articles).toHaveLength(15);
+    expect(articles[0].title).toBe("Fresh");
+  });
+
+  it("reads a CDATA date and never dates an article in the future", () => {
+    const xml = rss(`
+      <item><title>A</title><link>https://x.test/a</link>
+        <pubDate><![CDATA[Mon, 03 Aug 2026 09:00:00 GMT]]></pubDate></item>
+      <item><title>B</title><link>https://x.test/b</link>
+        <pubDate>Mon, 03 Aug 2099 09:00:00 GMT</pubDate></item>`);
+    const [future, dated] = parseRSSXML(xml, "science", "general");
+    expect(future.publishedAt.getTime()).toBeLessThanOrEqual(Date.now());
+    expect(dated.publishedAt.toISOString()).toBe("2026-08-03T09:00:00.000Z");
+  });
+});

@@ -49,25 +49,84 @@ function firstMatch(item: string, patterns: RegExp[]): string | undefined {
 }
 
 function stripMarkup(value: string): string {
-  return value.replace(/<[^>]+>/g, "");
+  // Tags only, so "p < 0.05 and q > 1" in an abstract survives.
+  return value.replace(/<!--[\s\S]*?-->|<\/?[a-z][^>]*>/gi, "");
 }
 
-/** Decode the handful of entities that actually show up in these feeds. */
+const NAMED_ENTITIES: Record<string, string> = {
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+  lt: "<",
+  gt: ">",
+  amp: "&",
+  hellip: "…",
+  ndash: "–",
+  mdash: "—",
+  lsquo: "'",
+  rsquo: "'",
+  ldquo: "“",
+  rdquo: "”",
+  eacute: "é",
+  oacute: "ó",
+};
+
+/** Decode one level of entities. A single pass, so nothing is decoded twice. */
 function decodeEntities(value: string): string {
-  return (
-    value
-      .replace(/&#8217;/g, "'")
-      .replace(/&#8216;/g, "'")
-      .replace(/&#8211;/g, "–")
-      .replace(/&#8212;/g, "—")
-      .replace(/&quot;/g, '"')
-      .replace(/&apos;/g, "'")
-      .replace(/&nbsp;/g, " ")
-      .replace(/&lt;/g, "<")
-      .replace(/&gt;/g, ">")
-      // Ampersand last, so the replacements above cannot be double-decoded.
-      .replace(/&amp;/g, "&")
+  return value.replace(
+    /&(?:#(\d{1,7})|#x([\da-f]{1,6})|([a-z]+));/gi,
+    (entity, decimal, hex, name) => {
+      if (name) return NAMED_ENTITIES[name.toLowerCase()] ?? entity;
+      const code = decimal ? parseInt(decimal, 10) : parseInt(hex, 16);
+      if (code === 160) return " ";
+      if (code === 8216 || code === 8217) return "'";
+      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : entity;
+    }
   );
+}
+
+const CDATA = /^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/;
+
+/** The text of an XML element, whether escaped or wrapped in CDATA. */
+function elementText(raw: string): string {
+  const cdata = raw.match(CDATA);
+  return (cdata ? cdata[1] : raw).trim();
+}
+
+function plainTitle(raw: string): string {
+  return decodeEntities(stripMarkup(elementText(raw)))
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Descriptions hold HTML: either in CDATA, or escaped one level deeper. */
+function plainSummary(raw: string): string {
+  const html = CDATA.test(raw)
+    ? elementText(raw)
+    : decodeEntities(elementText(raw));
+  return stripFeedBoilerplate(decodeEntities(stripMarkup(html))).trim();
+}
+
+/**
+ * Remove text the publisher's software adds to every item. It is not about the
+ * article, yet "Announce Type: new" and "appeared first on" scored points as
+ * breakthrough wording.
+ */
+export function stripFeedBoilerplate(summary: string): string {
+  return summary
+    .replace(/^\s*arXiv:\S+\s+Announce Type:\s*\S+\s*(?:Abstract:\s*)?/i, "")
+    .replace(
+      /\s*The post\s(?:(?!The post\s)[\s\S])*\sappeared first on\s[\s\S]*$/,
+      ""
+    )
+    .trim();
+}
+
+/** Null when the feed gives no usable date. */
+function parseDate(raw: string | undefined): Date | null {
+  if (!raw) return null;
+  const date = new Date(elementText(raw));
+  return Number.isNaN(date.getTime()) ? null : date;
 }
 
 export function parseRSSXML(
@@ -87,14 +146,13 @@ export function parseRSSXML(
     ? MAX_ITEMS_ARXIV
     : MAX_ITEMS_DEFAULT;
 
-  for (const item of items.slice(0, maxItems)) {
+  const now = new Date();
+  let undated = 0;
+
+  for (const item of items) {
     try {
-      const rawTitle = firstMatch(item, [
-        /<title[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/i,
-      ]);
-      const title = rawTitle
-        ? decodeEntities(stripMarkup(rawTitle.trim())).trim()
-        : "";
+      const rawTitle = firstMatch(item, [/<title[^>]*>([\s\S]*?)<\/title>/i]);
+      const title = rawTitle ? plainTitle(rawTitle) : "";
 
       const rawUrl = firstMatch(item, [
         /<link[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/link>/i,
@@ -106,14 +164,12 @@ export function parseRSSXML(
       if (!title || !url) continue;
 
       const rawSummary = firstMatch(item, [
-        /<description[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/description>/i,
-        /<summary[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/summary>/i,
-        /<content[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/content>/i,
+        /<description[^>]*>([\s\S]*?)<\/description>/i,
+        /<summary[^>]*>([\s\S]*?)<\/summary>/i,
+        /<content[^>]*>([\s\S]*?)<\/content>/i,
       ]);
       const summary = rawSummary
-        ? decodeEntities(stripMarkup(rawSummary.trim()))
-            .trim()
-            .substring(0, SUMMARY_MAX_CHARS)
+        ? plainSummary(rawSummary).substring(0, SUMMARY_MAX_CHARS)
         : "";
 
       if (isNoiseArticle(title, summary)) continue;
@@ -124,11 +180,13 @@ export function parseRSSXML(
         /<published[^>]*>([\s\S]*?)<\/published>/i,
         /<updated[^>]*>([\s\S]*?)<\/updated>/i,
         /<dc:date[^>]*>([\s\S]*?)<\/dc:date>/i,
+        /<prism:publicationDate[^>]*>([\s\S]*?)<\/prism:publicationDate>/i,
+        /<prism:coverDate[^>]*>([\s\S]*?)<\/prism:coverDate>/i,
       ]);
-      const parsedDate = rawDate ? new Date(rawDate.trim()) : new Date();
-      const publishedAt = Number.isNaN(parsedDate.getTime())
-        ? new Date()
-        : parsedDate;
+      const parsedDate = parseDate(rawDate);
+      if (!parsedDate) undated++;
+      // A date in the future would pin the article to the top of the feed.
+      const publishedAt = parsedDate && parsedDate < now ? parsedDate : now;
 
       const rawAuthor = firstMatch(item, [
         /<author[^>]*>(?:<name>)?([\s\S]*?)(?:<\/name>)?<\/author>/i,
@@ -163,5 +221,14 @@ export function parseRSSXML(
     }
   }
 
-  return articles;
+  if (undated > 0) {
+    // Without a date the time of collection is stored, which looks brand new.
+    console.warn(`[RSS] ${sourceId}: ${undated} items without a usable date`);
+  }
+
+  // Not every feed lists its newest items first, so sort before cutting. The
+  // sort is stable: items sharing a date keep the publisher's order.
+  return articles
+    .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime())
+    .slice(0, maxItems);
 }

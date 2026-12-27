@@ -81,84 +81,6 @@ function isHighTier(tier: number | undefined): tier is 1 | 2 {
   return tier === 1 || tier === 2;
 }
 
-const FALLBACK_DATA: NewsArticle[] = [
-  {
-    id: 1,
-    sourceId: "fallback-1",
-    source: "arxiv",
-    category: "ai",
-    title: "Scaling Laws for Neural Language Models",
-    summary:
-      "We investigate scaling laws for language model performance on the cross-entropy loss.",
-    url: "https://arxiv.org/abs/2001.08361",
-    author: "OpenAI Research",
-    publishedAt: new Date("2025-01-15"),
-    imageUrl: null,
-    isFeatured: false,
-    fetchedAt: new Date(),
-  },
-  {
-    id: 2,
-    sourceId: "fallback-2",
-    source: "nature",
-    category: "quantum",
-    title: "Quantum Error Correction Breakthrough",
-    summary:
-      "New techniques for quantum error correction demonstrate significant improvements.",
-    url: "https://nature.com/articles/quantum-2025",
-    author: "Google Quantum AI",
-    publishedAt: new Date("2025-01-10"),
-    imageUrl: null,
-    isFeatured: false,
-    fetchedAt: new Date(),
-  },
-  {
-    id: 3,
-    sourceId: "fallback-3",
-    source: "ieee",
-    category: "robotics",
-    title: "Humanoid Robots Enter Mass Production",
-    summary:
-      "Boston Dynamics and Tesla announce major milestones in humanoid robot manufacturing.",
-    url: "https://spectrum.ieee.org/humanoid-robots-2025",
-    author: "IEEE Spectrum",
-    publishedAt: new Date("2025-01-08"),
-    imageUrl: null,
-    isFeatured: false,
-    fetchedAt: new Date(),
-  },
-  {
-    id: 4,
-    sourceId: "fallback-4",
-    source: "science",
-    category: "fusion",
-    title: "ITER Achieves First Plasma Milestone",
-    summary:
-      "The international fusion project reaches a critical milestone toward sustained fusion energy.",
-    url: "https://science.org/fusion-2025",
-    author: "Science Magazine",
-    publishedAt: new Date("2025-01-05"),
-    imageUrl: null,
-    isFeatured: false,
-    fetchedAt: new Date(),
-  },
-  {
-    id: 5,
-    sourceId: "fallback-5",
-    source: "techcrunch",
-    category: "compute",
-    title: "NVIDIA Unveils Next-Gen AI Accelerator",
-    summary:
-      "New Blackwell Ultra architecture delivers 4x performance for LLM training.",
-    url: "https://techcrunch.com/nvidia-2025",
-    author: "TechCrunch",
-    publishedAt: new Date("2025-01-03"),
-    imageUrl: null,
-    isFeatured: false,
-    fetchedAt: new Date(),
-  },
-];
-
 const CATEGORY_DOT: Record<string, string> = {
   ai: "bg-purple-400",
   quantum: "bg-blue-400",
@@ -376,13 +298,9 @@ export function NewsFeed() {
     setMinRelevance(value);
   };
 
-  const displayArticles = showSaved
-    ? savedArticles
-    : articles && articles.length > 0
-      ? articles
-      : error
-        ? FALLBACK_DATA
-        : [];
+  const displayArticles = showSaved ? savedArticles : (articles ?? []);
+  // Say so rather than showing sample headlines as if they were news.
+  const isFeedUnavailable = !showSaved && Boolean(error);
   const isListLoading = showSaved ? isSavedLoading : isLoading;
   const connectionState = getFeedConnectionState({
     isLoading,
@@ -735,7 +653,9 @@ export function NewsFeed() {
                 className="text-[8px] text-cyan-500/35"
                 style={{ fontFamily: "Space Grotesk, sans-serif" }}
               >
-                No articles found
+                {isFeedUnavailable
+                  ? "News is temporarily unavailable"
+                  : "No articles found"}
               </p>
               <button
                 onClick={handleRefresh}

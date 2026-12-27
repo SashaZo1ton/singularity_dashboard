@@ -235,3 +235,32 @@ describe("isRelevantToFeedCategory", () => {
     ).toBe(false);
   });
 });
+
+describe("whole-word matching", () => {
+  it.each([
+    "How language models influence scientific conflict",
+    "Inflation and the cost of training frontier models",
+    "Old-fashioned optimisers still win",
+  ])("does not mistake part of a word for a noise keyword: %s", title => {
+    expect(isNoiseArticle(title, "")).toBe(false);
+  });
+
+  it("still drops real sports and gadget coverage", () => {
+    expect(isNoiseArticle("NFL teams try smart helmets", "")).toBe(true);
+    expect(isNoiseArticle("Galaxy S25 deals", "")).toBe(true);
+    expect(isNoiseArticle("Save $200 today", "")).toBe(true);
+  });
+
+  it("does not see domains inside unrelated words", () => {
+    const text = "Significant literature on artificial intelligence imaging";
+    expect(countCategoryMatches(text, "fusion")).toBe(0);
+    expect(countCategoryMatches(text, "compute")).toBe(0);
+    expect(countCategoryMatches(text, "ai")).toBe(1);
+  });
+
+  it("accepts plurals, versions and hyphenated forms", () => {
+    expect(countCategoryMatches("GPUs", "compute")).toBe(1);
+    expect(countCategoryMatches("GPT4 and LLM-based tools", "ai")).toBe(2);
+    expect(countCategoryMatches("ChatGPT", "ai")).toBe(1);
+  });
+});

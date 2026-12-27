@@ -82,15 +82,40 @@ export async function fetchAllNews(): Promise<{
   let updated = 0;
   let errors = 0;
 
+  // Two feeds of one publisher can carry the same story; the first one wins.
+  const articles = new Map<string, ParsedArticle>();
   for (const article of results.flat()) {
-    try {
-      const existing = await db
-        .select({ id: newsArticles.id })
-        .from(newsArticles)
-        .where(eq(newsArticles.sourceId, article.sourceId))
-        .limit(1);
+    if (!articles.has(article.sourceId)) {
+      articles.set(article.sourceId, article);
+    }
+  }
+  if (articles.size === 0) return { added, updated, errors };
 
-      if (existing.length === 0) {
+  // One lookup for the whole run instead of one per article, which took over
+  // two minutes and risked the process being stopped halfway.
+  const sourceIds = Array.from(articles.keys());
+  const existingRows = await db
+    .select({
+      sourceId: newsArticles.sourceId,
+      title: newsArticles.title,
+      summary: newsArticles.summary,
+    })
+    .from(newsArticles)
+    .where(inArray(newsArticles.sourceId, sourceIds));
+  const existing = new Map(existingRows.map(row => [row.sourceId, row]));
+
+  if (existing.size > 0) {
+    await db
+      .update(newsArticles)
+      .set({ fetchedAt: new Date() })
+      .where(inArray(newsArticles.sourceId, Array.from(existing.keys())));
+  }
+
+  for (const article of Array.from(articles.values())) {
+    try {
+      const stored = existing.get(article.sourceId);
+
+      if (!stored) {
         await db.insert(newsArticles).values({
           ...article,
           sourceTier: getSourceTier(article.source),
@@ -101,14 +126,15 @@ export async function fetchAllNews(): Promise<{
       } else {
         // Refresh mutable fields only. Notably we do not reset breakthrough or
         // enrichment state, so re-seeing an article does not re-queue analysis.
-        await db
-          .update(newsArticles)
-          .set({
-            title: article.title,
-            summary: article.summary,
-            fetchedAt: new Date(),
-          })
-          .where(eq(newsArticles.sourceId, article.sourceId));
+        if (
+          stored.title !== article.title ||
+          stored.summary !== article.summary
+        ) {
+          await db
+            .update(newsArticles)
+            .set({ title: article.title, summary: article.summary })
+            .where(eq(newsArticles.sourceId, article.sourceId));
+        }
         updated++;
       }
     } catch (error) {

@@ -1,4 +1,5 @@
 import { DEFAULT_CATEGORY, type NewsCategory } from "@shared/categories";
+import { matchKeywords } from "./keywords";
 
 /**
  * Article classification: which domain a headline belongs to, and whether it is
@@ -18,6 +19,7 @@ const CATEGORY_KEYWORDS = {
     "llm",
     "large language model",
     "gpt",
+    "chatgpt",
     "claude",
     "gemini",
     "grok",
@@ -277,8 +279,7 @@ const NOISE_KEYWORDS = [
 
 /** True when a headline is consumer/lifestyle noise rather than research news. */
 export function isNoiseArticle(title: string, summary: string): boolean {
-  const text = `${title} ${summary}`.toLowerCase();
-  return NOISE_KEYWORDS.some(keyword => text.includes(keyword));
+  return matchKeywords(`${title} ${summary}`, NOISE_KEYWORDS).length > 0;
 }
 
 /** Number of category keywords matched by the text. */
@@ -286,8 +287,7 @@ export function countCategoryMatches(
   text: string,
   category: keyof typeof CATEGORY_KEYWORDS
 ): number {
-  const lower = text.toLowerCase();
-  return CATEGORY_KEYWORDS[category].filter(k => lower.includes(k)).length;
+  return matchKeywords(text, CATEGORY_KEYWORDS[category]).length;
 }
 
 /**
@@ -298,7 +298,7 @@ export function countCategoryMatches(
  * than a measurement — worth remembering when reading category counts.
  */
 export function detectCategory(title: string, summary: string): NewsCategory {
-  const text = `${title} ${summary}`.toLowerCase();
+  const text = `${title} ${summary}`;
 
   let best: NewsCategory = DEFAULT_CATEGORY;
   let bestScore = 0;
@@ -306,9 +306,7 @@ export function detectCategory(title: string, summary: string): NewsCategory {
   for (const category of Object.keys(CATEGORY_KEYWORDS) as Array<
     keyof typeof CATEGORY_KEYWORDS
   >) {
-    const score = CATEGORY_KEYWORDS[category].filter(k =>
-      text.includes(k)
-    ).length;
+    const score = countCategoryMatches(text, category);
     if (score > bestScore) {
       bestScore = score;
       best = category;
