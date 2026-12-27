@@ -29,11 +29,11 @@ export default function Privacy() {
         year, or until you sign out.
       </Section>
       <Section title="If you ask the assistant by voice">
-        Your recording is uploaded to file storage run by Manus and turned into
-        text. The text is sent to the AI model you select, from Google, OpenAI
-        or Anthropic, through Manus. We do not save the text or the answer in
-        our database. Recordings are kept for [retention period]. Please do not
-        say anything private to {ASSISTANT_NAME}.
+        Your recording is sent to Manus, which turns it into text. We do not
+        store it. [Whether Manus keeps a copy.] The text is sent to the AI model
+        you select, from Google, OpenAI or Anthropic, through Manus. We do not
+        save the text or the answer in our database. Please do not say anything
+        private to {ASSISTANT_NAME}.
       </Section>
       <Section title="If you turn on the wake word">
         Your browser listens for the assistant’s name until you turn it off.
@@ -46,9 +46,15 @@ export default function Privacy() {
         number and email, and store your subscription’s status, period and
         payment event numbers.
       </Section>
+      <Section title="Visit statistics">
+        Manus counts visits with Umami. It receives the address and title of the
+        pages you open, the page that led you here, your browser language and
+        screen size. It sets no cookies. It also receives your IP address;
+        [whether that is stored, and for how long the statistics are kept].
+      </Section>
       <Section title="Other services">
-        The site is hosted by Manus, in [hosting region], which also runs visit
-        statistics on it: [what they collect]. Your browser loads fonts from
+        The site is hosted by Manus. Our database is in the United States; the
+        site itself runs in [hosting region]. Your browser loads fonts from
         Google and media from Manus, so both receive your IP address.
       </Section>
       <Section title="How long we keep it">

@@ -236,8 +236,7 @@ reports the recorded share of the fit as `N/M REC`.
 wake word / button / spacebar
   → MediaRecorder → base64
   → size checked before decoding
-  → uploaded to Forge storage
-  → Whisper transcription
+  → Whisper transcription (the recording is never stored)
   → LLM (GPT | Gemini | Claude) with a prompt generated from shared/sri.ts
   → Web Speech API synthesis
 ```
