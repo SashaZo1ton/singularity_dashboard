@@ -1,6 +1,8 @@
 import { TRPCError } from "@trpc/server";
 import type { Request } from "express";
+import { JARVIS_LIMITS, type JarvisRequestKind } from "@shared/plans";
 import { t } from "./_core/trpc";
+import { resolvePlan } from "./plan";
 
 /**
  * Fixed-window rate limiting for tRPC procedures.
@@ -104,18 +106,38 @@ export function rateLimit(options: RateLimitOptions) {
 }
 
 /**
- * Shared budgets. Anonymous access to the LLM-backed endpoints is deliberately
- * tight — each call costs the project owner money.
+ * JARVIS budget, chosen by the caller's plan. Attach with `.use(...)`.
+ *
+ * Accounts are counted by user id, so people sharing a network do not use up
+ * each other's allowance. Anonymous callers can only be told apart by IP.
+ *
+ * The plan is part of the bucket name: upgrading must start a paid window
+ * rather than continue the day-long free one.
  */
+export function jarvisRateLimit(kind: JarvisRequestKind) {
+  return t.middleware(async ({ ctx, next }) => {
+    const plan = await resolvePlan(ctx.user);
+    const { limit, windowMs, per } = JARVIS_LIMITS[plan][kind];
+    const key = ctx.user ? `user:${ctx.user.id}` : `ip:${clientKey(ctx.req)}`;
+
+    const result = consume(
+      { name: `jarvis.${kind}.${plan}`, limit, windowMs },
+      key
+    );
+
+    if (!result) {
+      throw new TRPCError({
+        code: "TOO_MANY_REQUESTS",
+        message: `JARVIS limit for the ${plan} plan reached: ${limit} ${kind} questions per ${per}. Try again later.`,
+      });
+    }
+
+    return next();
+  });
+}
+
+/** Shared budgets. JARVIS budgets depend on the plan; see `shared/plans.ts`. */
 export const RATE_LIMITS = {
-  /** JARVIS text questions: one every ~30s sustained. */
-  jarvisText: { name: "jarvis.askText", limit: 20, windowMs: 10 * 60 * 1000 },
-  /** JARVIS voice: transcription + upload + LLM, so stricter still. */
-  jarvisVoice: {
-    name: "jarvis.processVoice",
-    limit: 8,
-    windowMs: 10 * 60 * 1000,
-  },
   /** Read endpoints: generous, but enough to blunt scraping. */
   read: { name: "read", limit: 300, windowMs: 60 * 1000 },
 } as const satisfies Record<string, RateLimitOptions>;

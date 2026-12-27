@@ -64,6 +64,13 @@
       "when": 1786514182636,
       "tag": "0008_sri_snapshots",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "5",
+      "when": 1798351703765,
+      "tag": "0009_manual_paid_access",
+      "breakpoints": true
     }
   ]
 }

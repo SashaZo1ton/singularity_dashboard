@@ -6,7 +6,8 @@
  * every route in `server/routers/` declares its intent at the call site:
  *
  *   publicReadProcedure  — anonymous, read-only, rate limited
- *   metered*Procedure    — anonymous but costs the owner money per call
+ *   metered*Procedure    — anonymous but costs the owner money per call;
+ *                          the budget is larger on the paid plan
  *   adminProcedure       — mutates the pipeline, sends notifications,
  *                          deletes data or changes settings
  *
@@ -15,7 +16,7 @@
  * which is granted on login to OWNER_OPEN_ID (see `db.upsertUser`).
  */
 import { adminProcedure, publicProcedure } from "./_core/trpc";
-import { rateLimit, RATE_LIMITS } from "./rateLimit";
+import { jarvisRateLimit, rateLimit, RATE_LIMITS } from "./rateLimit";
 
 /** Anonymous read access. Rate limited only to blunt scraping. */
 export const publicReadProcedure = publicProcedure.use(
@@ -28,7 +29,7 @@ export const publicReadProcedure = publicProcedure.use(
  * so the budget is deliberately tight.
  */
 export const meteredTextProcedure = publicProcedure.use(
-  rateLimit(RATE_LIMITS.jarvisText)
+  jarvisRateLimit("text")
 );
 
 /**
@@ -36,7 +37,7 @@ export const meteredTextProcedure = publicProcedure.use(
  * accepts caller-supplied binary, so it gets the strictest budget.
  */
 export const meteredVoiceProcedure = publicProcedure.use(
-  rateLimit(RATE_LIMITS.jarvisVoice)
+  jarvisRateLimit("voice")
 );
 
 export { adminProcedure };

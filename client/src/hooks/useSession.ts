@@ -15,7 +15,19 @@ export function useSession() {
     retry: false,
   });
 
+  const utils = trpc.useUtils();
+  const logout = trpc.auth.logout.useMutation({
+    onSuccess: async () => {
+      utils.auth.me.setData(undefined, null);
+      // Drop anything else that was fetched with the old session.
+      await utils.invalidate();
+    },
+  });
+
   return {
+    signOut: () => logout.mutate(),
+    isSigningOut: logout.isPending,
+    signOutFailed: logout.isError,
     user: data ?? null,
     isAuthenticated: Boolean(data),
     isOwner: data?.role === "admin",

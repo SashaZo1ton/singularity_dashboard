@@ -1,7 +1,8 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
-import { resetRateLimits, RATE_LIMITS } from "./rateLimit";
+import { JARVIS_LIMITS } from "../shared/plans";
+import { resetRateLimits } from "./rateLimit";
 
 /**
  * All three providers are mocked. The previous version of this suite mocked
@@ -160,7 +161,7 @@ describe("jarvis.processVoice", () => {
 describe("rate limiting", () => {
   it("cuts off text questions once the budget is spent", async () => {
     const api = caller();
-    const budget = RATE_LIMITS.jarvisText.limit;
+    const budget = JARVIS_LIMITS.free.text.limit;
 
     for (let i = 0; i < budget; i++) {
       await api.jarvis.askText({ question: `question ${i}` });
@@ -173,7 +174,7 @@ describe("rate limiting", () => {
 
   it("budgets each caller separately", async () => {
     const first = caller();
-    for (let i = 0; i < RATE_LIMITS.jarvisText.limit; i++) {
+    for (let i = 0; i < JARVIS_LIMITS.free.text.limit; i++) {
       await first.jarvis.askText({ question: `q${i}` });
     }
     await expect(

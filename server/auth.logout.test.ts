@@ -23,6 +23,7 @@ function createAuthContext(): {
     name: "Sample User",
     loginMethod: "manus",
     role: "user",
+    manualPaidAccess: false,
     createdAt: new Date(),
     updatedAt: new Date(),
     lastSignedIn: new Date(),

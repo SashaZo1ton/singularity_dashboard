@@ -89,6 +89,7 @@ const owner: User = {
   email: "owner@example.com",
   loginMethod: "manus",
   role: "admin",
+  manualPaidAccess: false,
   createdAt: new Date(),
   updatedAt: new Date(),
   lastSignedIn: new Date(),

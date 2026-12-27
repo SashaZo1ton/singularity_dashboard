@@ -27,6 +27,12 @@ export const users = mysqlTable("users", {
   email: varchar("email", { length: 320 }),
   loginMethod: varchar("loginMethod", { length: 64 }),
   role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
+  /**
+   * Paid access granted by hand (a gift, a tester). Never written by billing,
+   * so an expired subscription cannot leave access open through this column.
+   * Read it through `resolvePlan` in server/plan.ts, not directly.
+   */
+  manualPaidAccess: boolean("manualPaidAccess").default(false).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),

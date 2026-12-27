@@ -13,6 +13,7 @@ import {
   Activity,
 } from "lucide-react";
 import { BreakthroughToast } from "@/components/BreakthroughToast";
+import { AccountButton } from "@/components/AccountButton";
 import { UpdateStatus } from "@/components/UpdateStatus";
 import { IndexSummary } from "@/components/IndexSummary";
 import { useSRIInputs } from "@/hooks/useSRIInputs";
@@ -143,13 +144,14 @@ export default function Home() {
           {/* Logo */}
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <div
-              className="w-7 h-7 sm:w-8 sm:h-8 flex-shrink-0 border border-cyan-500/40 rounded-full flex items-center justify-center animate-[spin_10s_linear_infinite] relative"
+              className="w-7 h-7 sm:w-8 sm:h-8 flex-shrink-0 border border-cyan-500/40 rounded-full hidden min-[380px]:flex items-center justify-center animate-[spin_10s_linear_infinite] relative"
               style={{ filter: "drop-shadow(0 0 4px rgba(0, 240, 255, 0.3))" }}
             >
               <div className="w-4 h-4 sm:w-5 sm:h-5 border border-cyan-400/50 rounded-full animate-[spin_3s_linear_infinite_reverse]" />
               <div className="absolute inset-0 rounded-full bg-cyan-500/5 blur-sm" />
             </div>
-            {/* Wraps to two lines below `sm` and only there. The brand box
+            {/* The emblem yields to the wordmark on the narrowest phones.
+                Wraps to two lines below `sm` and only there. The brand box
                 shrinks to share the row, but a nowrap heading keeps its full
                 intrinsic width and spills out of that box — which is how the
                 wordmark ended up drawn over the voice controls at 320px. */}
@@ -229,6 +231,8 @@ export default function Home() {
                 )}
               </button>
             </div>
+
+            <AccountButton />
           </div>
         </div>
 
