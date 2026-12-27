@@ -1,34 +1,60 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { parse as parseCookie } from "cookie";
 import type { Express, Request, Response } from "express";
+import { COOKIE_NAME } from "@shared/const";
 import { ENV } from "./_core/env";
+import { sdk } from "./_core/sdk";
 import { runQuickRefresh } from "./dailyUpdate";
 
 export const SCHEDULED_REFRESH_PATH = "/api/scheduled/refresh";
 
-function isAuthorized(header: string | undefined, secret: string): boolean {
-  // Hashing gives equal lengths, which timingSafeEqual requires.
-  const digest = (value: string) => createHash("sha256").update(value).digest();
-  return timingSafeEqual(digest(header ?? ""), digest(`Bearer ${secret}`));
+/**
+ * Whether the call comes from this project's own Manus schedule.
+ *
+ * The scheduler sends a session cookie signed with the project secret for an
+ * identity starting with `cron_`. Which schedule it belongs to is asked of the
+ * platform: a task id in the request body could be written by anyone.
+ */
+async function isOurSchedule(req: Request, taskUid: string): Promise<boolean> {
+  const token = parseCookie(req.headers.cookie ?? "")[COOKIE_NAME];
+  const session = await sdk.verifySession(token);
+  if (session?.appId !== ENV.appId || !session.openId.startsWith("cron_")) {
+    return false;
+  }
+
+  const identity = await sdk.getUserInfoWithJwt(token ?? "");
+  return (
+    identity.projectId === ENV.appId &&
+    identity.openId === session.openId &&
+    identity.taskUid === taskUid
+  );
 }
 
 /**
- * Lets an external scheduler run the hourly refresh.
+ * Lets a Manus website schedule run the refresh.
  *
- * The in-process timer stops whenever the host scales an idle site to zero, so
+ * The in-process timer stops whenever Autoscale puts an idle site to sleep, so
  * with no visitors nothing was collected for days. The response is sent only
  * after the run ends: an open request is what keeps the instance alive.
  */
 export function registerScheduledRefresh(
   app: Express,
-  secret: string = ENV.cronSecret
+  taskUid: string = ENV.heartbeatTaskUid
 ) {
   app.post(SCHEDULED_REFRESH_PATH, async (req: Request, res: Response) => {
-    if (!secret) {
+    if (!taskUid) {
       res.status(503).json({ error: "Scheduled refresh is not configured" });
       return;
     }
-    if (!isAuthorized(req.header("authorization"), secret)) {
-      res.status(403).json({ error: "Forbidden" });
+
+    try {
+      if (!(await isOurSchedule(req, taskUid))) {
+        res.status(403).json({ error: "Forbidden" });
+        return;
+      }
+    } catch (error) {
+      // The platform could not be asked. Refuse, but let the schedule retry.
+      console.error("[ScheduledRefresh] Identity check failed:", error);
+      res.status(502).json({ error: "Identity check failed" });
       return;
     }
 

@@ -8,6 +8,7 @@ import {
 } from "./breakthroughDetector";
 import { notifyOwner } from "./_core/notification";
 import { enrichNewArticles } from "./newsEnricher";
+import { claimCollection, releaseCollection } from "./pipelineState";
 import { ingestAllMetrics } from "./metrics/ingest";
 import { recordSRISnapshot } from "./metrics/snapshots";
 
@@ -373,7 +374,28 @@ export function runQuickRefresh(): Promise<RefreshResult> {
   return refreshInFlight;
 }
 
+/** One LLM call, so that a day's allowance is spread over several runs. */
+const ENRICH_PER_RUN = 5;
+
+/** Slightly under the timer's own interval, so the timer never skips a turn. */
+function collectionWindowMs(): number {
+  return Math.min(50, (configuredIntervalMinutes ?? 60) * 0.8) * 60 * 1000;
+}
+
 async function performQuickRefresh(): Promise<RefreshResult> {
+  // Every cold start asks for a refresh, and a schedule may repeat a call.
+  if ((await getDb()) && !(await claimCollection(collectionWindowMs()))) {
+    console.log("[DailyUpdate] Skipped: collected recently");
+    return {
+      articlesAdded: 0,
+      metricsUpdated: 0,
+      breakthroughsFound: 0,
+      durationMs: 0,
+      error: null,
+      skipped: true,
+    };
+  }
+
   console.log("[DailyUpdate] Running quick refresh...");
 
   const startedAt = Date.now();
@@ -430,7 +452,7 @@ async function performQuickRefresh(): Promise<RefreshResult> {
     // Both steps run even when nothing new arrived: one pass handles a limited
     // number of articles, so an earlier run may have left some waiting.
     try {
-      const enrichResult = await enrichNewArticles(30);
+      const enrichResult = await enrichNewArticles(ENRICH_PER_RUN);
       console.log(
         `[DailyUpdate] LLM enrichment: ${enrichResult.enriched} articles enriched`
       );
@@ -465,6 +487,7 @@ async function performQuickRefresh(): Promise<RefreshResult> {
     error,
   };
   lastRefreshResult = result;
+  if (error) await releaseCollection();
   return result;
 }
 
@@ -491,6 +514,8 @@ export interface AutoRefreshStatus {
     breakthroughsFound: number;
     durationMs: number;
     error: string | null;
+    /** Nothing was done, because another run had just collected. */
+    skipped?: boolean;
   } | null;
 }
 

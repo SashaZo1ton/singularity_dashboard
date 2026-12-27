@@ -71,6 +71,8 @@ export type InvokeParams = {
   output_schema?: OutputSchema;
   responseFormat?: ResponseFormat;
   response_format?: ResponseFormat;
+  /** Give up after this long. Without it a stalled call never returns. */
+  timeoutMs?: number;
 };
 
 export type ToolCall = {
@@ -324,6 +326,9 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
       authorization: `Bearer ${ENV.forgeApiKey}`,
     },
     body: JSON.stringify(payload),
+    signal: params.timeoutMs
+      ? AbortSignal.timeout(params.timeoutMs)
+      : undefined,
   });
 
   if (!response.ok) {

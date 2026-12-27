@@ -28,11 +28,21 @@ const { databaseUrl } = vi.hoisted(() => {
 
 vi.mock("./_core/llm", () => ({ invokeLLM: vi.fn() }));
 
-import { breakthroughAlerts, newsArticles } from "../drizzle/schema";
+import {
+  alertSettings,
+  breakthroughAlerts,
+  newsArticles,
+} from "../drizzle/schema";
 import { invokeLLM } from "./_core/llm";
 import { scanForBreakthroughs } from "./breakthroughDetector";
 import { enrichNewArticles } from "./newsEnricher";
 import { fetchAllNews, getNews } from "./newsParser";
+import {
+  claimCollection,
+  claimNewsAiCall,
+  NEWS_AI_CALLS_PER_DAY,
+  releaseCollection,
+} from "./pipelineState";
 
 const DAY = 24 * 60 * 60 * 1000;
 const daysAgo = (days: number) => new Date(Date.now() - days * DAY);
@@ -77,6 +87,7 @@ describe.skipIf(!databaseUrl)("news pipeline with a database", () => {
     vi.mocked(invokeLLM).mockReset();
     await db.delete(breakthroughAlerts);
     await db.delete(newsArticles);
+    await db.delete(alertSettings);
   });
 
   afterEach(() => vi.unstubAllGlobals());
@@ -164,5 +175,50 @@ describe.skipIf(!databaseUrl)("news pipeline with a database", () => {
         { ...row(2, daysAgo(1)), source: "science" },
       ]);
     expect((await getNews()).map(a => a.sourceId)).toEqual(["s1"]);
+  });
+
+  it("spends no more LLM calls a day than allowed", async () => {
+    await db
+      .insert(newsArticles)
+      .values(Array.from({ length: 30 }, (_, i) => row(i, daysAgo(1))));
+    vi.mocked(invokeLLM).mockImplementation(answerAll);
+
+    await enrichNewArticles(30);
+    await enrichNewArticles(30);
+    expect(invokeLLM).toHaveBeenCalledTimes(NEWS_AI_CALLS_PER_DAY);
+  });
+
+  it("does not spend LLM calls on retired sources", async () => {
+    await db
+      .insert(newsArticles)
+      .values({ ...row(1, daysAgo(1)), source: "science" });
+    await enrichNewArticles(5);
+    expect(invokeLLM).not.toHaveBeenCalled();
+  });
+
+  it("renews the allowance the next day, even for simultaneous claims", async () => {
+    const claims = (day: string) =>
+      Promise.all(
+        Array.from({ length: 8 }, () =>
+          claimNewsAiCall(new Date(`${day}T23:00:00Z`))
+        )
+      ).then(all => all.filter(Boolean).length);
+    expect(await claims("2026-12-27")).toBe(NEWS_AI_CALLS_PER_DAY);
+    expect(await claims("2026-12-28")).toBe(NEWS_AI_CALLS_PER_DAY);
+  });
+
+  it("lets one collection start per window, and a failed one retry", async () => {
+    const window = 48 * 60 * 1000;
+    const at = (minutes: number) =>
+      new Date(Date.UTC(2026, 11, 27, 0, minutes));
+    const first = await Promise.all(
+      Array.from({ length: 4 }, () => claimCollection(window, at(0)))
+    );
+    expect(first.filter(Boolean)).toHaveLength(1);
+    expect(await claimCollection(window, at(47))).toBe(false);
+    expect(await claimCollection(window, at(60))).toBe(true);
+
+    await releaseCollection();
+    expect(await claimCollection(window, at(61))).toBe(true);
   });
 });

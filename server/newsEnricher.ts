@@ -1,9 +1,17 @@
 import { getDb } from "./db";
 import { newsArticles } from "../drizzle/schema";
-import { and, desc, eq, gte } from "drizzle-orm";
+import { and, desc, eq, gte, inArray } from "drizzle-orm";
 import { invokeLLM } from "./_core/llm";
-import { canonicalSourceId, getSourceTier } from "@shared/newsSources";
+import {
+  canonicalSourceId,
+  getSourceTier,
+  NEWS_SOURCES,
+} from "@shared/newsSources";
+import { claimNewsAiCall } from "./pipelineState";
 import type { NewsCategory } from "@shared/categories";
+
+/** The scheduler's request is cut off after about 125 seconds in total. */
+const LLM_TIMEOUT_MS = 30_000;
 
 /**
  * LLM enrichment result for a single article
@@ -41,6 +49,7 @@ async function enrichBatch(
 
   try {
     const response = await invokeLLM({
+      timeoutMs: LLM_TIMEOUT_MS,
       messages: [
         {
           role: "system",
@@ -143,7 +152,8 @@ const MAX_FAILED_BATCHES = 2;
 
 /**
  * Enrich unenriched articles with LLM classification, newest first.
- * An article the LLM did not answer for stays queued for the next run.
+ * An article the LLM did not answer for stays queued for the next run, and so
+ * does everything beyond the daily call allowance.
  * Processes in batches of 5 to avoid token limits
  * @param limit Max articles to enrich per run (default 20)
  */
@@ -168,6 +178,10 @@ export async function enrichNewArticles(
     .where(
       and(
         eq(newsArticles.llmEnriched, false),
+        inArray(
+          newsArticles.source,
+          NEWS_SOURCES.map(s => s.id)
+        ),
         gte(newsArticles.publishedAt, new Date(Date.now() - ENRICH_MAX_AGE_MS))
       )
     )
@@ -188,6 +202,10 @@ export async function enrichNewArticles(
 
   for (let i = 0; i < unenriched.length; i += BATCH_SIZE) {
     const batch = unenriched.slice(i, i + BATCH_SIZE);
+    if (!(await claimNewsAiCall())) {
+      console.log("[NewsEnricher] Daily LLM allowance used up");
+      break;
+    }
     const results = await enrichBatch(batch);
 
     failedBatches = results.size === 0 ? failedBatches + 1 : 0;

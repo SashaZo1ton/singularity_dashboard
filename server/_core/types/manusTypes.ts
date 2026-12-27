@@ -66,4 +66,6 @@ export interface GetUserInfoWithJwtResponse {
   email?: string | null;
   platform?: string | null;
   loginMethod?: string | null;
+  /** Set when the token was issued to a website schedule. */
+  taskUid?: string | null;
 }
