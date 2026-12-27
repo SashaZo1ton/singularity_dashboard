@@ -5,6 +5,7 @@ import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
 import type { AutoStop } from "@/lib/silenceDetector";
 import { speechCode } from "@/lib/speech";
 import { trpc } from "@/lib/trpc";
+import type { LiveVoice } from "@shared/voices";
 
 export type AssistantModel = "gemini" | "gpt" | "claude";
 
@@ -28,11 +29,25 @@ interface Question {
   language: string;
 }
 
-/** One spoken question from microphone to answer. */
-export function useVoiceAssistant(model: AssistantModel) {
+/** A news story an answer drew on. */
+interface Source {
+  title: string;
+  url: string;
+}
+
+/**
+ * One spoken question from microphone to answer. Without a live voice the
+ * browser reads the answer.
+ */
+export function useVoiceAssistant(
+  model: AssistantModel,
+  liveVoice: LiveVoice | null
+) {
   const [phase, setPhaseState] = useState<AssistantPhase>("idle");
   const [question, setQuestion] = useState<Question | null>(null);
   const [answer, setAnswer] = useState<string | null>(null);
+  const [sources, setSources] = useState<Source[]>([]);
+  const [didVoiceFail, setDidVoiceFail] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Event handlers fire between renders, so they read the phase from here.
@@ -45,10 +60,33 @@ export function useVoiceAssistant(model: AssistantModel) {
   // Bumped by every start and dismissal; replies to an older run are dropped.
   const runRef = useRef(0);
 
-  const { speakText, stopSpeaking, holdMusic, isSpeaking } = useAudioEngine();
+  const { speakText, speakLive, stopSpeaking, holdMusic, isSpeaking } =
+    useAudioEngine();
   const { user } = useSession();
   const { mutateAsync: transcribe } = trpc.jarvis.transcribeVoice.useMutation();
   const { mutateAsync: askText } = trpc.jarvis.askText.useMutation();
+  const { mutateAsync: synthesize } = trpc.jarvis.speak.useMutation();
+
+  const read = useCallback(
+    (text: string, language: string | undefined) => {
+      if (!liveVoice || !language) return speakText(text, language);
+      void speakLive(
+        text,
+        language,
+        async part => {
+          const { mp3Base64 } = await synthesize({
+            text: part,
+            language,
+            voice: liveVoice,
+          });
+          const bytes = Uint8Array.from(atob(mp3Base64), c => c.charCodeAt(0));
+          return new Blob([bytes], { type: "audio/mpeg" });
+        },
+        () => setDidVoiceFail(true)
+      );
+    },
+    [liveVoice, speakLive, speakText, synthesize]
+  );
 
   const fail = useCallback(
     (message: string) => {
@@ -78,18 +116,20 @@ export function useVoiceAssistant(model: AssistantModel) {
       const run = runRef.current;
       setPhase("thinking");
       try {
-        const { response } = await askText({ question: text, model });
+        const { response, sources } = await askText({ question: text, model });
         if (run !== runRef.current) return;
         setAnswer(response);
+        setSources(sources);
+        setDidVoiceFail(false);
         setPhase("answered");
         holdMusic(false);
-        speakText(response, speechCode(language));
+        read(response, speechCode(language));
       } catch (cause) {
         if (run === runRef.current)
           failRequest(cause, "The answer did not come through.");
       }
     },
-    [askText, failRequest, holdMusic, model, setPhase, speakText]
+    [askText, failRequest, holdMusic, model, read, setPhase]
   );
 
   // The recorder needs this callback before `finish` and `cancel` exist.
@@ -184,6 +224,8 @@ export function useVoiceAssistant(model: AssistantModel) {
     phase,
     question: question?.text ?? null,
     answer,
+    sources,
+    didVoiceFail,
     error,
     level,
     isSpeaking,

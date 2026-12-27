@@ -7,6 +7,8 @@ export const ENV = {
   isProduction: process.env.NODE_ENV === "production",
   forgeApiUrl: process.env.BUILT_IN_FORGE_API_URL ?? "",
   forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "",
+  /** Google Cloud key for reading answers aloud. Empty: the browser reads. */
+  googleTtsApiKey: process.env.GOOGLE_TTS_API_KEY ?? "",
   /** Organization access token. Its presence, with the rest, enables billing. */
   polarAccessToken: process.env.POLAR_ACCESS_TOKEN ?? "",
   polarWebhookSecret: process.env.POLAR_WEBHOOK_SECRET ?? "",

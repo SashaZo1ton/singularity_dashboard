@@ -63,6 +63,8 @@ const OWNER_ONLY: Route[] = [
     },
   },
   { path: "metrics.clearValue", input: { metricId: "swe_bench_verified" } },
+  // Billed per character.
+  { path: "jarvis.speak", input: { text: "Hello", language: "en-US" } },
 ];
 
 /** Personal actions. A session is required, but an admin role is not. */

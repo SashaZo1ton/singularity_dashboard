@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { playSound, readAloud, type Synthesize } from "@/lib/liveVoice";
 import { splitSentences } from "@/lib/speech";
 
 type AudioEngine = ReturnType<typeof useCreateAudioEngine>;
@@ -37,6 +38,8 @@ export function useCreateAudioEngine() {
   const isHeldRef = useRef(false);
   /** The sentences being spoken. Chrome drops utterances nothing refers to. */
   const utterancesRef = useRef<SpeechSynthesisUtterance[]>([]);
+  /** Stops the live voice. */
+  const liveVoiceRef = useRef<AbortController | null>(null);
 
   const MUSIC_URL =
     "https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/zMWjGfQbtRpkNWut.mp3";
@@ -326,6 +329,8 @@ export function useCreateAudioEngine() {
   }, [isMuted, startMusic, duckMusic, restoreMusic]);
 
   const stopSpeaking = useCallback(() => {
+    liveVoiceRef.current?.abort();
+    liveVoiceRef.current = null;
     utterancesRef.current = [];
     window.speechSynthesis.cancel();
     setIsSpeaking(false);
@@ -367,6 +372,41 @@ export function useCreateAudioEngine() {
       });
     },
     [isSoundOff, duckMusic, stopSpeaking]
+  );
+
+  /**
+   * Reads text in the live voice. If that fails, the browser reads what is
+   * left and `onFallback` is told.
+   */
+  const speakLive = useCallback(
+    async (
+      text: string,
+      language: string,
+      synthesize: Synthesize,
+      onFallback: () => void
+    ) => {
+      if (isSoundOff) return;
+      stopSpeaking();
+      duckMusic();
+      setIsSpeaking(true);
+
+      const controller = new AbortController();
+      liveVoiceRef.current = controller;
+      const unread = await readAloud(
+        text,
+        synthesize,
+        playSound,
+        controller.signal
+      );
+      if (liveVoiceRef.current !== controller) return;
+
+      stopSpeaking();
+      if (unread) {
+        onFallback();
+        speakText(unread, language);
+      }
+    },
+    [isSoundOff, duckMusic, speakText, stopSpeaking]
   );
 
   const speakMetrics = useCallback(
@@ -435,6 +475,7 @@ export function useCreateAudioEngine() {
   // Cleanup on unmount
   useEffect(() => {
     return () => {
+      liveVoiceRef.current?.abort();
       if (musicAudioRef.current) {
         musicAudioRef.current.pause();
         musicAudioRef.current.src = "";
@@ -462,6 +503,7 @@ export function useCreateAudioEngine() {
       playModalCloseSound,
       speakMetrics,
       speakText,
+      speakLive,
       stopSpeaking,
       isSpeaking,
       toggleMute,
@@ -483,6 +525,7 @@ export function useCreateAudioEngine() {
       playModalCloseSound,
       speakMetrics,
       speakText,
+      speakLive,
       stopSpeaking,
       isSpeaking,
       toggleMute,

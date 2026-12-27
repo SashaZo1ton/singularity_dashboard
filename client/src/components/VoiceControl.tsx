@@ -15,9 +15,21 @@ import {
   useVoiceAssistant,
   type AssistantModel,
 } from "@/hooks/useVoiceAssistant";
+import {
+  oneOf,
+  STORAGE_KEYS,
+  usePersistentState,
+} from "@/hooks/usePersistentState";
+import { useSession } from "@/hooks/useSession";
 import { useWakeWord } from "@/hooks/useWakeWord";
 import { ASSISTANT_NAME } from "@shared/assistant";
 import { JARVIS_LIMITS } from "@shared/plans";
+import {
+  DEFAULT_LIVE_VOICE,
+  LIVE_VOICE_IDS,
+  LIVE_VOICES,
+  type LiveVoice,
+} from "@shared/voices";
 
 /**
  * Per-bar weights for the level meter. A fixed uneven profile scaled by the
@@ -46,6 +58,12 @@ export interface VoiceControlHandle {
 
 export function VoiceControl({ ref }: { ref?: Ref<VoiceControlHandle> }) {
   const [model, setModel] = useState<AssistantModel>("gemini");
+  const { isOwner } = useSession();
+  const [voice, setVoice] = usePersistentState<LiveVoice>(
+    STORAGE_KEYS.liveVoice,
+    DEFAULT_LIVE_VOICE,
+    oneOf(LIVE_VOICE_IDS)
+  );
   const [isWakeWordOn, setIsWakeWordOn] = useState(false);
   const [isWakeHintOpen, setIsWakeHintOpen] = useState(false);
   const { isSoundOff, stopSpeaking } = useAudioEngine();
@@ -53,6 +71,8 @@ export function VoiceControl({ ref }: { ref?: Ref<VoiceControlHandle> }) {
     phase,
     question,
     answer,
+    sources,
+    didVoiceFail,
     error,
     level,
     isSpeaking,
@@ -60,7 +80,7 @@ export function VoiceControl({ ref }: { ref?: Ref<VoiceControlHandle> }) {
     finish,
     dismiss,
     retry,
-  } = useVoiceAssistant(model);
+  } = useVoiceAssistant(model, isOwner ? voice : null);
   const busy = isBusy(phase);
 
   useImperativeHandle(ref, () => ({ toggle }), [toggle]);
@@ -213,6 +233,27 @@ export function VoiceControl({ ref }: { ref?: Ref<VoiceControlHandle> }) {
             </div>
 
             <div className="p-4 space-y-4 max-h-[50vh] overflow-y-auto overscroll-contain text-white/90">
+              {/* The server reads answers in the live voice for the owner only. */}
+              {isOwner && (
+                <label className="flex items-center gap-2 text-xs text-cyan-400/80">
+                  Voice (only you)
+                  <select
+                    value={voice}
+                    onChange={event =>
+                      setVoice(event.target.value as LiveVoice)
+                    }
+                    disabled={busy}
+                    className="flex-1 px-2 py-1 bg-cyan-950/50 border border-cyan-500/30 text-cyan-300 disabled:opacity-50"
+                  >
+                    {LIVE_VOICES.map(({ id, label }) => (
+                      <option key={id} value={id}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
               {question && (
                 <div>
                   <p className="text-xs text-cyan-400/80">You asked</p>
@@ -287,6 +328,32 @@ export function VoiceControl({ ref }: { ref?: Ref<VoiceControlHandle> }) {
                     Send now
                   </button>
                 </>
+              )}
+
+              {phase === "answered" && sources.length > 0 && (
+                <div>
+                  <p className="text-xs text-cyan-400/80">From the news</p>
+                  <ul className="mt-1 space-y-1 text-sm">
+                    {sources.map(({ title, url }) => (
+                      <li key={url}>
+                        <a
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline hover:text-white"
+                        >
+                          {title}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {phase === "answered" && didVoiceFail && (
+                <p className="text-sm text-cyan-100/70">
+                  The live voice did not answer, so your browser is reading.
+                </p>
               )}
 
               {phase === "answered" && (

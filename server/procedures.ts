@@ -61,5 +61,13 @@ export const billingProcedure = protectedProcedure.use(
   rateLimit(RATE_LIMITS.billing)
 );
 
+/**
+ * Live voice. Owner only until the paid allowance is decided: it bills per
+ * character, and the counters above reset whenever the server restarts.
+ */
+export const speechProcedure = adminProcedure.use(
+  rateLimit(RATE_LIMITS.speech)
+);
+
 export { adminProcedure };
 export { router } from "./_core/trpc";
