@@ -366,9 +366,13 @@ let refreshInFlight: Promise<RefreshResult> | null = null;
  *
  * A call during a run joins it. A scheduler that wakes the server would
  * otherwise start a second run beside the one every start performs.
+ *
+ * @param windowMs Skip the run if another one started this recently.
  */
-export function runQuickRefresh(): Promise<RefreshResult> {
-  refreshInFlight ??= performQuickRefresh().finally(() => {
+export function runQuickRefresh(
+  windowMs: number = collectionWindowMs()
+): Promise<RefreshResult> {
+  refreshInFlight ??= performQuickRefresh(windowMs).finally(() => {
     refreshInFlight = null;
   });
   return refreshInFlight;
@@ -382,9 +386,9 @@ function collectionWindowMs(): number {
   return Math.min(50, (configuredIntervalMinutes ?? 60) * 0.8) * 60 * 1000;
 }
 
-async function performQuickRefresh(): Promise<RefreshResult> {
+async function performQuickRefresh(windowMs: number): Promise<RefreshResult> {
   // Every cold start asks for a refresh, and a schedule may repeat a call.
-  if ((await getDb()) && !(await claimCollection(collectionWindowMs()))) {
+  if ((await getDb()) && !(await claimCollection(windowMs))) {
     console.log("[DailyUpdate] Skipped: collected recently");
     return {
       articlesAdded: 0,

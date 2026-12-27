@@ -89,7 +89,10 @@ export async function fetchAllNews(): Promise<{
       articles.set(article.sourceId, article);
     }
   }
-  if (articles.size === 0) return { added, updated, errors };
+  // Every feed failing at once is our problem, not theirs: usually the host
+  // paused the process until the requests timed out. Reported as a failure, or
+  // the run would count as a collection and hold back the next one.
+  if (articles.size === 0) throw new Error("No news feed could be read");
 
   // One lookup for the whole run instead of one per article, which took over
   // two minutes and risked the process being stopped halfway.

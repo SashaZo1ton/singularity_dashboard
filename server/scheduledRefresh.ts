@@ -8,6 +8,13 @@ import { runQuickRefresh } from "./dailyUpdate";
 export const SCHEDULED_REFRESH_PATH = "/api/scheduled/refresh";
 
 /**
+ * Only a run that may still be going holds a scheduled one back. A visitor's
+ * run is no substitute: Autoscale gives the process no CPU between requests, so
+ * it often stops halfway, while the open scheduled request keeps this one alive.
+ */
+const SCHEDULED_WINDOW_MS = 5 * 60 * 1000;
+
+/**
  * Whether the call comes from this project's own Manus schedule.
  *
  * The scheduler sends a session cookie signed with the project secret for an
@@ -59,7 +66,7 @@ export function registerScheduledRefresh(
     }
 
     try {
-      const result = await runQuickRefresh();
+      const result = await runQuickRefresh(SCHEDULED_WINDOW_MS);
       // A failed run must look failed to the scheduler, so that it retries.
       res.status(result.error ? 500 : 200).json(result);
     } catch (error) {
