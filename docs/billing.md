@@ -41,9 +41,7 @@ are public, so otherwise anyone could get Pro for free.
 
 ## Before taking real money
 
-- Confirm that Polar pays out to the owner's country and accepts individuals
-  there.
-- Decide the prices.
+- Pass Polar's account review and connect a payout account.
 - Fill in the bracketed parts of `client/src/pages/Terms.tsx`, have them
   reviewed, and remove the draft notice.
 - Repeat the setup in the live organization with `POLAR_SERVER=production`.
