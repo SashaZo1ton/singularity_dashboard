@@ -65,7 +65,12 @@ async function startServer() {
             "https://fonts.googleapis.com",
           ],
           fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
-          imgSrc: ["'self'", "data:", "blob:", "https://files.manuscdn.com"],
+          // No page-loaded image comes from a third party any more: the only
+          // one was an invisible body background, now removed. The OG image is
+          // still CDN-hosted, but social crawlers fetch that server-side, so
+          // it is not governed by this policy.
+          imgSrc: ["'self'", "data:", "blob:"],
+          // The ambient audio track is still served from the Manus CDN.
           mediaSrc: ["'self'", "blob:", "https://files.manuscdn.com"],
           connectSrc: ["'self'", ...(isProduction ? [] : ["ws:", "wss:"])],
           scriptSrc: isProduction
