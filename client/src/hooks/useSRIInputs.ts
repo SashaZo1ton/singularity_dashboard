@@ -14,7 +14,7 @@ import { trpc } from "@/lib/trpc";
  * values and the deployment's own recorded history.
  *
  * Both queries degrade to nothing. With neither, the dashboard renders from its
- * compiled-in, hand-verified numbers and the reconstructed history — which is
+ * compiled-in, hand-verified numbers and the computed history — which is
  * the normal state until sources have been probed and the scheduler has run for
  * a while. Nothing on screen is ever blank or wrong while data is missing; it
  * simply gets better as the automation comes online.

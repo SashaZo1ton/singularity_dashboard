@@ -15,14 +15,12 @@ import { loadMetricOverlay } from "./store";
 /**
  * Recording the index over time.
  *
- * `HISTORICAL_SRI` in `@shared/sri` is a reconstruction: the index did not
- * exist before this dashboard, so every point before 2026 is an estimate of
- * what today's formula would have produced. That invented prefix is what the
- * projection is fitted to, which has been the weakest part of the model.
+ * The history up to December 2026 is computed from dated, published values (see
+ * `reconstructIndex` in `@shared/sri`). Every scheduled run records what the
+ * index actually read, and the chart continues the line with those readings.
  *
- * Every scheduled run now records what the index actually was. Over time the
- * observed series grows and the reconstruction becomes a smaller share of the
- * fit — the model gets more honest on its own, without anybody maintaining it.
+ * Rows stored before `RECORDED_BASIS_FROM` used another set of metrics. They
+ * stay in the table and are skipped when the chart is drawn.
  */
 
 /** Compute today's index from live data and store it. Idempotent per day. */
@@ -100,8 +98,8 @@ export async function recordSRISnapshot(now: Date = new Date()): Promise<{
 /**
  * Observed index history, oldest first.
  *
- * Returned in the same shape as the compiled-in reconstruction so callers can
- * concatenate the two: reconstruction first, observations after.
+ * Returns every stored row. Use `comparableReadings` from `@shared/sri` before
+ * comparing them with the present index.
  */
 export async function getObservedHistory(
   limit = 3650

@@ -50,7 +50,7 @@
 - [x] Заменить показатели без издателя (решение владельца 2026-12-27): Multimodal → OSWorld 2.0, Training Speed → Remote Labor Index, FLOP Cost → цена чипа Nvidia за PFLOP/s, Autonomy Level → BEHAVIOR-1K; GPU Market Maturity убран
 - [ ] Заменить MMLU, который лаборатории перестали публиковать
 - [ ] Добавлять machine-readable источники для manual-only метрик
-- [ ] Постепенно заменить реконструированную HISTORICAL_SRI реальными snapshots
+- [x] Заменить составленную вручную HISTORICAL_SRI расчётом по датированным источникам (shared/metricHistory.ts)
 
 ## Backlog — продукт
 

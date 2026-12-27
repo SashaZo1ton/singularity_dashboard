@@ -61,8 +61,8 @@ export const metricsRouter = router({
   /**
    * Index values actually observed by this deployment, oldest first.
    *
-   * The client concatenates these after the compiled-in reconstruction, so the
-   * chart and the fit shift from invented to observed data as they accumulate.
+   * The client continues the computed history with the rows that use the
+   * present set of metrics.
    */
   history: publicReadProcedure
     .input(z.object({ limit: z.number().int().min(1).max(3650).default(3650) }))
