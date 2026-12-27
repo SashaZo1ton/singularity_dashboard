@@ -198,3 +198,26 @@ describe("extract — regex", () => {
     expect(result.ok === false && result.reason).toMatch(/invalid pattern/);
   });
 });
+
+describe("extract — regex-max", () => {
+  const table =
+    "|Model A|P|2026|CoT|88.0%|61.4%|—|\n|Model B|P|2026|CoT|97.5%|92.5%|—|";
+  const pattern = "\\|(?:[^\\r\\n|]*\\|){5}\\s*([0-9]+(?:\\.[0-9]+)?)%\\s*\\|";
+  it("returns the maximum from a specific leaderboard column", () => {
+    expect(extract({ kind: "regex-max", pattern }, table)).toEqual({
+      ok: true,
+      value: 92.5,
+    });
+  });
+});
+
+it("extracts the ARC-AGI-2 cell from the official ARC Prize row markup", () => {
+  const row =
+    '<span class="text-right tabular-nums text-neutral-300">97.5%</span><span class="text-right tabular-nums text-neutral-300">92.5%</span>';
+  const pattern =
+    'text-neutral-300">[0-9]{1,3}(?:\\.[0-9]+)?%<\\/span><span[^>]*>[\\s\\S]{0,80}?([0-9]{1,3}(?:\\.[0-9]+)?)%';
+  expect(extract({ kind: "regex-max", pattern }, row)).toEqual({
+    ok: true,
+    value: 92.5,
+  });
+});

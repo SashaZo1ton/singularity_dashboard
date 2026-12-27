@@ -89,6 +89,8 @@ export function extract(spec: ExtractorSpec, payload: string): ExtractResult {
       return extractCsvMax(spec.field, payload);
     case "regex":
       return extractRegex(spec.pattern, spec.flags, payload);
+    case "regex-max":
+      return extractRegexMax(spec.pattern, spec.flags, payload);
   }
 }
 
@@ -227,4 +229,37 @@ function extractRegex(
   }
 
   return toNumber(match[1]);
+}
+
+function extractRegexMax(
+  pattern: string,
+  flags: string | undefined,
+  payload: string
+): ExtractResult {
+  let regex: RegExp;
+  try {
+    regex = new RegExp(pattern, `${flags?.replace("g", "") ?? ""}g`);
+  } catch (error) {
+    return {
+      ok: false,
+      reason: `invalid pattern: ${error instanceof Error ? error.message : error}`,
+    };
+  }
+  let best: number | undefined;
+  let matched = false;
+  for (const match of payload.matchAll(regex)) {
+    matched = true;
+    if (match[1] === undefined)
+      return {
+        ok: false,
+        reason: "pattern matched but has no capturing group",
+      };
+    const candidate = toNumber(match[1]);
+    if (candidate.ok && (best === undefined || candidate.value > best))
+      best = candidate.value;
+  }
+  if (!matched) return { ok: false, reason: "pattern did not match" };
+  return best === undefined
+    ? { ok: false, reason: "no numeric capture across matches" }
+    : { ok: true, value: best };
 }

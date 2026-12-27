@@ -44,8 +44,9 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
   const [lastTranscript, setLastTranscript] = useState("");
 
   const recognitionRef = useRef<SpeechRecognizer | null>(null);
+  const initRecognitionRef = useRef<() => SpeechRecognizer | null>(() => null);
   const isListeningRef = useRef(false);
-  const restartTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const restartTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const retryCountRef = useRef(0);
   const shouldBeListeningRef = useRef(false);
 
@@ -187,7 +188,7 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
               // If start fails, try reinitializing
               recognitionRef.current = null;
               if (shouldBeListeningRef.current) {
-                recognitionRef.current = initRecognition();
+                recognitionRef.current = initRecognitionRef.current();
                 if (recognitionRef.current) {
                   try {
                     recognitionRef.current.start();
@@ -239,6 +240,10 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
     return recognition;
   }, [containsWakeWord, onWakeWordDetected, state, getErrorMessage]);
 
+  useEffect(() => {
+    initRecognitionRef.current = initRecognition;
+  }, [initRecognition]);
+
   const startListening = useCallback(() => {
     if (!getSpeechRecognizer()) {
       setError(
@@ -253,7 +258,7 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
 
     // Initialize if needed
     if (!recognitionRef.current) {
-      recognitionRef.current = initRecognition();
+      recognitionRef.current = initRecognitionRef.current();
     }
 
     if (recognitionRef.current && !isListeningRef.current) {
@@ -267,7 +272,7 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
           setState("listening");
         } else {
           // Try reinitializing
-          recognitionRef.current = initRecognition();
+          recognitionRef.current = initRecognitionRef.current();
           if (recognitionRef.current) {
             try {
               recognitionRef.current.start();
@@ -281,7 +286,7 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
         }
       }
     }
-  }, [initRecognition]);
+  }, []);
 
   const stopListening = useCallback(() => {
     shouldBeListeningRef.current = false;

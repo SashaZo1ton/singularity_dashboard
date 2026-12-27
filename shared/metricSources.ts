@@ -57,6 +57,11 @@ export type ExtractorSpec =
       /** Must contain exactly one capturing group holding the number. */
       pattern: string;
       flags?: string;
+    }
+  | {
+      kind: "regex-max";
+      pattern: string;
+      flags?: string;
     };
 
 export interface MetricSource {
@@ -124,7 +129,7 @@ export const MANUAL_ONLY: Partial<Record<MetricId, string>> = {
   humanoid_units_deployed:
     "Deployment counts are analyst estimates published in prose reports; no registry exists.",
   humanoid_unit_cost:
-    "Vendor pricing is announced per-model in press releases, not published as a series.",
+    "Unitree G1 base list price is a per-model proxy, not a blended fleet-cost series.",
   autonomy_level:
     "A subjective 1-5 rating assigned by this project; there is no external publisher.",
   fusion_investment:

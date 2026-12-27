@@ -17,10 +17,8 @@ import { useAudioEngine } from "@/hooks/useAudioEngine";
  *
  * Edits the numbers the index is built from, and runs the pipeline steps.
  *
- * Until `metrics.setValue` existed, changing a figure meant editing
- * `shared/sri.ts` (`pnpm metrics:update`) and redeploying: automated ingestion
- * refuses every source that has not been probed against its live endpoint, and
- * none has been yet.
+ * This is the only editor for metric values. The alternative is editing
+ * `shared/sri.ts` (`pnpm metrics:update`) and redeploying.
  *
  * Rendering is gated on `auth.me` reporting the admin role, and the server
  * enforces the same rule independently on every mutation — the gate here is
@@ -184,6 +182,7 @@ function MetricRow({
   )!;
 
   const [value, setValue] = useState(String(metric.current));
+  const [source, setSource] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -191,6 +190,7 @@ function MetricRow({
   const refresh = () => {
     void utils.metrics.current.invalidate();
     void utils.metrics.latest.invalidate();
+    void utils.metrics.history.invalidate();
   };
 
   const setValueMutation = trpc.metrics.setValue.useMutation({
@@ -267,6 +267,13 @@ function MetricRow({
               inputMode="decimal"
             />
             <Field
+              label="publisher"
+              value={source}
+              onChange={setSource}
+              className="w-36"
+              placeholder="ARC Prize"
+            />
+            <Field
               label="source url"
               value={sourceUrl}
               onChange={setSourceUrl}
@@ -298,14 +305,19 @@ function MetricRow({
                 setError("Enter a number for the value.");
                 return;
               }
-              if (!URL.canParse(sourceUrl)) {
-                setError("Enter the full URL the figure came from.");
+              if (source.trim().length < 2) {
+                setError("Enter who published the figure.");
+                return;
+              }
+              if (!isHttpsUrl(sourceUrl)) {
+                setError("Enter the full https:// URL the figure came from.");
                 return;
               }
               setError(null);
               setValueMutation.mutate({
                 metricId: metric.id,
                 value: parsed,
+                source: source.trim(),
                 sourceUrl,
                 note: note || undefined,
               });
@@ -323,6 +335,10 @@ function MetricRow({
       )}
     </div>
   );
+}
+
+function isHttpsUrl(value: string): boolean {
+  return URL.canParse(value) && new URL(value).protocol === "https:";
 }
 
 /**

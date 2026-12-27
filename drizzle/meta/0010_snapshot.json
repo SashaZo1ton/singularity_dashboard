@@ -1,8 +1,8 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "ea95cd47-0d4c-4bdc-aa6e-9444d5fd6924",
-  "prevId": "72dcaab1-401a-4112-a3a6-6b71258fad0f",
+  "id": "c7402d38-f546-4849-8fc4-cc4fa6730815",
+  "prevId": "c8905e45-0225-463f-96e9-67eec6efbdb9",
   "tables": {
     "alert_settings": {
       "name": "alert_settings",
@@ -236,13 +236,7 @@
           "default": "(now())"
         }
       },
-      "indexes": {
-        "metric_readings_metric_attempted_idx": {
-          "name": "metric_readings_metric_attempted_idx",
-          "columns": ["metricId", "attemptedAt"],
-          "isUnique": false
-        }
-      },
+      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "metric_readings_id": {
@@ -504,8 +498,8 @@
       },
       "checkConstraint": {}
     },
-    "payment_events": {
-      "name": "payment_events",
+    "news_bookmarks": {
+      "name": "news_bookmarks",
       "columns": {
         "id": {
           "name": "id",
@@ -514,50 +508,22 @@
           "notNull": true,
           "autoincrement": true
         },
-        "provider": {
-          "name": "provider",
-          "type": "varchar(32)",
+        "userId": {
+          "name": "userId",
+          "type": "int",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "eventId": {
-          "name": "eventId",
-          "type": "varchar(128)",
+        "articleId": {
+          "name": "articleId",
+          "type": "int",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "type": {
-          "name": "type",
-          "type": "varchar(64)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "providerSubscriptionId": {
-          "name": "providerSubscriptionId",
-          "type": "varchar(128)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "outcome": {
-          "name": "outcome",
-          "type": "enum('applied','stale','unknown_user','unknown_product')",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "occurredAt": {
-          "name": "occurredAt",
-          "type": "timestamp(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "processedAt": {
-          "name": "processedAt",
+        "createdAt": {
+          "name": "createdAt",
           "type": "timestamp",
           "primaryKey": false,
           "notNull": true,
@@ -566,16 +532,26 @@
         }
       },
       "indexes": {
-        "payment_events_provider_event_unique": {
-          "name": "payment_events_provider_event_unique",
-          "columns": ["provider", "eventId"],
+        "news_bookmarks_user_idx": {
+          "name": "news_bookmarks_user_idx",
+          "columns": ["userId"],
+          "isUnique": false
+        },
+        "news_bookmarks_article_idx": {
+          "name": "news_bookmarks_article_idx",
+          "columns": ["articleId"],
+          "isUnique": false
+        },
+        "news_bookmarks_user_article_uq": {
+          "name": "news_bookmarks_user_article_uq",
+          "columns": ["userId", "articleId"],
           "isUnique": true
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {
-        "payment_events_id": {
-          "name": "payment_events_id",
+        "news_bookmarks_id": {
+          "name": "news_bookmarks_id",
           "columns": ["id"]
         }
       },
@@ -653,113 +629,6 @@
       },
       "checkConstraint": {}
     },
-    "subscriptions": {
-      "name": "subscriptions",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "int",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": true
-        },
-        "userId": {
-          "name": "userId",
-          "type": "int",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "provider": {
-          "name": "provider",
-          "type": "varchar(32)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "providerSubscriptionId": {
-          "name": "providerSubscriptionId",
-          "type": "varchar(128)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "interval": {
-          "name": "interval",
-          "type": "enum('month','year')",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "status": {
-          "name": "status",
-          "type": "enum('pending','active','past_due','ended')",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "currentPeriodEnd": {
-          "name": "currentPeriodEnd",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "cancelAtPeriodEnd": {
-          "name": "cancelAtPeriodEnd",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
-        "lastEventAt": {
-          "name": "lastEventAt",
-          "type": "timestamp(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "createdAt": {
-          "name": "createdAt",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(now())"
-        },
-        "updatedAt": {
-          "name": "updatedAt",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "onUpdate": true,
-          "default": "(now())"
-        }
-      },
-      "indexes": {
-        "subscriptions_provider_id_unique": {
-          "name": "subscriptions_provider_id_unique",
-          "columns": ["provider", "providerSubscriptionId"],
-          "isUnique": true
-        },
-        "subscriptions_user_idx": {
-          "name": "subscriptions_user_idx",
-          "columns": ["userId"],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "subscriptions_id": {
-          "name": "subscriptions_id",
-          "columns": ["id"]
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraint": {}
-    },
     "users": {
       "name": "users",
       "columns": {
@@ -805,14 +674,6 @@
           "notNull": true,
           "autoincrement": false,
           "default": "'user'"
-        },
-        "manualPaidAccess": {
-          "name": "manualPaidAccess",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
         },
         "createdAt": {
           "name": "createdAt",

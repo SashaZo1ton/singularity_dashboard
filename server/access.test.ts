@@ -22,6 +22,9 @@ vi.mock("./_core/notification", () => ({
   notifyOwner: vi.fn().mockResolvedValue(true),
 }));
 vi.mock("./db", () => ({ getDb: vi.fn().mockResolvedValue(null) }));
+vi.mock("./metrics/ingest", () => ({
+  ingestAllMetrics: vi.fn().mockResolvedValue({ results: [] }),
+}));
 
 type ProcedurePath = string;
 
@@ -55,10 +58,19 @@ const OWNER_ONLY: Route[] = [
     input: {
       metricId: "swe_bench_verified",
       value: 90,
+      source: "SWE-bench",
       sourceUrl: "https://example.com/leaderboard",
     },
   },
   { path: "metrics.clearValue", input: { metricId: "swe_bench_verified" } },
+];
+
+/** Personal actions. A session is required, but an admin role is not. */
+const USER_ONLY: Route[] = [
+  { path: "bookmarks.list", input: { limit: 10 } },
+  { path: "bookmarks.ids" },
+  { path: "bookmarks.add", input: { articleId: 1 } },
+  { path: "bookmarks.remove", input: { articleId: 1 } },
 ];
 
 /** Must stay reachable without a session — this is a public dashboard. */
@@ -176,6 +188,23 @@ describe("owner-only procedures", () => {
   });
 });
 
+describe("signed-in user procedures", () => {
+  it.each(USER_ONLY)("$path rejects an anonymous caller", async route => {
+    await expect(invoke(null, route)).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+  });
+
+  it.each(USER_ONLY)("$path admits a signed-in visitor", async route => {
+    try {
+      await invoke(visitor, route);
+    } catch (error) {
+      expect(codeOf(error)).not.toBe("FORBIDDEN");
+      expect(codeOf(error)).not.toBe("UNAUTHORIZED");
+    }
+  });
+});
+
 describe("public reads", () => {
   it.each(PUBLIC_READS)("$path is reachable anonymously", async route => {
     try {
@@ -208,6 +237,7 @@ describe("router coverage", () => {
   it("classifies every procedure in the router", () => {
     const classified = new Set<ProcedurePath>([
       ...OWNER_ONLY.map(r => r.path),
+      ...USER_ONLY.map(r => r.path),
       ...PUBLIC_READS.map(r => r.path),
       ...SIGNED_IN.map(r => r.path),
       ...METERED_PUBLIC,

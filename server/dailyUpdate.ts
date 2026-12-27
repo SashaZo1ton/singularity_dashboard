@@ -15,6 +15,14 @@ import { recordSRISnapshot } from "./metrics/snapshots";
 // DAILY UPDATE SYSTEM
 // ============================================================
 
+type BreakthroughScan = Awaited<ReturnType<typeof scanForBreakthroughs>>;
+type RecentBreakthrough = {
+  title: string;
+  severity: string;
+  score: number;
+  category: string;
+};
+
 export interface DailyUpdateResult {
   timestamp: string;
   news: {
@@ -73,7 +81,7 @@ export async function runDailyUpdate(
 
   // Step 2: Scan for breakthroughs
   console.log("[DailyUpdate] Step 2: Scanning for breakthroughs...");
-  let breakthroughResult: Awaited<ReturnType<typeof scanForBreakthroughs>> = {
+  let breakthroughResult: BreakthroughScan = {
     scanned: 0,
     breakthroughs: 0,
     alerts: [],
@@ -102,12 +110,7 @@ export async function runDailyUpdate(
   // Step 4: Gather statistics
   console.log("[DailyUpdate] Step 4: Gathering statistics...");
   let newsStats: NewsStats = { total: 0, byCategory: [], bySource: [] };
-  let recentBreakthroughs: {
-    title: string;
-    severity: string;
-    score: number;
-    category: string;
-  }[] = [];
+  let recentBreakthroughs: RecentBreakthrough[] = [];
 
   try {
     newsStats = await getNewsStats();
@@ -241,6 +244,7 @@ function generateDailyReport(data: ReportData): {
     robotics: "🦾",
     fusion: "☢️",
     compute: "💻",
+    cybersecurity: "🔐",
     general: "📰",
   };
 

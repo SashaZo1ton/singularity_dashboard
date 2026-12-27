@@ -25,6 +25,11 @@ import {
 import { jarvisRateLimit, rateLimit, RATE_LIMITS } from "./rateLimit";
 
 /** Anonymous read access. Rate limited only to blunt scraping. */
+/** Authenticated user writes such as private bookmarks. */
+export const userWriteProcedure = protectedProcedure.use(
+  rateLimit({ name: "userWrite", limit: 60, windowMs: 60 * 1000 })
+);
+
 export const publicReadProcedure = publicProcedure.use(
   rateLimit(RATE_LIMITS.read)
 );

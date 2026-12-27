@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
+import type { AlertSeverity, NewsCategory } from "@shared/categories";
 import { useSession } from "@/hooks/useSession";
 import {
   RefreshCw,
@@ -10,7 +11,24 @@ import {
   CheckCircle,
   AlertTriangle,
   Loader2,
+  Bell,
+  SlidersHorizontal,
 } from "lucide-react";
+
+const ALERT_CATEGORY_OPTIONS = [
+  "ai",
+  "compute",
+  "quantum",
+  "robotics",
+  "fusion",
+  "cybersecurity",
+] as const satisfies readonly NewsCategory[];
+const ALERT_SEVERITY_OPTIONS = [
+  "low",
+  "medium",
+  "high",
+  "critical",
+] as const satisfies readonly AlertSeverity[];
 
 interface UpdateResult {
   success: boolean;
@@ -57,8 +75,29 @@ export function UpdateStatus() {
   const [isExpanded, setIsExpanded] = useState(false);
   const { playClickSound, playHoverSound } = useAudioEngine();
   const { isOwner } = useSession();
+  const [browserPermission, setBrowserPermission] = useState<
+    NotificationPermission | "unsupported"
+  >(() =>
+    typeof window === "undefined" || !("Notification" in window)
+      ? "unsupported"
+      : Notification.permission
+  );
 
   // Get auto-refresh status
+  const utils = trpc.useUtils();
+  const { data: metricStatus } = trpc.metrics.current.useQuery(undefined, {
+    enabled: isOwner,
+    staleTime: 60 * 1000,
+  });
+
+  const { data: alertSettings } = trpc.alerts.getSettings.useQuery(undefined, {
+    enabled: isOwner,
+    staleTime: 60 * 1000,
+  });
+  const updateAlertSettingsMutation = trpc.alerts.updateSettings.useMutation({
+    onSuccess: () => utils.alerts.getSettings.invalidate(),
+  });
+
   const { data: refreshStatus } = trpc.dailyUpdate.status.useQuery(undefined, {
     refetchInterval: 30000, // Check every 30s
   });
@@ -88,6 +127,32 @@ export function UpdateStatus() {
     } else {
       startRefreshMutation.mutate({ intervalMinutes: 60 });
     }
+  };
+
+  const enableBrowserNotifications = async () => {
+    playClickSound();
+    if (typeof window === "undefined" || !("Notification" in window)) {
+      setBrowserPermission("unsupported");
+      return;
+    }
+    setBrowserPermission(await Notification.requestPermission());
+  };
+
+  const updateAlertSettings = (
+    settings: Parameters<typeof updateAlertSettingsMutation.mutate>[0]
+  ) => {
+    playClickSound();
+    updateAlertSettingsMutation.mutate(settings);
+  };
+
+  const toggleAlertCategory = (
+    category: (typeof ALERT_CATEGORY_OPTIONS)[number]
+  ) => {
+    const selected = (alertSettings?.categories ?? []) as NewsCategory[];
+    const categories = selected.includes(category)
+      ? selected.filter(item => item !== category)
+      : [...selected, category];
+    updateAlertSettings({ categories });
   };
 
   const isRunning = runUpdateMutation.isPending;
@@ -157,6 +222,43 @@ export function UpdateStatus() {
                   </div>
                 </div>
               </div>
+              <div className="flex items-center justify-between border-t border-cyan-500/10 pt-3">
+                <div className="flex items-center gap-2">
+                  <Bell size={12} className="text-cyan-400/70" />
+                  <div>
+                    <div className="text-[10px] sm:text-xs text-cyan-300">
+                      Браузерные alerts
+                    </div>
+                    <div className="text-[8px] sm:text-[9px] text-cyan-500/50">
+                      Только для прорывов, когда вкладка неактивна
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={enableBrowserNotifications}
+                  disabled={
+                    browserPermission === "granted" ||
+                    browserPermission === "unsupported"
+                  }
+                  className={`px-2 py-1 border text-[8px] transition-colors ${
+                    browserPermission === "granted"
+                      ? "border-green-400/35 text-green-300 bg-green-400/5"
+                      : browserPermission === "denied"
+                        ? "border-red-400/35 text-red-300"
+                        : "border-cyan-400/40 text-cyan-200 hover:bg-cyan-400/10"
+                  } disabled:opacity-60`}
+                >
+                  {browserPermission === "granted"
+                    ? "ВКЛ"
+                    : browserPermission === "denied"
+                      ? "ЗАБЛОК."
+                      : browserPermission === "unsupported"
+                        ? "Н/Д"
+                        : "ВКЛЮЧИТЬ"}
+                </button>
+              </div>
+
               <button
                 onClick={handleToggleAutoRefresh}
                 onMouseEnter={playHoverSound}
@@ -215,6 +317,129 @@ export function UpdateStatus() {
                   </div>
                 )}
               </div>
+            )}
+
+            {/* Breakthrough policy — owner-controlled and persisted in DB. */}
+            {alertSettings && (
+              <section className="border border-cyan-500/15 rounded p-2.5 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 text-cyan-300">
+                    <SlidersHorizontal size={12} />
+                    <span className="text-[9px] sm:text-[10px] tracking-wider">
+                      ALERT POLICY
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateAlertSettings({
+                        notificationsEnabled:
+                          !alertSettings.notificationsEnabled,
+                      })
+                    }
+                    disabled={updateAlertSettingsMutation.isPending}
+                    className={`flex items-center gap-1 px-1.5 py-0.5 border text-[8px] transition-colors ${
+                      alertSettings.notificationsEnabled
+                        ? "border-green-400/35 text-green-300 bg-green-400/5"
+                        : "border-cyan-500/20 text-cyan-500/45"
+                    } disabled:opacity-45`}
+                  >
+                    <Bell size={9} />
+                    {alertSettings.notificationsEnabled ? "ON" : "OFF"}
+                  </button>
+                </div>
+
+                <div className="space-y-1">
+                  <span className="block text-[8px] text-cyan-500/45">
+                    Порог уведомления
+                  </span>
+                  <div className="grid grid-cols-4 gap-1">
+                    {ALERT_SEVERITY_OPTIONS.map(severity => (
+                      <button
+                        key={severity}
+                        type="button"
+                        onClick={() =>
+                          updateAlertSettings({
+                            minSeverityForNotification: severity,
+                          })
+                        }
+                        disabled={updateAlertSettingsMutation.isPending}
+                        className={`border px-1 py-1 text-[7px] uppercase transition-colors ${
+                          alertSettings.minSeverityForNotification === severity
+                            ? "border-cyan-400/55 text-cyan-200 bg-cyan-400/10"
+                            : "border-cyan-500/15 text-cyan-500/45 hover:text-cyan-300"
+                        } disabled:opacity-45`}
+                      >
+                        {severity}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <span className="block text-[8px] text-cyan-500/45">
+                    Отслеживаемые домены
+                  </span>
+                  <div className="flex flex-wrap gap-1">
+                    {ALERT_CATEGORY_OPTIONS.map(category => {
+                      const active =
+                        alertSettings.categories.includes(category);
+                      return (
+                        <button
+                          key={category}
+                          type="button"
+                          onClick={() => toggleAlertCategory(category)}
+                          disabled={updateAlertSettingsMutation.isPending}
+                          className={`border px-1 py-0.5 text-[7px] uppercase transition-colors ${
+                            active
+                              ? "border-cyan-400/45 text-cyan-200 bg-cyan-400/10"
+                              : "border-cyan-500/15 text-cyan-500/35"
+                          } disabled:opacity-45`}
+                        >
+                          {category}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {metricStatus && (
+              <section className="border border-cyan-500/15 rounded p-2.5 space-y-1.5">
+                <div className="flex items-center justify-between text-[9px] sm:text-[10px]">
+                  <span className="text-cyan-300 tracking-wider">
+                    SRI DATA SOURCES
+                  </span>
+                  <span className="text-cyan-500/50 font-mono">
+                    {metricStatus.values.length} LIVE
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-1 text-center font-mono">
+                  <div className="border border-cyan-500/10 py-1">
+                    <div className="text-cyan-400 text-[9px]">
+                      {metricStatus.values.length}
+                    </div>
+                    <div className="text-cyan-500/35 text-[6px]">AUTO</div>
+                  </div>
+                  <div className="border border-amber-400/15 py-1">
+                    <div className="text-amber-300/80 text-[9px]">
+                      {metricStatus.unverifiedSources.length}
+                    </div>
+                    <div className="text-amber-400/35 text-[6px]">REVIEW</div>
+                  </div>
+                  <div className="border border-cyan-500/10 py-1">
+                    <div className="text-cyan-500/70 text-[9px]">
+                      {metricStatus.manualOnly.length}
+                    </div>
+                    <div className="text-cyan-500/35 text-[6px]">MANUAL</div>
+                  </div>
+                </div>
+                <p className="text-[7px] text-cyan-500/35 leading-relaxed">
+                  Непроверенные источники не влияют на индекс, пока не пройдут
+                  validation.
+                </p>
+              </section>
             )}
 
             {/* Manual update button */}

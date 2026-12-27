@@ -6,10 +6,16 @@ import {
   clearMetricValue,
   getRecentReadings,
   loadMetricOverlay,
+  recordReading,
   saveMetricValue,
 } from "../metrics/store";
-import { getObservedHistory, getLatestSnapshot } from "../metrics/snapshots";
+import {
+  getObservedHistory,
+  getLatestSnapshot,
+  recordSRISnapshot,
+} from "../metrics/snapshots";
 import { METRIC_SOURCES, MANUAL_ONLY } from "@shared/metricSources";
+import { validateManualMetric } from "../metrics/manual";
 import { SINGULARITY_THRESHOLDS, type MetricId } from "@shared/sri";
 
 const metricIds = SINGULARITY_THRESHOLDS.flatMap(d =>
@@ -75,10 +81,7 @@ export const metricsRouter = router({
     )
     .query(({ input }) => getRecentReadings(input.metricId, input.limit)),
 
-  /**
-   * Run ingestion now. Owner-only: it makes outbound requests to third-party
-   * publishers and writes to the values that drive the index.
-   */
+  /** Run ingestion now. Owner-only: writes values from verified sources. */
   refresh: adminProcedure.mutation(async () => {
     try {
       const report = await ingestAllMetrics();
@@ -96,58 +99,48 @@ export const metricsRouter = router({
   /**
    * Set a metric by hand.
    *
-   * Until this existed, changing a metric meant editing `shared/sri.ts` and
-   * redeploying: automated ingestion refuses every source until it has been
-   * probed against a live endpoint, and none has been yet.
+   * The way to move a metric that has no automated source without editing
+   * `shared/sri.ts` and redeploying.
    *
-   * The value is bounded by the metric's own `plausibleMin`/`plausibleMax`,
-   * the same guard `pnpm metrics:update` applies: a mistyped 940 for a
-   * percentage is otherwise indistinguishable from a real edit until somebody
-   * notices the countdown moved. It is stored as `manual`, which re-dates the
-   * metric without upgrading its provenance to measured.
+   * `validateManualMetric` bounds the value by the metric's own
+   * `plausibleMin`/`plausibleMax`, the same guard `pnpm metrics:update`
+   * applies: a mistyped 940 for a percentage is otherwise indistinguishable
+   * from a real edit until somebody notices the countdown moved. The value is
+   * stored as `manual`, which re-dates the metric without upgrading its
+   * provenance to measured, and is logged next to the automated readings.
    */
   setValue: adminProcedure
     .input(
       z.object({
         metricId: z.enum(metricIds),
         value: z.number().finite(),
-        /** Where the owner got the figure — required, and shown publicly. */
+        /** Who published the figure. */
+        source: z.string().trim().min(2).max(128),
+        /** Where they published it: required, HTTPS only, shown publicly. */
         sourceUrl: z.string().url().max(1024),
         note: z.string().max(512).optional(),
       })
     )
     .mutation(async ({ input, ctx }) => {
-      const metric = SINGULARITY_THRESHOLDS.flatMap(d => d.metrics).find(
-        m => m.id === input.metricId
-      );
-
-      if (!metric) {
+      const validation = validateManualMetric(input);
+      if (!validation.ok) {
         throw new TRPCError({
           code: "BAD_REQUEST",
-          message: `Unknown metric: ${input.metricId}`,
+          message: validation.reason,
         });
       }
 
-      if (
-        input.value < metric.plausibleMin ||
-        input.value > metric.plausibleMax
-      ) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message:
-            `${input.value} is outside the plausible range for ${metric.name} ` +
-            `[${metric.plausibleMin}, ${metric.plausibleMax}] ${metric.unit}`.trim(),
-        });
-      }
-
+      const fetchedAt = new Date();
+      const enteredBy = ctx.user.email ?? ctx.user.name ?? String(ctx.user.id);
       const saved = await saveMetricValue({
         metricId: input.metricId,
         value: input.value,
-        source: "Entered by owner",
-        sourceUrl: input.sourceUrl,
-        fetchedAt: new Date(),
+        source: validation.source,
+        sourceUrl: validation.sourceUrl,
+        fetchedAt,
         entryKind: "manual",
-        enteredBy: ctx.user.email ?? ctx.user.name ?? String(ctx.user.id),
+        // The column holds 128 characters; an email can be longer.
+        enteredBy: enteredBy.slice(0, 128),
         note: input.note ?? null,
       });
 
@@ -158,7 +151,18 @@ export const metricsRouter = router({
         });
       }
 
-      return { success: true } as const;
+      await recordReading({
+        metricId: input.metricId,
+        rawValue: input.value,
+        value: input.value,
+        accepted: true,
+        reason: "Entered by the owner",
+        source: validation.source,
+        attemptedAt: fetchedAt,
+      });
+      const snapshot = await recordSRISnapshot(fetchedAt);
+
+      return { success: true, snapshot } as const;
     }),
 
   /** Drop a stored value so the metric falls back to its compiled-in default. */
@@ -174,6 +178,8 @@ export const metricsRouter = router({
         });
       }
 
-      return { success: true } as const;
+      const snapshot = await recordSRISnapshot(new Date());
+
+      return { success: true, snapshot } as const;
     }),
 });

@@ -114,7 +114,7 @@ export const METRIC_EVIDENCE: Record<MetricId, MetricEvidence> = {
     status: "no-fresh-data",
     sourceDate: "2026-03-14",
     source: null,
-    note: "This project's own rating; nobody publishes it.",
+    note: "This project's own rating; nobody publishes it. Lowered from 4.8 to 2.5 in August 2026 as a judgement, not a measurement.",
   },
   logical_qubits: {
     status: "no-fresh-data",
@@ -123,7 +123,7 @@ export const METRIC_EVIDENCE: Record<MetricId, MetricEvidence> = {
       title: "Quantinuum Helios, arXiv:2602.22211",
       url: "https://arxiv.org/abs/2602.22211",
     },
-    note: "48 error-corrected logical qubits; 94 to 96 have been shown with error detection only. The previous value, 200, matches no demonstration found: in November 2026 Quantinuum still listed 100 as a 2027 goal.",
+    note: "48 error-corrected logical qubits. QuEra and Quantinuum have shown 94 to 96 with error detection only, which is why 96 is not used. The previous value, 200, matches no demonstration found: in November 2026 Quantinuum still listed 100 as a 2027 goal.",
   },
   quantum_error_rate: {
     status: "no-fresh-data",
@@ -141,7 +141,7 @@ export const METRIC_EVIDENCE: Record<MetricId, MetricEvidence> = {
       title: "Quantinuum H2 reaches quantum volume 2^25",
       url: "https://quantumcomputingreport.com/quantinuum-achieves-quantum-volume-of-2%C2%B2%E2%81%B5-on-system-model-h2/",
     },
-    note: "No newer record found. The previous value, 1500, was wrong, and the real record is thousands of times past this index's threshold of 10,000.",
+    note: "No newer record found. The previous value, 1500, was wrong, and so was the threshold of 10,000 that went with it. The threshold is now 10,000,000, which this record has also passed.",
   },
   fusion_q_factor: {
     status: "confirmed",

@@ -59,6 +59,7 @@ const SWE = SINGULARITY_THRESHOLDS.flatMap(d => d.metrics).find(
 const valid = {
   metricId: "swe_bench_verified" as const,
   value: 90,
+  source: "SWE-bench",
   sourceUrl: "https://www.swebench.com/",
 };
 
@@ -123,6 +124,14 @@ describe("metrics.setValue — the plausibility guard", () => {
     await expect(
       callerFor(owner).metrics.setValue({ ...valid, sourceUrl: "not a url" })
     ).rejects.toSatisfy(e => codeOf(e) === "BAD_REQUEST");
+  });
+
+  it("requires HTTPS and a named publisher", async () => {
+    for (const bad of [{ sourceUrl: "http://example.com" }, { source: " " }]) {
+      await expect(
+        callerFor(owner).metrics.setValue({ ...valid, ...bad })
+      ).rejects.toSatisfy(e => codeOf(e) === "BAD_REQUEST");
+    }
   });
 
   it("rejects an unknown metric id", async () => {

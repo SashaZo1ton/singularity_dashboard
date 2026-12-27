@@ -327,7 +327,8 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         current: 13500,
         threshold: 5000,
         unit: "$",
-        description: "Cost per humanoid unit (lower = better)",
+        description:
+          "Unitree G1 base list-price proxy (lower = better; not a blended fleet cost)",
         plausibleMin: 100,
         plausibleMax: 10000000,
         verifiedAt: "2026-12-03",
@@ -337,10 +338,11 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
       {
         id: "autonomy_level",
         name: "Autonomy Level",
-        current: 4.8,
+        current: 2.5,
         threshold: 5.0,
         unit: "level (1-5)",
-        description: "Full autonomy = Level 5",
+        description:
+          "Internal maturity rubric; not a standardized autonomy taxonomy",
         plausibleMin: 1,
         plausibleMax: 5,
         verifiedAt: "2026-03-14",
@@ -382,9 +384,10 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         id: "quantum_volume",
         name: "Quantum Volume",
         current: 33554432,
-        threshold: 10000,
+        threshold: 10000000,
         unit: "QV",
-        description: "Holistic quantum capability metric",
+        description:
+          "Vendor-reported Quantum Volume record (not a cross-vendor register)",
         plausibleMin: 1,
         plausibleMax: 100000000,
         verifiedAt: "2025-09-18",
@@ -403,7 +406,8 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         current: 4.13,
         threshold: 30.0,
         unit: "Q",
-        description: "Energy gain ratio (Q>10 for commercial viability)",
+        description:
+          "Target-chamber experimental gain; not whole-facility net energy. The SRI threshold is a readiness proxy, not a commercial Q claim.",
         plausibleMin: 0,
         plausibleMax: 1000,
         verifiedAt: "2026-11-19",

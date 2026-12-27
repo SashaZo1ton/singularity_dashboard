@@ -37,12 +37,13 @@ export const SINGULARITY_DATA = {
   },
   compute: {
     flopCost: getMetric("compute", "FLOP Cost").current,
+    globalCompute: getMetric("compute", "Global AI Compute").current,
     // Display only: NVIDIA's share of the accelerator market, which is a
     // narrower quantity than the index's "GPU Market Maturity" metric.
     nvidiaShare: 84,
     topClusters: [
       { name: "xAI Colossus", size: 200000, type: "H100/H200", heat: 98 },
-      { name: "Meta Llama", size: 150000, type: "H100/H200", heat: 95 },
+      { name: "Meta Llama", size: 80000, type: "H100/H200", heat: 95 },
       { name: "Google TPU v6", size: 130000, type: "TPU v6", heat: 93 },
       { name: "Microsoft Eagle", size: 110000, type: "H100/GB200", heat: 89 },
       { name: "OpenAI Stargate", size: 100000, type: "GB200", heat: 87 },

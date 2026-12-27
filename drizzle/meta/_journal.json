@@ -68,22 +68,15 @@
     {
       "idx": 9,
       "version": "5",
-      "when": 1798351703765,
-      "tag": "0009_manual_paid_access",
+      "when": 1786851697868,
+      "tag": "0009_glossy_franklin_storm",
       "breakpoints": true
     },
     {
       "idx": 10,
       "version": "5",
-      "when": 1798352045319,
-      "tag": "0010_subscriptions",
-      "breakpoints": true
-    },
-    {
-      "idx": 11,
-      "version": "5",
-      "when": 1798353099642,
-      "tag": "0011_manual_metric_entries",
+      "when": 1786852316235,
+      "tag": "0010_melted_rawhide_kid",
       "breakpoints": true
     }
   ]

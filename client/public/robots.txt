@@ -3,4 +3,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://singularity-index.example.com/sitemap.xml
+Sitemap: https://singularity2026.manus.space/sitemap.xml
