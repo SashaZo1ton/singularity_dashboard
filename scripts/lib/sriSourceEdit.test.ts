@@ -85,6 +85,19 @@ describe("applyMetricEdit against the real shared/sri.ts", () => {
     expect(blockFor(result.text, "logical_qubits")).toContain("current: 340,");
   });
 
+  it("edits plasma confinement on the real source", () => {
+    const result = applyMetricEdit(REAL_SOURCE, {
+      metricId: "plasma_confinement",
+      value: 1066,
+      verifiedAt: "2026-08-16",
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(blockFor(result.text, "plasma_confinement")).toContain(
+      'verifiedAt: "2026-08-16",'
+    );
+  });
+
   it("handles a value in exponential notation", () => {
     const result = applyMetricEdit(REAL_SOURCE, {
       metricId: "quantum_error_rate",

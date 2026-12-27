@@ -1,7 +1,7 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "72dcaab1-401a-4112-a3a6-6b71258fad0f",
+  "id": "c8905e45-0225-463f-96e9-67eec6efbdb9",
   "prevId": "f3c85965-3cdb-4246-bdd9-e61d9bfb73cc",
   "tables": {
     "alert_settings": {
@@ -236,13 +236,7 @@
           "default": "(now())"
         }
       },
-      "indexes": {
-        "metric_readings_metric_attempted_idx": {
-          "name": "metric_readings_metric_attempted_idx",
-          "columns": ["metricId", "attemptedAt"],
-          "isUnique": false
-        }
-      },
+      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "metric_readings_id": {
@@ -620,14 +614,6 @@
           "notNull": true,
           "autoincrement": false,
           "default": "'user'"
-        },
-        "manualPaidAccess": {
-          "name": "manualPaidAccess",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
         },
         "createdAt": {
           "name": "createdAt",

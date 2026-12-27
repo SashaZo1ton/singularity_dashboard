@@ -1,5 +1,4 @@
 import {
-  index,
   double,
   int,
   mysqlEnum,
@@ -9,6 +8,7 @@ import {
   varchar,
   boolean,
   json,
+  index,
   uniqueIndex,
 } from "drizzle-orm/mysql-core";
 
@@ -109,6 +109,28 @@ export const newsArticles = mysqlTable("news_articles", {
 export type NewsArticle = typeof newsArticles.$inferSelect;
 export type InsertNewsArticle = typeof newsArticles.$inferInsert;
 
+/** A private read-later list, scoped to the user who saved each article. */
+export const newsBookmarks = mysqlTable(
+  "news_bookmarks",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    userId: int("userId").notNull(),
+    articleId: int("articleId").notNull(),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  table => ({
+    userIndex: index("news_bookmarks_user_idx").on(table.userId),
+    articleIndex: index("news_bookmarks_article_idx").on(table.articleId),
+    userArticleUnique: uniqueIndex("news_bookmarks_user_article_uq").on(
+      table.userId,
+      table.articleId
+    ),
+  })
+);
+
+export type NewsBookmark = typeof newsBookmarks.$inferSelect;
+export type InsertNewsBookmark = typeof newsBookmarks.$inferInsert;
+
 /**
  * Breakthrough alerts table for tracking detected breakthrough news
  */
@@ -205,28 +227,19 @@ export type InsertMetricValue = typeof metricValues.$inferInsert;
  * Rejections are the interesting rows: a source that starts failing validation
  * is how a silently redesigned page announces itself.
  */
-export const metricReadings = mysqlTable(
-  "metric_readings",
-  {
-    id: int("id").autoincrement().primaryKey(),
-    metricId: varchar("metricId", { length: 64 }).notNull(),
-    /** Raw extracted number before scaling; null when extraction itself failed. */
-    rawValue: double("rawValue"),
-    /** Post-scale value, null unless the reading was accepted. */
-    value: double("value"),
-    accepted: boolean("accepted").default(false).notNull(),
-    /** Why a reading was rejected, or the failure that prevented one. */
-    reason: text("reason"),
-    source: varchar("source", { length: 128 }).notNull(),
-    attemptedAt: timestamp("attemptedAt").defaultNow().notNull(),
-  },
-  table => [
-    index("metric_readings_metric_attempted_idx").on(
-      table.metricId,
-      table.attemptedAt
-    ),
-  ]
-);
+export const metricReadings = mysqlTable("metric_readings", {
+  id: int("id").autoincrement().primaryKey(),
+  metricId: varchar("metricId", { length: 64 }).notNull(),
+  /** Raw extracted number before scaling; null when extraction itself failed. */
+  rawValue: double("rawValue"),
+  /** Post-scale value, null unless the reading was accepted. */
+  value: double("value"),
+  accepted: boolean("accepted").default(false).notNull(),
+  /** Why a reading was rejected, or the failure that prevented one. */
+  reason: text("reason"),
+  source: varchar("source", { length: 128 }).notNull(),
+  attemptedAt: timestamp("attemptedAt").defaultNow().notNull(),
+});
 
 export type MetricReading = typeof metricReadings.$inferSelect;
 export type InsertMetricReading = typeof metricReadings.$inferInsert;

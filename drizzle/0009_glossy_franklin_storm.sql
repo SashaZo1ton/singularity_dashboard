@@ -1,0 +1,2 @@
+DROP INDEX `metric_readings_metric_attempted_idx` ON `metric_readings`;--> statement-breakpoint
+ALTER TABLE `metric_values` MODIFY COLUMN `updatedAt` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP;

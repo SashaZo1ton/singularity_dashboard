@@ -38,12 +38,13 @@ export const SINGULARITY_DATA = {
   },
   compute: {
     flopCost: getMetric("compute", "FLOP Cost").current,
+    globalCompute: getMetric("compute", "Global AI Compute").current,
     // Display only: NVIDIA's share of the accelerator market, which is a
     // narrower quantity than the index's "GPU Market Maturity" metric.
     nvidiaShare: 84,
     topClusters: [
       { name: "xAI Colossus", size: 200000, type: "H100/H200", heat: 98 },
-      { name: "Meta Llama", size: 150000, type: "H100/H200", heat: 95 },
+      { name: "Meta Llama", size: 80000, type: "H100/H200", heat: 95 },
       { name: "Google TPU v6", size: 130000, type: "TPU v6", heat: 93 },
       { name: "Microsoft Eagle", size: 110000, type: "H100/GB200", heat: 89 },
       { name: "OpenAI Stargate", size: 100000, type: "GB200", heat: 87 },
@@ -102,7 +103,7 @@ export const SINGULARITY_DATA = {
     ai: {
       title: "Artificial Intelligence Evolution",
       description:
-        "March 14, 2026: GPT-5.4 Chat released — sets new SWE-bench record at 85.2%, GPQA Diamond 95.8%. Gemini 3.1 Pro achieves 77.1% on ARC-AGI-2 (doubling previous best). Claude Sonnet 5 maintains coding leadership at 83.5%. Llama 4 Maverick enters frontier tier. Morgan Stanley warns massive AI breakthrough coming H1 2026.",
+        "August 16, 2026: ARC Prize Results lists GPT-5.6 Sol at 92.5% on ARC-AGI-2 (result dated July 9). GPT-5.4 Chat remains at 85.2% on SWE-bench and 95.8% on GPQA Diamond. Frontier-model labels are context; index inputs are shown with verification dates in the SRI ledger.",
       history: [
         { year: "2020", event: "GPT-3 Release", metric: "175B Params" },
         { year: "2022", event: "ChatGPT Launch", metric: "RLHF Integration" },
@@ -116,12 +117,15 @@ export const SINGULARITY_DATA = {
         {
           year: "2026",
           event: "GPT-5.4 / Gemini 3.1 / Llama 4",
-          metric: "85.2% SWE-bench, ARC-AGI 77.1%",
+          metric: "85.2% SWE-bench, ARC-AGI-2 92.5%",
         },
       ],
       metrics: [
         { label: "Coding Leader", value: "GPT-5.4 Chat (85.2% SWE-bench)" },
-        { label: "ARC-AGI-2 Leader", value: "Gemini 3.1 Pro (77.1%)" },
+        {
+          label: "ARC-AGI-2 Leader",
+          value: "GPT-5.6 Sol (92.5%, ARC Prize Results)",
+        },
         { label: "GPQA Diamond", value: "GPT-5.4 Chat (95.8%)" },
       ],
       chartData: {
@@ -216,9 +220,12 @@ export const SINGULARITY_DATA = {
         },
       ],
       metrics: [
-        { label: "Q-Factor Record", value: "4.2 (NIF + EAST)" },
+        {
+          label: "NIF target gain",
+          value: "4.2 (experimental, not plant net energy)",
+        },
         { label: "ITER Progress", value: "Module 5 installed (Mar 7)" },
-        { label: "Cumulative Investment", value: "$11.2B+ (growing)" },
+        { label: "Cumulative Investment", value: "$14.24B (FIA 2026)" },
       ],
       chartData: {
         labels: ["2014", "2021", "2022", "2023", "2024", "2025", "2026"],

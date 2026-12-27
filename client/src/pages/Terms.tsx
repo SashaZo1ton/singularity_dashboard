@@ -39,9 +39,9 @@ export default function Terms() {
         end of the period you have paid for, and you are not charged again.
       </Section>
       <Section title="Refunds">
-        [Proposed: you can ask for a full refund within 14 days of your first
-        payment by writing to the address above.] This does not limit any refund
-        right the law gives you.
+        You can ask for a full refund within 14 days of your first payment by
+        writing to the address above. This does not limit any refund right the
+        law gives you.
       </Section>
       <Section title="What the index is, and is not">
         The index and its dates are estimates built from public data and a

@@ -68,15 +68,29 @@
     {
       "idx": 9,
       "version": "5",
-      "when": 1798351703765,
-      "tag": "0009_manual_paid_access",
+      "when": 1786851697868,
+      "tag": "0009_glossy_franklin_storm",
       "breakpoints": true
     },
     {
       "idx": 10,
       "version": "5",
-      "when": 1798352045319,
-      "tag": "0010_subscriptions",
+      "when": 1786852316235,
+      "tag": "0010_melted_rawhide_kid",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "5",
+      "when": 1798354525352,
+      "tag": "0011_manual_paid_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "5",
+      "when": 1798354723622,
+      "tag": "0012_subscriptions",
       "breakpoints": true
     }
   ]

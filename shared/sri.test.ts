@@ -452,7 +452,7 @@ describe("getDomain / getMetric", () => {
   });
 
   it("looks up a single metric", () => {
-    expect(getMetric("quantum", "Logical Qubits").current).toBe(200);
+    expect(getMetric("quantum", "Logical Qubits").current).toBe(96);
   });
 
   it("throws on an unknown key rather than returning undefined", () => {

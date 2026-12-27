@@ -40,7 +40,7 @@ export function ScenarioSwitcher({
     <div className="flex flex-col items-center gap-1.5 sm:gap-2 w-full">
       {/* Scenario selector buttons */}
       <div
-        className="flex items-center gap-0 rounded-full border border-cyan-500/20 bg-[#050A14]/80 backdrop-blur-sm overflow-hidden"
+        className="flex w-full max-w-[340px] items-center justify-center gap-0 rounded-full border border-cyan-500/20 bg-[#050A14]/80 backdrop-blur-sm overflow-hidden"
         style={{
           boxShadow:
             "0 0 15px rgba(0, 240, 255, 0.05), inset 0 0 10px rgba(0, 240, 255, 0.02)",
@@ -61,7 +61,7 @@ export function ScenarioSwitcher({
               }}
               onMouseLeave={() => setHoveredScenario(null)}
               className={`
-                relative px-2.5 sm:px-4 py-1 sm:py-1.5 text-[7px] sm:text-[9px] uppercase tracking-[0.15em] font-bold
+                relative min-w-0 flex-1 px-1.5 sm:px-4 py-1 sm:py-1.5 text-[7px] sm:text-[9px] uppercase tracking-[0.08em] sm:tracking-[0.15em] font-bold
                 transition-all duration-300 cursor-pointer
                 ${
                   isActive
@@ -109,7 +109,7 @@ export function ScenarioSwitcher({
 
       {/* Scenario details tooltip */}
       {displayEstimate && (
-        <div className="flex items-center gap-2 sm:gap-3 text-[6px] sm:text-[7px] tracking-wider transition-all duration-300">
+        <div className="flex max-w-full flex-wrap items-center justify-center gap-1.5 sm:gap-3 text-[6px] sm:text-[7px] tracking-wider transition-all duration-300">
           <span
             className="uppercase font-bold"
             style={{

@@ -22,6 +22,9 @@ vi.mock("./_core/notification", () => ({
   notifyOwner: vi.fn().mockResolvedValue(true),
 }));
 vi.mock("./db", () => ({ getDb: vi.fn().mockResolvedValue(null) }));
+vi.mock("./metrics/ingest", () => ({
+  ingestAllMetrics: vi.fn().mockResolvedValue({ results: [] }),
+}));
 
 type ProcedurePath = string;
 
@@ -48,6 +51,28 @@ const OWNER_ONLY: Route[] = [
   // Makes outbound requests to third-party publishers and writes the values
   // that drive the index.
   { path: "metrics.refresh" },
+  {
+    path: "metrics.manualUpdate",
+    input: {
+      metricId: "arc_agi_2",
+      value: 92.5,
+      source: "ARC Prize",
+      sourceUrl: "https://arcprize.org/results",
+    },
+  },
+];
+
+/** Personal actions. A session is required, but an admin role is not. */
+const USER_ONLY: Route[] = [
+  { path: "bookmarks.list", input: { limit: 10 } },
+  { path: "bookmarks.ids" },
+  { path: "bookmarks.add", input: { articleId: 1 } },
+  { path: "bookmarks.remove", input: { articleId: 1 } },
+  { path: "billing.subscription" },
+  { path: "billing.checkout", input: { interval: "month" } },
+  { path: "billing.cancel" },
+  { path: "billing.resume" },
+  { path: "billing.portal" },
 ];
 
 /** Must stay reachable without a session — this is a public dashboard. */
@@ -78,15 +103,6 @@ const PUBLIC_READS: Route[] = [
 const METERED_PUBLIC: ProcedurePath[] = [
   "jarvis.askText",
   "jarvis.processVoice",
-];
-
-/** Any signed-in user, acting on their own data. */
-const SIGNED_IN: Route[] = [
-  { path: "billing.subscription" },
-  { path: "billing.checkout", input: { interval: "month" } },
-  { path: "billing.cancel" },
-  { path: "billing.resume" },
-  { path: "billing.portal" },
 ];
 
 /** Session lifecycle and liveness — no side effects worth protecting. */
@@ -165,6 +181,23 @@ describe("owner-only procedures", () => {
   });
 });
 
+describe("signed-in user procedures", () => {
+  it.each(USER_ONLY)("$path rejects an anonymous caller", async route => {
+    await expect(invoke(null, route)).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+  });
+
+  it.each(USER_ONLY)("$path admits a signed-in visitor", async route => {
+    try {
+      await invoke(visitor, route);
+    } catch (error) {
+      expect(codeOf(error)).not.toBe("FORBIDDEN");
+      expect(codeOf(error)).not.toBe("UNAUTHORIZED");
+    }
+  });
+});
+
 describe("public reads", () => {
   it.each(PUBLIC_READS)("$path is reachable anonymously", async route => {
     try {
@@ -176,29 +209,12 @@ describe("public reads", () => {
   });
 });
 
-describe("signed-in procedures", () => {
-  it.each(SIGNED_IN)("$path rejects an anonymous caller", async route => {
-    await expect(invoke(null, route)).rejects.toMatchObject({
-      code: "UNAUTHORIZED",
-    });
-  });
-
-  it.each(SIGNED_IN)("$path admits an ordinary user", async route => {
-    try {
-      await invoke(visitor, route);
-    } catch (error) {
-      expect(codeOf(error)).not.toBe("FORBIDDEN");
-      expect(codeOf(error)).not.toBe("UNAUTHORIZED");
-    }
-  });
-});
-
 describe("router coverage", () => {
   it("classifies every procedure in the router", () => {
     const classified = new Set<ProcedurePath>([
       ...OWNER_ONLY.map(r => r.path),
+      ...USER_ONLY.map(r => r.path),
       ...PUBLIC_READS.map(r => r.path),
-      ...SIGNED_IN.map(r => r.path),
       ...METERED_PUBLIC,
       ...UNGUARDED,
     ]);
