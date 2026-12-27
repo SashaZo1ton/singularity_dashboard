@@ -52,7 +52,7 @@ export default function Account() {
               <Row label="Name">{user.name || "Not provided"}</Row>
               <Row label="Email">{user.email || "Not provided"}</Row>
               <Row label="Plan">{user.plan === "paid" ? "Pro" : "Free"}</Row>
-              <Row label="JARVIS voice questions">
+              <Row label="Voice questions">
                 {JARVIS_LIMITS[user.plan].voice.limit} per{" "}
                 {JARVIS_LIMITS[user.plan].voice.per}
               </Row>

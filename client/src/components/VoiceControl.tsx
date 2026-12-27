@@ -1,9 +1,14 @@
 import { useState, useEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
+import { Link } from "wouter";
 import { Mic, Loader2, Volume2, X, Radio, CircleOff } from "lucide-react";
 import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
 import { useWakeWord } from "@/hooks/useWakeWord";
 import { trpc } from "@/lib/trpc";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
+import { useSession } from "@/hooks/useSession";
+import { ASSISTANT_NAME } from "@shared/assistant";
+import { JARVIS_LIMITS } from "@shared/plans";
 
 /**
  * Bar heights for the idle "listening for wake word" indicator, in px.
@@ -20,6 +25,9 @@ const IDLE_BAR_HEIGHTS = [10, 16, 12, 18, 9];
 const LEVEL_BAR_PROFILE = [
   0.35, 0.55, 0.78, 0.94, 1.0, 0.88, 0.72, 0.9, 0.98, 0.7, 0.5, 0.32,
 ];
+
+const freeVoice = JARVIS_LIMITS.free.voice;
+const paidVoice = JARVIS_LIMITS.paid.voice;
 
 interface VoiceControlProps {
   onResponse?: (response: string) => void;
@@ -43,6 +51,8 @@ export function VoiceControl({
     null
   );
   const [lastResponse, setLastResponse] = useState<string | null>(null);
+  const [isLimitReached, setIsLimitReached] = useState(false);
+  const { user } = useSession();
   const [showPanel, setShowPanel] = useState(false);
   const [wakeWordEnabled, setWakeWordEnabled] = useState(false);
   const [selectedModel, setSelectedModel] = useState<
@@ -69,6 +79,7 @@ export function VoiceControl({
   } = useWakeWord(handleWakeWordDetected);
 
   const processVoiceMutation = trpc.jarvis.processVoice.useMutation({
+    onMutate: () => setIsLimitReached(false),
     onSuccess: data => {
       setLastTranscription(data.transcription);
       setLastResponse(data.response);
@@ -89,7 +100,12 @@ export function VoiceControl({
     onError: error => {
       console.error("Voice processing error:", error);
       setIsProcessing(false);
-      setLastResponse(`Error: ${error.message}`);
+      // Subscribers get the server's message: there is no larger plan to offer.
+      if (error.data?.code === "TOO_MANY_REQUESTS" && user?.plan !== "paid") {
+        setIsLimitReached(true);
+      } else {
+        setLastResponse(`Error: ${error.message}`);
+      }
 
       if (wakeWordEnabled) {
         setTimeout(() => {
@@ -118,6 +134,7 @@ export function VoiceControl({
     } else if (state === "idle" && !isProcessing) {
       setLastTranscription(null);
       setLastResponse(null);
+      setIsLimitReached(false);
       setShowPanel(true);
 
       if (wakeWordEnabled) {
@@ -248,8 +265,8 @@ export function VoiceControl({
         `}
         title={
           wakeWordEnabled
-            ? 'Disable "Hey JARVIS" (listening)'
-            : 'Enable "Hey JARVIS" wake word'
+            ? `Stop listening for "${ASSISTANT_NAME}"`
+            : `Listen for "${ASSISTANT_NAME}"`
         }
       >
         {wakeWordEnabled ? (
@@ -285,7 +302,7 @@ export function VoiceControl({
         title={
           state === "recording"
             ? "Click to stop"
-            : "Click or hold Space to ask JARVIS"
+            : `Click or hold Space to ask ${ASSISTANT_NAME}`
         }
       >
         {isProcessing ? (
@@ -315,161 +332,184 @@ export function VoiceControl({
         )}
       </button>
 
-      {/* Expanded Panel - Full width on mobile */}
-      {showPanel && (
-        <div className="fixed sm:absolute bottom-0 sm:bottom-full left-0 sm:left-auto right-0 sm:right-0 sm:mb-2 w-full sm:w-80 sm:max-w-[90vw] bg-[#050A14]/98 sm:bg-[#050A14]/95 border-t sm:border border-cyan-500/30 sm:rounded-lg backdrop-blur-md shadow-xl overflow-hidden z-50">
-          {/* Header */}
-          <div className="flex items-center justify-between px-3 sm:px-3 py-2.5 sm:py-2 border-b border-cyan-500/20 bg-cyan-950/30">
-            <div className="flex items-center gap-2 flex-1 min-w-0">
-              <div
-                className={`w-2 h-2 rounded-full flex-shrink-0 ${
-                  state === "recording"
-                    ? "bg-red-500 animate-pulse"
+      {/* A sheet on phones, a card under the header elsewhere. Rendered into the
+          body because the header's backdrop filter would otherwise become its
+          frame of reference and push it off the screen. */}
+      {showPanel &&
+        createPortal(
+          <div className="fixed bottom-0 sm:bottom-auto sm:top-20 left-0 sm:left-auto right-0 sm:right-4 w-full sm:w-80 bg-[#050A14]/98 sm:bg-[#050A14]/95 border-t sm:border border-cyan-500/30 sm:rounded-lg backdrop-blur-md shadow-xl overflow-hidden z-50">
+            {/* Header */}
+            <div className="flex items-center justify-between px-3 sm:px-3 py-2.5 sm:py-2 border-b border-cyan-500/20 bg-cyan-950/30">
+              <div className="flex items-center gap-2 flex-1 min-w-0">
+                <div
+                  className={`w-2 h-2 rounded-full flex-shrink-0 ${
+                    state === "recording"
+                      ? "bg-red-500 animate-pulse"
+                      : isProcessing
+                        ? "bg-yellow-500 animate-pulse"
+                        : isSpeaking
+                          ? "bg-green-500 animate-pulse"
+                          : isWakeWordListening
+                            ? "bg-green-500"
+                            : "bg-cyan-500"
+                  }`}
+                />
+                <span className="text-[10px] sm:text-[10px] text-cyan-400 tracking-widest font-bold truncate">
+                  {state === "recording"
+                    ? "LISTENING..."
                     : isProcessing
-                      ? "bg-yellow-500 animate-pulse"
+                      ? "PROCESSING..."
                       : isSpeaking
-                        ? "bg-green-500 animate-pulse"
+                        ? "SPEAKING"
                         : isWakeWordListening
-                          ? "bg-green-500"
-                          : "bg-cyan-500"
-                }`}
-              />
-              <span className="text-[10px] sm:text-[10px] text-cyan-400 tracking-widest font-bold truncate">
-                {state === "recording"
-                  ? "LISTENING..."
-                  : isProcessing
-                    ? "PROCESSING..."
-                    : isSpeaking
-                      ? "JARVIS SPEAKING"
-                      : isWakeWordListening
-                        ? 'AWAITING "HEY JARVIS"'
-                        : "JARVIS READY"}
-              </span>
-              {/* Model Selector */}
-              <select
-                value={selectedModel}
-                onChange={e =>
-                  setSelectedModel(
-                    e.target.value as "gpt" | "gemini" | "claude"
-                  )
-                }
-                disabled={state === "recording" || isProcessing}
-                className="ml-auto text-[9px] px-2 py-0.5 rounded bg-cyan-950/50 border border-cyan-500/30 text-cyan-300 hover:bg-cyan-950/70 disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
-                title="Select AI Model"
+                          ? "AWAITING WAKE WORD"
+                          : ASSISTANT_NAME}
+                </span>
+                {/* Model Selector */}
+                <select
+                  value={selectedModel}
+                  onChange={e =>
+                    setSelectedModel(
+                      e.target.value as "gpt" | "gemini" | "claude"
+                    )
+                  }
+                  disabled={state === "recording" || isProcessing}
+                  className="ml-auto text-[9px] px-2 py-0.5 rounded bg-cyan-950/50 border border-cyan-500/30 text-cyan-300 hover:bg-cyan-950/70 disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
+                  title="Select AI Model"
+                >
+                  <option value="gemini">Gemini 3 Flash</option>
+                  <option value="gpt">GPT-5.2 Instant</option>
+                  <option value="claude">Claude 3.5 Sonnet</option>
+                </select>
+              </div>
+              <button
+                onClick={handleCancel}
+                className="p-1.5 sm:p-1 hover:bg-cyan-500/20 rounded transition-colors ml-2 active:scale-95"
               >
-                <option value="gemini">Gemini 3 Flash</option>
-                <option value="gpt">GPT-5.2 Instant</option>
-                <option value="claude">Claude 3.5 Sonnet</option>
-              </select>
+                <X className="w-5 h-5 sm:w-4 sm:h-4 text-cyan-500" />
+              </button>
             </div>
-            <button
-              onClick={handleCancel}
-              className="p-1.5 sm:p-1 hover:bg-cyan-500/20 rounded transition-colors ml-2 active:scale-95"
-            >
-              <X className="w-5 h-5 sm:w-4 sm:h-4 text-cyan-500" />
-            </button>
-          </div>
 
-          {/* Content */}
-          <div className="p-3 sm:p-3 space-y-3 max-h-[50vh] sm:max-h-60 overflow-y-auto overscroll-contain">
-            {/* Wake Word Status */}
-            {wakeWordEnabled &&
-              isWakeWordListening &&
-              !state &&
-              !isProcessing &&
-              !isSpeaking && (
-                <div className="flex items-center justify-center gap-2 py-2">
-                  <div className="flex gap-1">
-                    {IDLE_BAR_HEIGHTS.map((height, i) => (
-                      <div
-                        key={i}
-                        className="w-1 bg-green-400 rounded-full animate-pulse"
-                        style={{
-                          height: `${height}px`,
-                          animationDelay: `${i * 0.1}s`,
-                        }}
-                      />
-                    ))}
+            {/* Content */}
+            <div className="p-3 sm:p-3 space-y-3 max-h-[50vh] sm:max-h-60 overflow-y-auto overscroll-contain">
+              {/* Wake Word Status */}
+              {wakeWordEnabled &&
+                isWakeWordListening &&
+                !state &&
+                !isProcessing &&
+                !isSpeaking && (
+                  <div className="flex items-center justify-center gap-2 py-2">
+                    <div className="flex gap-1">
+                      {IDLE_BAR_HEIGHTS.map((height, i) => (
+                        <div
+                          key={i}
+                          className="w-1 bg-green-400 rounded-full animate-pulse"
+                          style={{
+                            height: `${height}px`,
+                            animationDelay: `${i * 0.1}s`,
+                          }}
+                        />
+                      ))}
+                    </div>
+                    <span className="text-xs text-green-400">
+                      Say "{ASSISTANT_NAME}"
+                    </span>
                   </div>
-                  <span className="text-xs text-green-400">
-                    Say "Hey JARVIS"...
-                  </span>
+                )}
+
+              {/* Recording Visualization */}
+              {state === "recording" && (
+                <div className="flex items-center justify-center gap-1 h-10 sm:h-8">
+                  {LEVEL_BAR_PROFILE.map((weight, i) => (
+                    <div
+                      key={i}
+                      className="w-1.5 sm:w-1 bg-cyan-400 rounded-full transition-all duration-75"
+                      style={{
+                        height: `${Math.max(4, audioLevel * 0.8 * weight)}px`,
+                        opacity: 0.5 + audioLevel / 200,
+                      }}
+                    />
+                  ))}
                 </div>
               )}
 
-            {/* Recording Visualization */}
-            {state === "recording" && (
-              <div className="flex items-center justify-center gap-1 h-10 sm:h-8">
-                {LEVEL_BAR_PROFILE.map((weight, i) => (
-                  <div
-                    key={i}
-                    className="w-1.5 sm:w-1 bg-cyan-400 rounded-full transition-all duration-75"
-                    style={{
-                      height: `${Math.max(4, audioLevel * 0.8 * weight)}px`,
-                      opacity: 0.5 + audioLevel / 200,
-                    }}
-                  />
-                ))}
-              </div>
-            )}
-
-            {/* Transcription */}
-            {lastTranscription && (
-              <div className="space-y-1">
-                <div className="text-[9px] text-cyan-500/70 tracking-widest">
-                  YOUR QUESTION
-                </div>
-                <p className="text-sm text-white/90 font-mono">
-                  {lastTranscription}
-                </p>
-              </div>
-            )}
-
-            {/* Response */}
-            {lastResponse && (
-              <div className="space-y-1">
-                <div className="text-[9px] text-cyan-500/70 tracking-widest">
-                  JARVIS RESPONSE
-                </div>
-                <p className="text-sm text-cyan-300 leading-relaxed">
-                  {lastResponse}
-                </p>
-              </div>
-            )}
-
-            {/* Error */}
-            {(error || wakeWordError) && (
-              <div className="text-sm text-red-400 bg-red-500/10 p-2 rounded border border-red-500/30">
-                {error || wakeWordError}
-              </div>
-            )}
-
-            {/* Hint */}
-            {state === "idle" &&
-              !lastResponse &&
-              !isProcessing &&
-              !isWakeWordListening && (
-                <div className="text-center text-[10px] text-cyan-500/50 space-y-1">
-                  <div className="hidden sm:block">
-                    Hold{" "}
-                    <kbd className="px-1.5 py-0.5 bg-cyan-500/20 rounded text-cyan-400">
-                      SPACE
-                    </kbd>{" "}
-                    or click mic
+              {/* Transcription */}
+              {lastTranscription && (
+                <div className="space-y-1">
+                  <div className="text-[9px] text-cyan-500/70 tracking-widest">
+                    YOUR QUESTION
                   </div>
-                  <div className="sm:hidden">Tap mic to ask JARVIS</div>
-                  <div>
-                    Enable <Radio className="w-3 h-3 inline" /> for "Hey JARVIS"
-                    activation
-                  </div>
+                  <p className="text-sm text-white/90 font-mono">
+                    {lastTranscription}
+                  </p>
                 </div>
               )}
-          </div>
 
-          {/* Mobile safe area padding */}
-          <div className="sm:hidden h-[env(safe-area-inset-bottom,0px)]"></div>
-        </div>
-      )}
+              {/* Response */}
+              {lastResponse && (
+                <div className="space-y-1">
+                  <div className="text-[9px] text-cyan-500/70 tracking-widest">
+                    RESPONSE
+                  </div>
+                  <p className="text-sm text-cyan-300 leading-relaxed">
+                    {lastResponse}
+                  </p>
+                </div>
+              )}
+
+              {isLimitReached && (
+                <div className="space-y-3 border border-cyan-500/30 p-3 text-sm text-white/90">
+                  <p>
+                    You have used your free questions: {freeVoice.limit} per{" "}
+                    {freeVoice.per}. Pro gives you up to {paidVoice.limit} every{" "}
+                    {paidVoice.per}.
+                  </p>
+                  <Link
+                    href="/pricing"
+                    className="inline-block border border-cyan-400/60 px-4 py-2 text-cyan-200 hover:bg-cyan-500/10 hover:text-white"
+                  >
+                    See Pro
+                  </Link>
+                </div>
+              )}
+
+              {/* Error */}
+              {(error || wakeWordError) && (
+                <div className="text-sm text-red-400 bg-red-500/10 p-2 rounded border border-red-500/30">
+                  {error || wakeWordError}
+                </div>
+              )}
+
+              {/* Hint */}
+              {state === "idle" &&
+                !lastResponse &&
+                !isLimitReached &&
+                !isProcessing &&
+                !isWakeWordListening && (
+                  <div className="text-center text-[10px] text-cyan-500/50 space-y-1">
+                    <div className="hidden sm:block">
+                      Hold{" "}
+                      <kbd className="px-1.5 py-0.5 bg-cyan-500/20 rounded text-cyan-400">
+                        SPACE
+                      </kbd>{" "}
+                      or click mic
+                    </div>
+                    <div className="sm:hidden">
+                      Tap mic to ask {ASSISTANT_NAME}
+                    </div>
+                    <div>
+                      Enable <Radio className="w-3 h-3 inline" /> to wake it by
+                      saying "{ASSISTANT_NAME}"
+                    </div>
+                  </div>
+                )}
+            </div>
+
+            {/* Mobile safe area padding */}
+            <div className="sm:hidden h-[env(safe-area-inset-bottom,0px)]"></div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
+import { ASSISTANT_NAME } from "@shared/assistant";
 import { type ScenarioEstimate } from "@shared/sri";
 
 // ─────────────────────────────────────────────────────────────
@@ -217,7 +218,7 @@ export function CountdownTimer({ estimate }: CountdownTimerProps) {
     return () => clearInterval(interval);
   }, [estimate.date, playTickSound]);
 
-  const handleAskJarvis = () => {
+  const handleAskGuide = () => {
     speakTime(timeLeft.years, timeLeft.days, timeLeft.hours, timeLeft.minutes);
   };
   const d1 = hovered ? "4s" : "20s";
@@ -549,14 +550,14 @@ export function CountdownTimer({ estimate }: CountdownTimerProps) {
       </svg>
       <button
         type="button"
-        onClick={handleAskJarvis}
+        onClick={handleAskGuide}
         onFocus={() => setHovered(true)}
         onBlur={() => setHovered(false)}
-        className="absolute left-1/2 top-[66%] min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 border border-cyan-400/45 bg-[#071725]/90 px-4 font-display text-[9px] font-bold tracking-[0.2em] text-cyan-200 transition-colors hover:border-cyan-300 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300"
-        aria-label="Ask JARVIS to read the current time to singularity. The first tap may enable audio."
-        title="Ask JARVIS — first tap may enable audio"
+        className="absolute left-1/2 top-[86%] whitespace-nowrap min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 border border-cyan-400/45 bg-[#071725]/90 px-4 font-display text-[9px] font-bold tracking-[0.2em] text-cyan-200 transition-colors hover:border-cyan-300 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300"
+        aria-label={`Ask ${ASSISTANT_NAME} to read the current time to singularity. The first tap may enable audio.`}
+        title={`Ask ${ASSISTANT_NAME} — first tap may enable audio`}
       >
-        ASK JARVIS
+        ASK {ASSISTANT_NAME}
       </button>
     </div>
   );

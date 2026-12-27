@@ -18,7 +18,8 @@ const TEN_MINUTES = { windowMs: 10 * 60 * 1000, per: "10 minutes" };
 const DAY = { windowMs: 24 * 60 * 60 * 1000, per: "day" };
 
 /**
- * JARVIS questions allowed per plan. Each one bills the project owner; voice
+ * Assistant questions allowed per plan. "Jarvis" is its former name, kept in
+ * identifiers and API paths; visitors see `ASSISTANT_NAME`. Each one bills the project owner; voice
  * also costs an upload and a transcription, so it is stricter. Voice is the
  * only kind the UI offers, and the one the paid plan is sold on.
  */

@@ -9,13 +9,12 @@ import { transcribeAudio } from "../_core/voiceTranscription";
 import { invokeLLM } from "../_core/llm";
 import { invokeGemini } from "../_core/gemini";
 import { invokeClaude } from "../_core/claude";
-import { storagePut } from "../storage";
 import { buildLiveJarvisSystemPrompt } from "../jarvisPrompt";
 
 /**
  * Upload ceiling for a voice question. A spoken question is seconds long; at
  * Opus bitrates 4 MB is minutes of audio, so this is generous while keeping a
- * single anonymous request from allocating a large buffer or filling storage.
+ * single anonymous request from allocating a large buffer.
  */
 const MAX_AUDIO_BYTES = 4 * 1024 * 1024;
 /** Base64 inflates by 4/3, plus padding. Checked before we decode. */
@@ -98,16 +97,9 @@ export const jarvisRouter = router({
       }
 
       try {
-        const extension = input.mimeType.includes("webm") ? "webm" : "mp3";
-        const fileKey = `jarvis-audio/${Date.now()}.${extension}`;
-        const { url: audioUrl } = await storagePut(
-          fileKey,
-          audioBuffer,
-          input.mimeType
-        );
-
         const transcription = await transcribeAudio({
-          audioUrl,
+          audio: audioBuffer,
+          mimeType: input.mimeType,
           language: "ru",
           prompt:
             "Transcribe the user question about AI, singularity, technology, compute, robotics, or fusion energy.",

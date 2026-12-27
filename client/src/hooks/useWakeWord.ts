@@ -13,13 +13,14 @@ export type WakeWordState =
 
 // Supported wake words (case-insensitive matching)
 const WAKE_WORDS = [
-  "hey jarvis",
-  "хей джарвис",
-  "эй джарвис",
-  "jarvis",
-  "джарвис",
-  "ok jarvis",
-  "окей джарвис",
+  "singularity guide",
+  "hey guide",
+  "ok guide",
+  "okay guide",
+  "сингулярити гайд",
+  "хей гайд",
+  "эй гайд",
+  "окей гайд",
 ];
 
 // Error types that should trigger auto-retry

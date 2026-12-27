@@ -91,7 +91,7 @@ Optimistic (target 85%, 1.5x growth), Base (95%, 1.0x) and Conservative
 - Live news aggregation from 30 curated RSS sources across six categories,
   scored for credibility on a four-tier scale
 - Automatic breakthrough detection with severity scoring
-- JARVIS voice assistant answering questions about the tracked domains
+- SINGULARITY GUIDE voice assistant answering questions about the tracked domains
 - Scenario switching with a live countdown
 
 ## Source

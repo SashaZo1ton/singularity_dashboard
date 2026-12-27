@@ -337,7 +337,7 @@ export function useAudioEngine() {
     // Duck music for voice
     duckMusic();
 
-    // Play JARVIS system init voice
+    // Play the startup announcement
     const audio = new Audio("/audio/system_init.wav");
     audio.volume = 0.8;
 

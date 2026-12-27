@@ -9,6 +9,7 @@ import {
   PRICES_USD,
   type BillingInterval,
 } from "@shared/billing";
+import { ASSISTANT_NAME } from "@shared/assistant";
 import { JARVIS_LIMITS } from "@shared/plans";
 
 const primaryButton =
@@ -88,8 +89,8 @@ export default function Pricing() {
   return (
     <PageShell title="Pricing">
       <p className="mt-3 text-base">
-        The index is free to read. Pro lets you ask JARVIS, the voice assistant,
-        far more questions about it.
+        The index is free to read. Pro lets you ask {ASSISTANT_NAME}, the voice
+        assistant, far more questions about it.
       </p>
 
       {availability.data?.isTestMode && availability.data.canBuy && (
@@ -163,7 +164,8 @@ export default function Pricing() {
             <li>The index, scenarios and countdown</li>
             <li>News and breakthrough alerts</li>
             <li>
-              {freeVoice.limit} JARVIS voice questions per {freeVoice.per}
+              {freeVoice.limit} voice questions to {ASSISTANT_NAME} per{" "}
+              {freeVoice.per}
             </li>
           </ul>
         </section>
@@ -198,7 +200,7 @@ export default function Pricing() {
           <ul className="mt-4 space-y-2 text-sm">
             <li>Everything in Free</li>
             <li>
-              Up to {paidVoice.limit} JARVIS voice questions every{" "}
+              Up to {paidVoice.limit} voice questions to {ASSISTANT_NAME} every{" "}
               {paidVoice.per}
             </li>
             <li>Cancel any time and keep Pro until the period ends</li>

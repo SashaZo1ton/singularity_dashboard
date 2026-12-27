@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState, useMemo } from "react";
+import { Link } from "wouter";
 
 import { NewsFeed } from "@/components/NewsFeed";
 import { SINGULARITY_DATA } from "@/lib/data";
@@ -261,6 +262,13 @@ export default function Home() {
                 )}
               </button>
             </div>
+
+            <Link
+              href="/pricing"
+              className="hidden lg:flex h-9 items-center rounded-full border border-cyan-500/20 px-3 text-[10px] tracking-wider text-cyan-400/80 transition-colors hover:border-cyan-400/40 hover:bg-cyan-500/10"
+            >
+              PRICING
+            </Link>
 
             <AccountButton />
           </div>
@@ -1127,6 +1135,22 @@ export default function Home() {
           </div>
         </div>
       </main>
+
+      {/* Below `lg` the header has no room for this, and the page scrolls. */}
+      <nav
+        aria-label="Site"
+        className="lg:hidden relative z-10 flex justify-center gap-6 px-4 pt-4 pb-10 text-sm text-cyan-300"
+      >
+        <Link href="/pricing" className="py-2 underline hover:text-white">
+          Pricing
+        </Link>
+        <Link href="/terms" className="py-2 underline hover:text-white">
+          Terms
+        </Link>
+        <Link href="/privacy" className="py-2 underline hover:text-white">
+          Privacy
+        </Link>
+      </nav>
 
       {/* === FOOTER === */}
       <footer className="hidden sm:block fixed bottom-0 w-full p-2 text-center z-50 pointer-events-none">

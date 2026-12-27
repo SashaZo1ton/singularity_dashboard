@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { ASSISTANT_NAME } from "../shared/assistant";
 import { buildJarvisSystemPrompt } from "./jarvisPrompt";
 import { calculateSRI, SINGULARITY_THRESHOLDS } from "@shared/sri";
 
@@ -12,6 +13,12 @@ const NOW = new Date("2026-08-10T00:00:00.000Z");
  * literal that had drifted to numbers the dashboard never displayed.
  */
 describe("buildJarvisSystemPrompt", () => {
+  it("introduces the assistant by its current name only", () => {
+    const prompt = buildJarvisSystemPrompt(NOW);
+    expect(prompt).toContain(`You are ${ASSISTANT_NAME}`);
+    expect(prompt).not.toMatch(/jarvis|stark/i);
+  });
+
   it("quotes the index the dashboard computes", () => {
     expect(buildJarvisSystemPrompt(NOW)).toContain(`${calculateSRI()}%`);
   });

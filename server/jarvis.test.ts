@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, afterEach, beforeEach } from "vitest";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
 import { JARVIS_LIMITS } from "../shared/plans";
@@ -53,6 +53,8 @@ function caller() {
   };
   return appRouter.createCaller(ctx);
 }
+
+afterEach(() => vi.unstubAllGlobals());
 
 beforeEach(() => {
   resetRateLimits();
@@ -149,6 +151,28 @@ describe("jarvis.processVoice", () => {
         mimeType: "application/zip" as never,
       })
     ).rejects.toThrow();
+  });
+
+  it("transcribes the recording without storing it", async () => {
+    const sent: { url: string; body: FormData }[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: { body: FormData }) => {
+      sent.push({ url, body: init.body });
+      return Response.json({ text: "What is the index?", language: "en" });
+    });
+
+    const audio = Buffer.from("fake recording");
+    const result = await caller().jarvis.processVoice({
+      audioBase64: audio.toString("base64"),
+    });
+
+    expect(result.transcription).toBe("What is the index?");
+    expect(result.response).toBe("gemini answer");
+    // One request, to the transcription service: nothing went to storage.
+    expect(sent).toHaveLength(1);
+    expect(sent[0].url).toMatch(/\/v1\/audio\/transcriptions$/);
+    const file = sent[0].body.get("file") as File;
+    expect(file.name).toBe("audio.webm");
+    expect(Buffer.from(await file.arrayBuffer())).toEqual(audio);
   });
 
   it("rejects an empty payload", async () => {

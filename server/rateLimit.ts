@@ -1,5 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import type { Request } from "express";
+import { ASSISTANT_NAME } from "@shared/assistant";
 import { JARVIS_LIMITS, type JarvisRequestKind } from "@shared/plans";
 import { t } from "./_core/trpc";
 import { resolvePlan } from "./plan";
@@ -147,7 +148,7 @@ export function jarvisRateLimit(kind: JarvisRequestKind) {
     if (!result) {
       throw new TRPCError({
         code: "TOO_MANY_REQUESTS",
-        message: `JARVIS limit for the ${plan} plan reached: ${limit} ${kind} questions per ${per}. Try again later.`,
+        message: `${ASSISTANT_NAME} limit for the ${plan} plan reached: ${limit} ${kind} questions per ${per}. Try again later.`,
       });
     }
 

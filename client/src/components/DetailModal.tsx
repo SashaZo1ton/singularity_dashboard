@@ -210,7 +210,7 @@ export function DetailModal({ isOpen, onClose, data, type }: DetailModalProps) {
                       size={11}
                       className="sm:w-3 sm:h-3 group-hover:animate-pulse"
                     />
-                    <span className="hidden sm:inline">Ask JARVIS</span>
+                    <span className="hidden sm:inline">Read aloud</span>
                   </button>
                   <button
                     onClick={onClose}
