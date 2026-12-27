@@ -11,3 +11,9 @@ export const PRICES_USD: Record<BillingInterval, number> = {
   month: 9,
   year: 90,
 };
+
+/**
+ * Free days before the first charge, once per customer. Sent with every
+ * checkout, so this value wins over the trial set on the provider's product.
+ */
+export const TRIAL_DAYS = 7;

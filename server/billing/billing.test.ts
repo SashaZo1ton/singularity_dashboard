@@ -211,6 +211,38 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("with a database", () => {
     expect(await hasPaidAccess(1)).toBe(false);
   });
 
+  it("a trial opens access, and cancelling it closes access at its end", async () => {
+    const trial = {
+      status: "trialing",
+      current_period_end: at(7).toISOString(),
+    };
+    await send({ id: "e1", type: "subscription.created", data: trial });
+    expect(await hasPaidAccess(1, at(6))).toBe(true);
+    await send({
+      id: "e2",
+      type: "subscription.canceled",
+      timestamp: at(1),
+      data: { ...trial, cancel_at_period_end: true },
+    });
+    expect(await hasPaidAccess(1, at(6))).toBe(true);
+    expect(await hasPaidAccess(1, at(7))).toBe(false);
+  });
+
+  it("a trial whose first charge fails loses access", async () => {
+    await send({
+      id: "e1",
+      type: "subscription.created",
+      data: { status: "trialing", current_period_end: at(7).toISOString() },
+    });
+    await send({
+      id: "e2",
+      type: "subscription.past_due",
+      timestamp: at(7),
+      data: { status: "past_due", current_period_end: at(37).toISOString() },
+    });
+    expect(await hasPaidAccess(1, at(8))).toBe(false);
+  });
+
   it("cancellation keeps access until the paid period ends", async () => {
     await send({ id: "e1" });
     await send({
@@ -342,7 +374,23 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("with a database", () => {
       expect(providerCalls[0].body).toMatchObject({
         products: ["prod-year"],
         external_customer_id: "1",
+        trial_interval: "day",
+        trial_interval_count: 7,
       });
+    });
+
+    it("a returning customer is not offered a second trial", async () => {
+      const billing = await callerFor(1);
+      expect(await billing.availability()).toMatchObject({ trialDays: 7 });
+      await send({
+        id: "e1",
+        type: "subscription.revoked",
+        data: { status: "canceled", ended_at: at(0).toISOString() },
+      });
+      expect(await billing.availability()).toMatchObject({ trialDays: 0 });
+      await billing.checkout({ interval: "month" });
+      expect(providerCalls[0].body).toMatchObject({ allow_trial: false });
+      expect(providerCalls[0].body).not.toHaveProperty("trial_interval");
     });
 
     it("a subscriber cannot buy twice", async () => {
