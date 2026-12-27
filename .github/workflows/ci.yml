@@ -27,6 +27,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
+    # For the billing tests: exactly-once handling of payment events rests on
+    # real unique keys and transactions.
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+          MYSQL_DATABASE: billing_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1"
+          --health-interval 5s
+          --health-retries 20
+
     steps:
       - uses: actions/checkout@v4
 
@@ -60,6 +75,8 @@ jobs:
       - name: Test
         if: always()
         run: pnpm test
+        env:
+          TEST_DATABASE_URL: mysql://root@127.0.0.1:3306/billing_test
 
       # Catches anything that only breaks when bundled: a bad import, an env
       # placeholder Vite cannot resolve, or a server entry esbuild rejects.

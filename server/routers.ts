@@ -2,8 +2,10 @@ import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router } from "./_core/trpc";
+import { resolvePlan } from "./plan";
 import {
   alertsRouter,
+  billingRouter,
   newsRouter,
   jarvisRouter,
   dailyUpdateRouter,
@@ -18,6 +20,7 @@ export const appRouter = router({
   jarvis: jarvisRouter,
   dailyUpdate: dailyUpdateRouter,
   metrics: metricsRouter,
+  billing: billingRouter,
 
   auth: router({
     /**
@@ -25,13 +28,14 @@ export const appRouter = router({
      * field to decide whether to render owner-only controls; the server
      * enforces the same rule independently via `adminProcedure`.
      */
-    me: publicProcedure.query(({ ctx }) =>
+    me: publicProcedure.query(async ({ ctx }) =>
       ctx.user
         ? {
             id: ctx.user.id,
             name: ctx.user.name,
             email: ctx.user.email,
             role: ctx.user.role,
+            plan: await resolvePlan(ctx.user),
           }
         : null
     ),

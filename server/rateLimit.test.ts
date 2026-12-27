@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { JARVIS_LIMITS } from "../shared/plans";
 import {
   consume,
   rateLimitBucketCount,
@@ -166,42 +167,40 @@ describe("consume — the sweep", () => {
   });
 });
 
-describe("RATE_LIMITS — the configured budgets", () => {
-  it("prices voice below text, since it also costs an upload and a transcription", () => {
-    expect(RATE_LIMITS.jarvisVoice.limit).toBeLessThan(
-      RATE_LIMITS.jarvisText.limit
-    );
-  });
+describe("the configured budgets", () => {
+  const plans = Object.entries(JARVIS_LIMITS);
+  const perMinute = (o: { limit: number; windowMs: number }) =>
+    o.limit / (o.windowMs / 60_000);
 
-  it("keeps the metered budgets far below the read budget", () => {
-    // Reads are free to serve; LLM calls are not. If these ever converge, an
-    // anonymous visitor can spend the owner's budget at scraping speed.
-    const perMinute = (o: RateLimitOptions) => o.limit / (o.windowMs / 60_000);
+  it.each(plans)(
+    "prices voice below text on the %s plan, since it also costs an upload and a transcription",
+    (_plan, { text, voice }) => {
+      expect(perMinute(voice)).toBeLessThan(perMinute(text));
+    }
+  );
 
-    expect(perMinute(RATE_LIMITS.jarvisText)).toBeLessThan(
-      perMinute(RATE_LIMITS.read) / 10
-    );
-    expect(perMinute(RATE_LIMITS.jarvisVoice)).toBeLessThan(
-      perMinute(RATE_LIMITS.read) / 10
-    );
-  });
+  it.each(plans)(
+    "keeps the %s plan's metered budgets far below the read budget",
+    (_plan, { text, voice }) => {
+      // Reads are free to serve; LLM calls are not. If these ever converge, a
+      // caller can spend the owner's budget at scraping speed.
+      const ceiling = perMinute(RATE_LIMITS.read) / 10;
+      expect(perMinute(text)).toBeLessThan(ceiling);
+      expect(perMinute(voice)).toBeLessThan(ceiling);
+    }
+  );
 
   it("gives every budget a positive limit and window", () => {
-    for (const budget of Object.values(RATE_LIMITS)) {
+    const budgets = [
+      ...Object.values(RATE_LIMITS),
+      ...plans.flatMap(([, { text, voice }]) => [text, voice]),
+    ];
+    for (const budget of budgets) {
       expect(budget.limit).toBeGreaterThan(0);
       expect(budget.windowMs).toBeGreaterThan(0);
     }
   });
 
-  it("names each budget distinctly, or they would share a bucket", () => {
-    const names = Object.values(RATE_LIMITS).map(b => b.name);
-    expect(new Set(names).size).toBe(names.length);
-  });
-
-  it("actually enforces the JARVIS text budget end to end", () => {
-    for (let i = 0; i < RATE_LIMITS.jarvisText.limit; i++) {
-      expect(consume(RATE_LIMITS.jarvisText, "1.2.3.4")).not.toBeNull();
-    }
-    expect(consume(RATE_LIMITS.jarvisText, "1.2.3.4")).toBeNull();
-  });
+  // Enforcement of the JARVIS budgets end to end, and that text, voice, free
+  // and paid do not share a bucket, is covered in plan.test.ts.
 });

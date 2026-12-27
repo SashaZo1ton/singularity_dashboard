@@ -5,15 +5,21 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
 
 /**
- * 404 is loaded on demand. It is a whole page that almost no visitor reaches,
- * and keeping it in the entry chunk meant everyone paid for it.
+ * Everything but the dashboard is loaded on demand. These are whole pages most
+ * visitors never open, and in the entry chunk everyone would pay for them.
  */
 const NotFound = lazy(() => import("./pages/NotFound"));
+const Pricing = lazy(() => import("./pages/Pricing"));
+const Terms = lazy(() => import("./pages/Terms"));
+const Account = lazy(() => import("./pages/Account"));
 
 function Router() {
   return (
     <Switch>
       <Route path={"/"} component={Home} />
+      <Route path={"/pricing"} component={Pricing} />
+      <Route path={"/terms"} component={Terms} />
+      <Route path={"/account"} component={Account} />
       <Route path={"/404"} component={NotFound} />
       {/* Final fallback route */}
       <Route component={NotFound} />

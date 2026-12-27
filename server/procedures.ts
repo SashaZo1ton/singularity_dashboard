@@ -6,7 +6,10 @@
  * every route in `server/routers/` declares its intent at the call site:
  *
  *   publicReadProcedure  — anonymous, read-only, rate limited
- *   metered*Procedure    — anonymous but costs the owner money per call
+ *   metered*Procedure    — anonymous but costs the owner money per call;
+ *                          the budget is larger on the paid plan
+ *   signedInReadProcedure — the caller's own data
+ *   billingProcedure     — signed in, calls the payment provider
  *   adminProcedure       — mutates the pipeline, sends notifications,
  *                          deletes data or changes settings
  *
@@ -14,8 +17,12 @@
  * money, writes to the database or reaches the owner requires the admin role,
  * which is granted on login to OWNER_OPEN_ID (see `db.upsertUser`).
  */
-import { adminProcedure, publicProcedure } from "./_core/trpc";
-import { rateLimit, RATE_LIMITS } from "./rateLimit";
+import {
+  adminProcedure,
+  protectedProcedure,
+  publicProcedure,
+} from "./_core/trpc";
+import { jarvisRateLimit, rateLimit, RATE_LIMITS } from "./rateLimit";
 
 /** Anonymous read access. Rate limited only to blunt scraping. */
 export const publicReadProcedure = publicProcedure.use(
@@ -28,7 +35,7 @@ export const publicReadProcedure = publicProcedure.use(
  * so the budget is deliberately tight.
  */
 export const meteredTextProcedure = publicProcedure.use(
-  rateLimit(RATE_LIMITS.jarvisText)
+  jarvisRateLimit("text")
 );
 
 /**
@@ -36,7 +43,17 @@ export const meteredTextProcedure = publicProcedure.use(
  * accepts caller-supplied binary, so it gets the strictest budget.
  */
 export const meteredVoiceProcedure = publicProcedure.use(
-  rateLimit(RATE_LIMITS.jarvisVoice)
+  jarvisRateLimit("voice")
+);
+
+/** Reads of the caller's own data. Requires a session. */
+export const signedInReadProcedure = protectedProcedure.use(
+  rateLimit(RATE_LIMITS.read)
+);
+
+/** Purchase and cancellation. Each call reaches the payment provider. */
+export const billingProcedure = protectedProcedure.use(
+  rateLimit(RATE_LIMITS.billing)
 );
 
 export { adminProcedure };

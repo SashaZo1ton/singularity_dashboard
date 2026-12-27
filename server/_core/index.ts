@@ -6,6 +6,7 @@ import compression from "compression";
 import helmet from "helmet";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
+import { registerBillingWebhook } from "../billing/webhook";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
@@ -92,6 +93,9 @@ async function startServer() {
 
   // Shrinks the JS bundle and the news JSON payloads over the wire.
   app.use(compression());
+
+  // Before the JSON parser: signatures are checked against the raw body.
+  registerBillingWebhook(app);
 
   app.use(express.json({ limit: MAX_BODY_SIZE }));
   app.use(express.urlencoded({ limit: MAX_BODY_SIZE, extended: true }));
