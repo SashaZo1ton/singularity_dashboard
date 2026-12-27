@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, useMemo } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, useMemo } from "react";
 import { Link } from "wouter";
 
 import { NewsFeed } from "@/components/NewsFeed";
@@ -15,6 +15,8 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { BreakthroughToast } from "@/components/BreakthroughToast";
+import { AudioEngineProvider } from "@/components/AudioEngineProvider";
+import type { VoiceControlHandle } from "@/components/VoiceControl";
 import { AccountButton } from "@/components/AccountButton";
 import { UpdateStatus } from "@/components/UpdateStatus";
 import { IndexSummary } from "@/components/IndexSummary";
@@ -71,7 +73,17 @@ const PanelSkeleton = () => (
   </div>
 );
 
+/** The dashboard, with one audio engine shared by everything on it. */
 export default function Home() {
+  return (
+    <AudioEngineProvider>
+      <Dashboard />
+    </AudioEngineProvider>
+  );
+}
+
+function Dashboard() {
+  const assistantRef = useRef<VoiceControlHandle>(null);
   const {
     initAudio,
     musicVolume,
@@ -195,7 +207,7 @@ export default function Home() {
           {/* Right controls */}
           <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
             <Suspense fallback={null}>
-              <VoiceControl />
+              <VoiceControl ref={assistantRef} />
             </Suspense>
 
             <div className="hidden md:flex items-center gap-1.5">
@@ -386,7 +398,10 @@ export default function Home() {
             */}
             <div className="lg:absolute lg:inset-0 flex flex-col items-center justify-center py-3 lg:py-0 lg:pointer-events-none">
               <div className="px-2 sm:px-8 py-2 pointer-events-auto flex min-w-0 flex-col items-center gap-2 w-full max-w-[420px]">
-                <CountdownTimer estimate={activeEstimate} />
+                <CountdownTimer
+                  estimate={activeEstimate}
+                  onAsk={() => assistantRef.current?.toggle()}
+                />
                 <ScenarioSwitcher
                   activeScenario={activeScenario}
                   onScenarioChange={setActiveScenario}

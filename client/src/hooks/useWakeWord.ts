@@ -63,19 +63,19 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
   const getErrorMessage = useCallback((errorCode: string): string | null => {
     switch (errorCode) {
       case "network":
-        return "Ошибка сети. Проверьте подключение к интернету.";
+        return "The wake word needs an internet connection.";
       case "not-allowed":
-        return "Доступ к микрофону запрещён. Разрешите доступ в настройках браузера.";
+        return "The microphone is blocked. Allow it for this site in your browser settings.";
       case "audio-capture":
-        return "Не удалось получить доступ к микрофону.";
+        return "The microphone could not be started.";
       case "no-speech":
         return null; // Not an error, just silence
       case "aborted":
         return null; // Normal when stopping
       case "service-not-allowed":
-        return "Сервис распознавания речи недоступен.";
+        return "Speech recognition is not available in this browser.";
       default:
-        return `Ошибка распознавания: ${errorCode}`;
+        return `Speech recognition failed: ${errorCode}`;
     }
   }, []);
 
@@ -83,7 +83,7 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
   const initRecognition = useCallback((): SpeechRecognizer | null => {
     const Recognizer = getSpeechRecognizer();
     if (!Recognizer) {
-      setError("Web Speech API не поддерживается в этом браузере");
+      setError("This browser cannot listen for the wake word.");
       setState("error");
       return null;
     }
@@ -178,7 +178,7 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
         );
         setState("reconnecting");
         setError(
-          `Переподключение... (попытка ${retryCountRef.current}/${MAX_RETRY_ATTEMPTS})`
+          `Reconnecting (attempt ${retryCountRef.current} of ${MAX_RETRY_ATTEMPTS})`
         );
 
         restartTimeoutRef.current = setTimeout(() => {
@@ -248,7 +248,7 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
   const startListening = useCallback(() => {
     if (!getSpeechRecognizer()) {
       setError(
-        "Web Speech API не поддерживается в этом браузере. Используйте Chrome или Edge."
+        "This browser cannot listen for the wake word. Use Chrome or Edge."
       );
       setState("error");
       return;
@@ -280,7 +280,7 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
               setState("listening");
               setError(null);
             } catch (_e2) {
-              setError("Не удалось запустить распознавание речи");
+              setError("Speech recognition could not be started.");
               setState("error");
             }
           }

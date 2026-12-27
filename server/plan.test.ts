@@ -75,7 +75,7 @@ describe("paid JARVIS budget", () => {
     // Whitespace decodes to an empty clip: it spends budget, then is rejected
     // as BAD_REQUEST before anything is uploaded.
     const send = (user: User) =>
-      callerFor(user).jarvis.processVoice({ audioBase64: " " });
+      callerFor(user).jarvis.transcribeVoice({ audioBase64: " " });
 
     for (let i = 0; i < JARVIS_LIMITS.free.voice.limit; i++) {
       await expect(send(freeUser)).rejects.toMatchObject({
@@ -92,7 +92,7 @@ describe("paid JARVIS budget", () => {
     vi.useFakeTimers();
     try {
       const send = () =>
-        callerFor(freeUser).jarvis.processVoice({ audioBase64: " " });
+        callerFor(freeUser).jarvis.transcribeVoice({ audioBase64: " " });
       for (let i = 0; i < 5; i++) {
         await expect(send()).rejects.toMatchObject({ code: "BAD_REQUEST" });
       }
@@ -111,7 +111,7 @@ describe("paid JARVIS budget", () => {
     await ask(freeUser, JARVIS_LIMITS.free.text.limit);
 
     await expect(
-      callerFor(freeUser).jarvis.processVoice({ audioBase64: " " })
+      callerFor(freeUser).jarvis.transcribeVoice({ audioBase64: " " })
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 

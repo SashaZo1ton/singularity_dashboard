@@ -67,7 +67,11 @@ export const jarvisRouter = router({
       }
     }),
 
-  processVoice: meteredVoiceProcedure
+  /**
+   * Turns a spoken question into text. The page then sends the text to
+   * `askText`, so the visitor sees what was heard while the answer is written.
+   */
+  transcribeVoice: meteredVoiceProcedure
     .input(
       z.object({
         // Bound the string before decoding so an oversized payload is rejected
@@ -76,59 +80,44 @@ export const jarvisRouter = router({
         mimeType: z
           .enum(["audio/webm", "audio/mp4", "audio/mpeg", "audio/ogg"])
           .default("audio/webm"),
-        model: modelChoice.default("gemini"),
       })
     )
     .mutation(async ({ input }) => {
-      const audioBuffer = Buffer.from(input.audioBase64, "base64");
+      const audio = Buffer.from(input.audioBase64, "base64");
 
-      if (audioBuffer.length === 0) {
+      if (audio.length === 0) {
         throw new TRPCError({
           code: "BAD_REQUEST",
           message: "Audio payload is empty or not valid base64.",
         });
       }
 
-      if (audioBuffer.length > MAX_AUDIO_BYTES) {
+      if (audio.length > MAX_AUDIO_BYTES) {
         throw new TRPCError({
           code: "PAYLOAD_TOO_LARGE",
-          message: `Audio too large: ${(audioBuffer.length / 1024 / 1024).toFixed(1)}MB (max ${MAX_AUDIO_BYTES / 1024 / 1024}MB)`,
+          message: `Audio too large: ${(audio.length / 1024 / 1024).toFixed(1)}MB (max ${MAX_AUDIO_BYTES / 1024 / 1024}MB)`,
         });
       }
 
-      try {
-        const transcription = await transcribeAudio({
-          audio: audioBuffer,
-          mimeType: input.mimeType,
-          language: "ru",
-          prompt:
-            "Transcribe the user question about AI, singularity, technology, compute, robotics, or fusion energy.",
-        });
+      const transcription = await transcribeAudio({
+        audio,
+        mimeType: input.mimeType,
+        prompt:
+          "Transcribe the user question about AI, singularity, technology, compute, robotics, or fusion energy.",
+      });
 
-        if ("error" in transcription) {
-          throw new TRPCError({
-            code: "INTERNAL_SERVER_ERROR",
-            message: transcription.error,
-            cause: transcription,
-          });
-        }
-
-        const llmResponse = await invokeModel(input.model, transcription.text);
-
-        return {
-          success: true,
-          transcription: transcription.text,
-          response: readReply(llmResponse),
-          language: transcription.language,
-        };
-      } catch (error) {
-        if (error instanceof TRPCError) throw error;
+      if ("error" in transcription) {
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
-          message:
-            error instanceof Error ? error.message : "Voice processing failed",
-          cause: error,
+          message: transcription.error,
+          cause: transcription,
         });
       }
+
+      // Empty when nobody spoke; the page asks the visitor to try again.
+      return {
+        text: transcription.text.trim(),
+        language: transcription.language,
+      };
     }),
 });

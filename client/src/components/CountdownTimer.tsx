@@ -188,10 +188,12 @@ interface CountdownTimerProps {
    * with the number directly above it. One estimate, passed down.
    */
   estimate: ScenarioEstimate;
+  /** Starts a spoken question, or sends the one being spoken. */
+  onAsk: () => void;
 }
 
-export function CountdownTimer({ estimate }: CountdownTimerProps) {
-  const { playTickSound, speakTime } = useAudioEngine();
+export function CountdownTimer({ estimate, onAsk }: CountdownTimerProps) {
+  const { playTickSound } = useAudioEngine();
   const lastMinuteRef = useRef<number>(-1);
   const [hovered, setHovered] = useState(false);
 
@@ -218,9 +220,6 @@ export function CountdownTimer({ estimate }: CountdownTimerProps) {
     return () => clearInterval(interval);
   }, [estimate.date, playTickSound]);
 
-  const handleAskGuide = () => {
-    speakTime(timeLeft.years, timeLeft.days, timeLeft.hours, timeLeft.minutes);
-  };
   const d1 = hovered ? "4s" : "20s";
   const d2 = hovered ? "3s" : "14s";
   const d3 = hovered ? "2s" : "9s";
@@ -550,12 +549,16 @@ export function CountdownTimer({ estimate }: CountdownTimerProps) {
       </svg>
       <button
         type="button"
-        onClick={handleAskGuide}
+        onClick={event => {
+          // The page starts its music on the first click; this one opens the
+          // microphone instead.
+          event.stopPropagation();
+          onAsk();
+        }}
         onFocus={() => setHovered(true)}
         onBlur={() => setHovered(false)}
         className="absolute left-1/2 top-[86%] whitespace-nowrap min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 border border-cyan-400/45 bg-[#071725]/90 px-4 font-display text-[9px] font-bold tracking-[0.2em] text-cyan-200 transition-colors hover:border-cyan-300 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300"
-        aria-label={`Ask ${ASSISTANT_NAME} to read the current time to singularity. The first tap may enable audio.`}
-        title={`Ask ${ASSISTANT_NAME} — first tap may enable audio`}
+        title={`Ask ${ASSISTANT_NAME} a question by voice`}
       >
         ASK {ASSISTANT_NAME}
       </button>

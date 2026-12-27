@@ -105,7 +105,7 @@ The dashboard is public; the pipeline behind it is not.
 | Level          | Routes                                                                        | Rule                                                                          |
 | -------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | Public read    | `news.list/stats/sources`, `alerts.list/stats/keywords`, `dailyUpdate.status` | Anonymous, loosely rate limited                                               |
-| Metered public | `jarvis.askText`, `jarvis.processVoice`                                       | Anonymous, budget set by plan (`shared/plans.ts`) — each call bills the owner |
+| Metered public | `jarvis.askText`, `jarvis.transcribeVoice`                                    | Anonymous, budget set by plan (`shared/plans.ts`) — each call bills the owner |
 | Owner only     | Everything that crawls, enriches, deletes, notifies or changes settings       | Requires the `admin` role                                                     |
 
 Plans are `free` and `paid`. `server/plan.ts` is the only place that decides which one a caller is on; `users.manualPaidAccess` grants the paid plan by hand.
