@@ -21,6 +21,15 @@ export interface StoredMetric {
   source: string;
   sourceUrl: string;
   fetchedAt: Date;
+  /**
+   * How the value got here. Defaults to "automated" so the ingestion pipeline
+   * reads unchanged; only the owner panel writes "manual".
+   */
+  entryKind?: "automated" | "manual";
+  /** Who entered a manual value. */
+  enteredBy?: string | null;
+  /** Owner's note explaining a manual entry. */
+  note?: string | null;
 }
 
 /** Current automated values, keyed by metric id. */
@@ -41,6 +50,9 @@ export async function loadMetricOverlay(): Promise<
         source: row.source,
         sourceUrl: row.sourceUrl,
         fetchedAt: row.fetchedAt,
+        entryKind: row.entryKind,
+        enteredBy: row.enteredBy,
+        note: row.note,
       });
     }
   } catch (error) {
@@ -55,27 +67,52 @@ export async function saveMetricValue(entry: StoredMetric): Promise<boolean> {
   const db = await getDb();
   if (!db) return false;
 
+  const row = {
+    metricId: entry.metricId,
+    value: entry.value,
+    source: entry.source,
+    sourceUrl: entry.sourceUrl,
+    fetchedAt: entry.fetchedAt,
+    entryKind: entry.entryKind ?? ("automated" as const),
+    enteredBy: entry.enteredBy ?? null,
+    note: entry.note ?? null,
+  };
+
   try {
     await db
       .insert(metricValues)
-      .values({
-        metricId: entry.metricId,
-        value: entry.value,
-        source: entry.source,
-        sourceUrl: entry.sourceUrl,
-        fetchedAt: entry.fetchedAt,
-      })
+      .values(row)
       .onDuplicateKeyUpdate({
         set: {
-          value: entry.value,
-          source: entry.source,
-          sourceUrl: entry.sourceUrl,
-          fetchedAt: entry.fetchedAt,
+          value: row.value,
+          source: row.source,
+          sourceUrl: row.sourceUrl,
+          fetchedAt: row.fetchedAt,
+          entryKind: row.entryKind,
+          enteredBy: row.enteredBy,
+          note: row.note,
         },
       });
     return true;
   } catch (error) {
     console.error(`[Metrics] Failed to save ${entry.metricId}:`, error);
+    return false;
+  }
+}
+
+/**
+ * Drop the stored value for a metric, so the index falls back to its
+ * compiled-in default. The way to undo a manual entry.
+ */
+export async function clearMetricValue(metricId: MetricId): Promise<boolean> {
+  const db = await getDb();
+  if (!db) return false;
+
+  try {
+    await db.delete(metricValues).where(eq(metricValues.metricId, metricId));
+    return true;
+  } catch (error) {
+    console.error(`[Metrics] Failed to clear ${metricId}:`, error);
     return false;
   }
 }

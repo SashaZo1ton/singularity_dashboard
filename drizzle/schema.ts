@@ -183,6 +183,21 @@ export const metricValues = mysqlTable("metric_values", {
   source: varchar("source", { length: 128 }).notNull(),
   /** URL fetched, so a suspicious value can be traced back. */
   sourceUrl: varchar("sourceUrl", { length: 1024 }).notNull(),
+  /**
+   * How the value got here.
+   *
+   * Only an automated reading is machine-verified, and only machine
+   * verification upgrades a metric's provenance to "measured". Storing this
+   * explicitly rather than inferring it from `source` keeps that distinction
+   * from resting on a string comparison against a publisher name.
+   */
+  entryKind: mysqlEnum("entryKind", ["automated", "manual"])
+    .default("automated")
+    .notNull(),
+  /** Who entered a manual value; null for automated readings. */
+  enteredBy: varchar("enteredBy", { length: 128 }),
+  /** Optional note from the owner explaining a manual entry. */
+  note: varchar("note", { length: 512 }),
   /** When the value was successfully fetched and accepted. */
   fetchedAt: timestamp("fetchedAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

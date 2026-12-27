@@ -26,13 +26,13 @@ Key features:
 | Voice    | Whisper (transcription), Web Speech API (synthesis) |
 | Storage  | Manus Forge storage proxy                           |
 | Bundler  | Vite 7                                              |
-| Testing  | Vitest (455 tests)                                  |
+| Testing  | Vitest (485 tests)                                  |
 
 ## Project structure
 
 ```
 ├── client/src/
-│   ├── components/       # HUD panels, news feed, countdown, voice control
+│   ├── components/       # HUD panels, news feed, countdown, voice, owner panel
 │   ├── hooks/            # useAudioEngine, useSession, useVoiceRecorder, useWakeWord
 │   ├── contexts/         # ThemeContext
 │   ├── lib/              # data.ts (presentation), trpc client, utils
@@ -208,7 +208,7 @@ The news feed also tracks a **Cybersecurity** category. It is reported but delib
 
 ## Load speed
 
-The first paint costs **157 kB gzipped** across seven requests. What is _not_ in
+The first paint costs **158 kB gzipped** across seven requests. What is _not_ in
 that number is the point:
 
 | Kept off the critical path | gzip    | Loaded when                     |
@@ -216,6 +216,7 @@ that number is the point:
 | chart.js                   | 57.4 kB | a domain detail modal is opened |
 | framer-motion              | 25.2 kB | either modal is opened          |
 | 404 page                   | 0.8 kB  | an unknown route is visited     |
+| owner panel                | 4.1 kB  | the owner opens it              |
 
 Three rules keep it that way:
 

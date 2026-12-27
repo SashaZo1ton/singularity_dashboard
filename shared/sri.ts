@@ -555,20 +555,72 @@ export function calculateSRI(
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Metrics currently supplied by a verified automated source, mapped to the ISO
- * date each was last fetched.
+ * How a live value reached the index.
  *
- * The date matters as much as the membership: an automated value is only
- * trustworthy while it is being refetched. A source that broke three months ago
- * still appears here, and its confidence must decay from its last successful
- * fetch rather than from whatever `verifiedAt` the compiled-in default carries.
+ * `verifiedAt` matters as much as membership. A value is only trustworthy
+ * while it is being re-confirmed: a source that broke three months ago still
+ * appears here, and its confidence must decay from its last successful fetch
+ * rather than from whatever `verifiedAt` the compiled-in default carries.
+ *
+ * `automated` is what separates a machine-verified number from one the owner
+ * typed in. Both re-date the metric — someone confirmed the figure today
+ * either way — but only machine verification upgrades provenance to
+ * "measured". A hand-entered value keeps whatever provenance the metric was
+ * declared with, because a human copying a figure out of a report has not
+ * turned that report into a measurement.
+ */
+export interface LiveMetricEntry {
+  /** ISO date (YYYY-MM-DD) the value was last confirmed. */
+  verifiedAt: string;
+  /** True only for a verified automated source. */
+  automated: boolean;
+}
+
+/**
+ * Metrics currently supplied by something other than the compiled-in default.
  *
  * Passed in rather than read from a module-level store so this file stays pure
  * and testable; the server and the client each know their own overlay.
  */
-export type AutomatedMetrics = ReadonlyMap<MetricId, string>;
+export type LiveMetrics = ReadonlyMap<MetricId, LiveMetricEntry>;
 
-const NO_AUTOMATION: AutomatedMetrics = new Map<MetricId, string>();
+const NO_LIVE_METRICS: LiveMetrics = new Map<MetricId, LiveMetricEntry>();
+
+/** One stored value, as the server reads it or the client receives it. */
+export interface LiveMetricRecord {
+  metricId: MetricId;
+  value: number;
+  /** When this value was fetched or entered. */
+  fetchedAt: string | Date;
+  /** Defaults to "automated" for rows written before manual entry existed. */
+  entryKind?: "automated" | "manual" | null;
+}
+
+/**
+ * Turn stored values into the two maps the model needs.
+ *
+ * One function because the server, the JARVIS prompt and the client each need
+ * both maps from the same rows, and building them separately is how the three
+ * drift — in particular how a manual entry would end up counted as measured in
+ * one place and not another.
+ */
+export function buildLiveMetrics(records: Iterable<LiveMetricRecord>): {
+  overlay: MetricOverlay;
+  live: LiveMetrics;
+} {
+  const overlay = new Map<MetricId, number>();
+  const live = new Map<MetricId, LiveMetricEntry>();
+
+  for (const record of records) {
+    overlay.set(record.metricId, record.value);
+    live.set(record.metricId, {
+      verifiedAt: toISODate(new Date(record.fetchedAt)),
+      automated: (record.entryKind ?? "automated") === "automated",
+    });
+  }
+
+  return { overlay, live };
+}
 
 /**
  * Uncertainty of the index, in percentage points.
@@ -579,16 +631,14 @@ const NO_AUTOMATION: AutomatedMetrics = new Map<MetricId, string>();
  */
 export function calculateSRIUncertainty(
   thresholds: DomainThresholds[] = SINGULARITY_THRESHOLDS,
-  automated: AutomatedMetrics = NO_AUTOMATION,
+  live: LiveMetrics = NO_LIVE_METRICS,
   now: Date = new Date()
 ): number {
   const perDomain = thresholds.map(domain => ({
     weight: domain.weight,
     uncertainty: combineAsMean(
       domain.metrics.map(m =>
-        metricUncertainty(
-          metricConfidence(confidenceInputFor(m, automated), now)
-        )
+        metricUncertainty(metricConfidence(confidenceInputFor(m, live), now))
       )
     ),
   }));
@@ -599,26 +649,23 @@ export function calculateSRIUncertainty(
 /**
  * Confidence inputs for one metric.
  *
- * An automated metric is dated by its last successful fetch, not by the
- * compiled-in `verifiedAt` — otherwise a live source would inherit the
- * staleness of the fallback value it replaced.
+ * A live metric is dated by when it was last confirmed, not by the compiled-in
+ * `verifiedAt` — otherwise a fresh value would inherit the staleness of the
+ * fallback it replaced.
  */
-function confidenceInputFor(
-  metric: MetricThreshold,
-  automated: AutomatedMetrics
-) {
-  const fetchedAt = automated.get(metric.id);
+function confidenceInputFor(metric: MetricThreshold, live: LiveMetrics) {
+  const entry = live.get(metric.id);
   return {
     provenance: metric.provenance,
-    verifiedAt: fetchedAt ?? metric.verifiedAt,
-    automated: fetchedAt !== undefined,
+    verifiedAt: entry?.verifiedAt ?? metric.verifiedAt,
+    automated: entry?.automated ?? false,
   };
 }
 
 /** Share of each provenance kind across the metric set. */
 export function getProvenanceMix(
   thresholds: DomainThresholds[] = SINGULARITY_THRESHOLDS,
-  automated: AutomatedMetrics = NO_AUTOMATION
+  live: LiveMetrics = NO_LIVE_METRICS
 ): ProvenanceMix {
   const counts = { measured: 0, reported: 0, estimated: 0 };
   let measuredWeight = 0;
@@ -629,7 +676,9 @@ export function getProvenanceMix(
       domain.metrics.length === 0 ? 0 : domain.weight / domain.metrics.length;
 
     for (const metric of domain.metrics) {
-      const kind = automated.has(metric.id) ? "measured" : metric.provenance;
+      const kind = live.get(metric.id)?.automated
+        ? "measured"
+        : metric.provenance;
       counts[kind] += 1;
       totalWeight += perMetricWeight;
       if (kind === "measured") measuredWeight += perMetricWeight;
@@ -652,11 +701,19 @@ export interface MetricBreakdown {
   progress: number;
   inverse: boolean;
   provenance: MetricProvenance;
+  /**
+   * When this value was last confirmed — the live date when something is
+   * supplying it, otherwise the compiled-in one. Reporting `verifiedAt` from
+   * the default while `confidence` was computed from the live date would have
+   * the UI show a stale date beside a freshly updated number.
+   */
   verifiedAt: string;
   /** 0-1; how much the index trusts this value right now. */
   confidence: number;
   /** True when a verified automated source is supplying it. */
   automated: boolean;
+  /** True when the owner entered this value by hand. */
+  manual: boolean;
 }
 
 export interface DomainBreakdown {
@@ -672,16 +729,14 @@ export interface DomainBreakdown {
 
 export function getSRIBreakdown(
   thresholds: DomainThresholds[] = SINGULARITY_THRESHOLDS,
-  automated: AutomatedMetrics = NO_AUTOMATION,
+  live: LiveMetrics = NO_LIVE_METRICS,
   now: Date = new Date()
 ): DomainBreakdown[] {
   return thresholds.map(domain => {
     const metrics = domain.metrics.map(m => {
-      const isAutomated = automated.has(m.id);
-      const confidence = metricConfidence(
-        confidenceInputFor(m, automated),
-        now
-      );
+      const entry = live.get(m.id);
+      const isAutomated = entry?.automated ?? false;
+      const confidence = metricConfidence(confidenceInputFor(m, live), now);
 
       return {
         id: m.id,
@@ -692,9 +747,10 @@ export function getSRIBreakdown(
         progress: round1(calcMetricProgress(m) * 100),
         inverse: Boolean(m.inverse),
         provenance: isAutomated ? ("measured" as const) : m.provenance,
-        verifiedAt: m.verifiedAt,
+        verifiedAt: entry?.verifiedAt ?? m.verifiedAt,
         confidence: Math.round(confidence * 100) / 100,
         automated: isAutomated,
+        manual: entry !== undefined && !entry.automated,
       };
     });
 
@@ -1100,8 +1156,12 @@ export interface SRIInputs {
    * values; defaults to the compiled-in, hand-verified numbers.
    */
   thresholds?: DomainThresholds[];
-  /** Metrics currently served by a verified automated source, with fetch dates. */
-  automated?: AutomatedMetrics;
+  /**
+   * Metrics supplied by something other than the compiled-in default —
+   * an automated source or an owner's manual entry — with the date each was
+   * last confirmed.
+   */
+  live?: LiveMetrics;
   /** Recorded index snapshots, which supersede the reconstruction. */
   observed?: readonly SRIDataPoint[];
 }
@@ -1111,7 +1171,7 @@ export function getSingularityEstimate(
   now: Date = new Date(),
   {
     thresholds = SINGULARITY_THRESHOLDS,
-    automated = NO_AUTOMATION,
+    live = NO_LIVE_METRICS,
     observed = [],
   }: SRIInputs = {}
 ): SingularityEstimate {
@@ -1127,8 +1187,8 @@ export function getSingularityEstimate(
     { date: toISODate(now), sri },
   ]);
 
-  const uncertainty = calculateSRIUncertainty(thresholds, automated, now);
-  const provenanceMix = getProvenanceMix(thresholds, automated);
+  const uncertainty = calculateSRIUncertainty(thresholds, live, now);
+  const provenanceMix = getProvenanceMix(thresholds, live);
 
   // Two separate qualities, previously conflated into one "confidence" field:
   // how well the curve fits the series, and how much the inputs are worth.
@@ -1144,7 +1204,7 @@ export function getSingularityEstimate(
     sri,
     uncertainty,
     provenanceMix,
-    breakdown: getSRIBreakdown(thresholds, automated, now),
+    breakdown: getSRIBreakdown(thresholds, live, now),
     fit,
     dataQuality: provenanceMix.measuredWeightShare,
     fitQuality,

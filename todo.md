@@ -62,11 +62,15 @@
       reconstructed points from the observed era are dropped from the fit. This
       closes on its own; nothing to do but let it run.
 - [ ] **Refresh the metric values.** All 18 still carry `verifiedAt: 2026-03-14`
-      and the badge has been amber since mid-May. Run `pnpm metrics:update`;
-      the tooling is in place, but the numbers themselves need a human who can
-      read the sources — they must not be filled in from memory. Note that the
-      confidence model now makes this visible rather than silent: the ± band
-      widens as the values age, so staleness costs precision instead of hiding.
+      and the badge has been amber since mid-May. There are now two ways in:
+      the owner panel (sign in, Owner control, Metrics — writes to the database
+      overlay, bounded by each metric's plausible range) or `pnpm metrics:update`
+      for a change committed to the source file. Either way the numbers need a
+      human who can read the sources; they must not be filled in from memory.
+      The confidence model makes the staleness visible rather than silent: the
+      ± band widens as values age, so it costs precision instead of hiding. A
+      hand-entered value re-dates its metric but stays at its declared
+      provenance — it will not claim to be measured.
 
 ### Product
 
@@ -74,7 +78,9 @@
       repaired; remaining work is polish, not repair
 - [ ] News bookmarking / read-later
 - [ ] Push notifications for breakthrough alerts
-- [ ] Owner panel for managing sources and thresholds
+- [x] Owner panel — metric editing and the pipeline actions, gated on the admin
+      role. Editing a threshold (the target, not the current value) is still
+      source-file only; a target is a definition of the index, not data.
 
 ### Infrastructure
 

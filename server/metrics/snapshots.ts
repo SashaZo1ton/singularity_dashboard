@@ -3,11 +3,11 @@ import { getDb } from "../db";
 import { sriSnapshots } from "../../drizzle/schema";
 import {
   applyMetricOverlay,
+  buildLiveMetrics,
   calculateSRI,
   calculateSRIUncertainty,
   getProvenanceMix,
   SINGULARITY_THRESHOLDS,
-  type MetricId,
   type SRIDataPoint,
 } from "@shared/sri";
 import { loadMetricOverlay } from "./store";
@@ -35,32 +35,28 @@ export async function recordSRISnapshot(now: Date = new Date()): Promise<{
 }> {
   const overlay = await loadMetricOverlay();
 
-  // Confidence for an automated metric decays from its last successful fetch,
-  // not from the compiled-in `verifiedAt` — otherwise a live source would
-  // inherit the fallback's staleness and never look fresher than the number it
-  // replaced.
-  const automated: ReadonlyMap<MetricId, string> = new Map(
-    Array.from(overlay, ([id, entry]) => [
-      id,
-      entry.fetchedAt.toISOString().slice(0, 10),
-    ])
-  );
+  // Confidence decays from when a value was last confirmed, not from the
+  // compiled-in `verifiedAt` — otherwise a live value would inherit the
+  // fallback's staleness and never look fresher than the number it replaced.
+  // Only automated readings count as machine-verified; see `buildLiveMetrics`.
+  const { overlay: values, live } = buildLiveMetrics(overlay.values());
 
-  const thresholds = applyMetricOverlay(
-    new Map(Array.from(overlay, ([id, entry]) => [id, entry.value])),
-    SINGULARITY_THRESHOLDS
-  );
+  const thresholds = applyMetricOverlay(values, SINGULARITY_THRESHOLDS);
 
   const sri = calculateSRI(thresholds);
-  const uncertainty = calculateSRIUncertainty(thresholds, automated, now);
-  const { measuredWeightShare } = getProvenanceMix(thresholds, automated);
+  const uncertainty = calculateSRIUncertainty(thresholds, live, now);
+  const { measuredWeightShare } = getProvenanceMix(thresholds, live);
+
+  const automatedCount = Array.from(live.values()).filter(
+    e => e.automated
+  ).length;
 
   const result = {
     recorded: false,
     sri,
     uncertainty,
     dataQuality: measuredWeightShare,
-    automatedMetrics: automated.size,
+    automatedMetrics: automatedCount,
   };
 
   const db = await getDb();
@@ -76,14 +72,14 @@ export async function recordSRISnapshot(now: Date = new Date()): Promise<{
         sri,
         uncertainty,
         dataQuality: measuredWeightShare,
-        automatedMetrics: automated.size,
+        automatedMetrics: automatedCount,
       })
       .onDuplicateKeyUpdate({
         set: {
           sri,
           uncertainty,
           dataQuality: measuredWeightShare,
-          automatedMetrics: automated.size,
+          automatedMetrics: automatedCount,
           recordedAt: now,
         },
       });

@@ -1,10 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { buildJarvisSystemPrompt } from "./jarvisPrompt";
-import {
-  calculateSRI,
-  SINGULARITY_THRESHOLDS,
-  type MetricId,
-} from "@shared/sri";
+import { calculateSRI, SINGULARITY_THRESHOLDS } from "@shared/sri";
 
 const NOW = new Date("2026-08-10T00:00:00.000Z");
 
@@ -62,7 +58,7 @@ describe("buildJarvisSystemPrompt", () => {
       buildJarvisSystemPrompt(
         NOW,
         SINGULARITY_THRESHOLDS,
-        new Map<MetricId, string>([[estimated.id, "2026-08-10"]])
+        new Map([[estimated.id, { verifiedAt: "2026-08-10", automated: true }]])
       )
     );
 
@@ -77,9 +73,11 @@ describe("buildJarvisSystemPrompt", () => {
     const bandOf = (prompt: string) =>
       Number(prompt.match(/± ([\d.]+) points/)?.[1]);
 
-    const allAutomated = new Map<MetricId, string>(
+    const allAutomated = new Map(
       SINGULARITY_THRESHOLDS.flatMap(d =>
-        d.metrics.map(m => [m.id, "2026-08-10"] as const)
+        d.metrics.map(
+          m => [m.id, { verifiedAt: "2026-08-10", automated: true }] as const
+        )
       )
     );
 
