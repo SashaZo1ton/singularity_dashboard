@@ -38,4 +38,4 @@ Optimistic (target 85%, 1.5x growth), Base (95%, 1.0x) and Conservative
 
 ## Source
 
-https://singularity-index.example.com/
+https://singularity2026.manus.space/

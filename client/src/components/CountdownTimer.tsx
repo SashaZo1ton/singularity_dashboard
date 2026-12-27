@@ -15,6 +15,46 @@ const R1 = 185; // outer ring
 const R2 = 158; // middle ring
 const R3 = 131; // inner ring
 
+export type CountdownParts = {
+  years: number;
+  days: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+  milliseconds: number;
+};
+
+const EMPTY_COUNTDOWN: CountdownParts = {
+  years: 0,
+  days: 0,
+  hours: 0,
+  minutes: 0,
+  seconds: 0,
+  milliseconds: 0,
+};
+
+/** Calculate the display synchronously, including the first client render. */
+export function getCountdownParts(
+  targetAt: number,
+  now: number = Date.now()
+): CountdownParts {
+  const diff = targetAt - now;
+  if (diff <= 0) return EMPTY_COUNTDOWN;
+
+  const yearMs = 1000 * 60 * 60 * 24 * 365;
+  const dayMs = 1000 * 60 * 60 * 24;
+  const hourMs = 1000 * 60 * 60;
+  const minuteMs = 1000 * 60;
+
+  return {
+    years: Math.floor(diff / yearMs),
+    days: Math.floor((diff % yearMs) / dayMs),
+    hours: Math.floor((diff % dayMs) / hourMs),
+    minutes: Math.floor((diff % hourMs) / minuteMs),
+    seconds: Math.floor((diff % minuteMs) / 1000),
+    milliseconds: Math.floor((diff % 1000) / 10),
+  };
+}
 function pad2(n: number) {
   return String(n).padStart(2, "0");
 }
@@ -154,57 +194,32 @@ export function CountdownTimer({ estimate }: CountdownTimerProps) {
   const lastMinuteRef = useRef<number>(-1);
   const [hovered, setHovered] = useState(false);
 
-  const [timeLeft, setTimeLeft] = useState({
-    years: 0,
-    days: 0,
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-    milliseconds: 0,
-  });
-
-  // Calculate target date dynamically based on scenario
-  const targetDateRef = useRef<number>(0);
+  const [timeLeft, setTimeLeft] = useState(() =>
+    getCountdownParts(estimate.date.getTime())
+  );
 
   useEffect(() => {
-    targetDateRef.current = estimate.date.getTime();
-  }, [estimate.date]);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const target = targetDateRef.current;
-      if (target === 0) return; // not yet calculated
-      const diff = target - Date.now();
-      if (diff > 0) {
-        const years = Math.floor(diff / (1000 * 60 * 60 * 24 * 365));
-        const days = Math.floor(
-          (diff % (1000 * 60 * 60 * 24 * 365)) / (1000 * 60 * 60 * 24)
-        );
-        const hours = Math.floor(
-          (diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)
-        );
-        const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-        const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-        const milliseconds = Math.floor((diff % 1000) / 10);
-        setTimeLeft({ years, days, hours, minutes, seconds, milliseconds });
-        if (lastMinuteRef.current !== -1 && lastMinuteRef.current !== minutes) {
-          playTickSound();
-        }
-        lastMinuteRef.current = minutes;
-      } else {
-        setTimeLeft({
-          years: 0,
-          days: 0,
-          hours: 0,
-          minutes: 0,
-          seconds: 0,
-          milliseconds: 0,
-        });
+    const targetAt = estimate.date.getTime();
+    const updateTimeLeft = () => {
+      const next = getCountdownParts(targetAt);
+      setTimeLeft(next);
+      if (
+        lastMinuteRef.current !== -1 &&
+        lastMinuteRef.current !== next.minutes
+      ) {
+        playTickSound();
       }
-    }, 10);
-    return () => clearInterval(interval);
-  }, []);
+      lastMinuteRef.current = next.minutes;
+    };
 
+    updateTimeLeft();
+    const interval = setInterval(updateTimeLeft, 10);
+    return () => clearInterval(interval);
+  }, [estimate.date, playTickSound]);
+
+  const handleAskJarvis = () => {
+    speakTime(timeLeft.years, timeLeft.days, timeLeft.hours, timeLeft.minutes);
+  };
   const d1 = hovered ? "4s" : "20s";
   const d2 = hovered ? "3s" : "14s";
   const d3 = hovered ? "2s" : "9s";
@@ -212,7 +227,7 @@ export function CountdownTimer({ estimate }: CountdownTimerProps) {
   return (
     <div
       className="relative mx-auto cursor-pointer"
-      style={{ width: "min(340px, 90vw)", aspectRatio: "1 / 1" }}
+      style={{ width: "min(340px, calc(100vw - 32px))", aspectRatio: "1 / 1" }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
@@ -514,46 +529,6 @@ export function CountdownTimer({ estimate }: CountdownTimerProps) {
           </g>
         ))}
 
-        {/* ASK JARVIS — on hover */}
-        {hovered && (
-          <g
-            onClick={e => {
-              e.stopPropagation();
-              speakTime(
-                timeLeft.years,
-                timeLeft.days,
-                timeLeft.hours,
-                timeLeft.minutes
-              );
-            }}
-            style={{ cursor: "pointer" }}
-          >
-            <rect
-              x={CX - 40}
-              y={CY + 58}
-              width={80}
-              height={18}
-              rx={9}
-              fill="rgba(0,20,40,0.85)"
-              stroke="rgba(0,200,255,0.30)"
-              strokeWidth="0.8"
-            />
-            <text
-              x={CX}
-              y={CY + 67}
-              textAnchor="middle"
-              dominantBaseline="middle"
-              fill="rgba(0,220,255,0.85)"
-              fontSize="7"
-              fontFamily="Orbitron, monospace"
-              letterSpacing="2"
-              fontWeight="700"
-            >
-              ASK JARVIS
-            </text>
-          </g>
-        )}
-
         {/* The band, not just the instant. The clock necessarily shows one
             millisecond; this says how much of that precision is real. */}
         <text
@@ -572,6 +547,17 @@ export function CountdownTimer({ estimate }: CountdownTimerProps) {
           {estimate.latest.getUTCFullYear()}
         </text>
       </svg>
+      <button
+        type="button"
+        onClick={handleAskJarvis}
+        onFocus={() => setHovered(true)}
+        onBlur={() => setHovered(false)}
+        className="absolute left-1/2 top-[66%] min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 border border-cyan-400/45 bg-[#071725]/90 px-4 font-display text-[9px] font-bold tracking-[0.2em] text-cyan-200 transition-colors hover:border-cyan-300 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300"
+        aria-label="Ask JARVIS to read the current time to singularity. The first tap may enable audio."
+        title="Ask JARVIS — first tap may enable audio"
+      >
+        ASK JARVIS
+      </button>
     </div>
   );
 }

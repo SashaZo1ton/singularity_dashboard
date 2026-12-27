@@ -26,7 +26,7 @@ Key features:
 | Voice    | Whisper (transcription), Web Speech API (synthesis) |
 | Storage  | Manus Forge storage proxy                           |
 | Bundler  | Vite 7                                              |
-| Testing  | Vitest (433 tests)                                  |
+| Testing  | Vitest (459 tests)                                  |
 
 ## Project structure
 
@@ -96,6 +96,7 @@ The app boots without a database or API keys; DB-backed and AI features degrade 
 | `pnpm verify`         | check + lint + format check + test                  |
 
 Run `pnpm verify` before pushing.
+See [OPERATIONS.md](./OPERATIONS.md) for the release, data-refresh and incident-response runbook.
 
 ## Access model
 
@@ -243,3 +244,7 @@ into the document.
 ## License
 
 Private — all rights reserved.
+
+## Architecture decisions
+
+See [ADR-001](./docs/ADR-001-runtime-integrations.md) for the production runtime and portability decision.

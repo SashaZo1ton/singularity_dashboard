@@ -1,3 +1,4 @@
+export { bookmarksRouter } from "./bookmarks";
 export { alertsRouter } from "./alerts";
 export { newsRouter } from "./news";
 export { jarvisRouter } from "./jarvis";

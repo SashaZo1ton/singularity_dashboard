@@ -52,6 +52,11 @@ export type ExtractorSpec =
       /** Must contain exactly one capturing group holding the number. */
       pattern: string;
       flags?: string;
+    }
+  | {
+      kind: "regex-max";
+      pattern: string;
+      flags?: string;
     };
 
 export interface MetricSource {
@@ -115,7 +120,7 @@ export const MANUAL_ONLY: Partial<Record<MetricId, string>> = {
   humanoid_units_deployed:
     "Deployment counts are analyst estimates published in prose reports; no registry exists.",
   humanoid_unit_cost:
-    "Vendor pricing is announced per-model in press releases, not published as a series.",
+    "Unitree G1 base list price is a per-model proxy, not a blended fleet-cost series.",
   autonomy_level:
     "A subjective 1-5 rating assigned by this project; there is no external publisher.",
   fusion_investment:
@@ -130,6 +135,38 @@ export const MANUAL_ONLY: Partial<Record<MetricId, string>> = {
     "Aggregate global capacity is estimated by analysts, with wide disagreement between them.",
   plasma_confinement:
     "Records are announced by individual facilities; no central register publishes them.",
+};
+
+export const MANUAL_REFERENCES: Partial<
+  Record<MetricId, { label: string; homepage: string }>
+> = {
+  fusion_q_factor: {
+    label: "LLNL · National Ignition Facility",
+    homepage: "https://annual.llnl.gov/fy-2025/national-ignition-facility-2025",
+  },
+  plasma_confinement: {
+    label: "Chinese Academy of Sciences · EAST",
+    homepage:
+      "https://english.cas.cn/newsroom/cas_media/202501/t20250121_899052.shtml",
+  },
+  humanoid_unit_cost: {
+    label: "Unitree G1",
+    homepage: "https://shop.unitree.com/products/unitree-g1",
+  },
+  quantum_volume: {
+    label: "Quantinuum",
+    homepage: "https://www.quantinuum.com/blog/quantum-volume-milestone",
+  },
+  logical_qubits: {
+    label: "QuEra",
+    homepage:
+      "https://www.quera.com/blog-posts/from-natures-perfect-qubits-to-the-worlds-first-hybrid-quantum-supercomputer",
+  },
+  fusion_investment: {
+    label: "Fusion Industry Association",
+    homepage:
+      "https://www.fusionindustryassociation.org/fusion-industry-attracts-record-annual-funding-of-4-48bn-raising-total-to-14-24bn/",
+  },
 };
 
 /**
@@ -155,19 +192,20 @@ export const METRIC_SOURCES: readonly MetricSource[] = [
   {
     metricId: "arc_agi_2",
     publisher: "ARC Prize",
-    homepage: "https://arcprize.org/leaderboard",
-    url: "https://arcprize.org/leaderboard",
+    homepage: "https://arcprize.org/results",
+    url: "https://arcprize.org/results",
     format: "text",
     extractor: {
-      kind: "regex",
-      pattern: "ARC-AGI-2[^0-9]{0,80}([0-9]{1,3}(?:\\.[0-9]+)?)\\s*%",
+      kind: "regex-max",
+      pattern:
+        'text-neutral-300">[0-9]{1,3}(?:\\.[0-9]+)?%<\\/span><span[^>]*>[\\s\\S]{0,80}?([0-9]{1,3}(?:\\.[0-9]+)?)%',
       flags: "i",
     },
     min: 0,
     max: 100,
     maxRelativeChange: 0.5,
     direction: "increasing",
-    verified: false,
+    verified: true,
   },
   {
     metricId: "gpqa_diamond",

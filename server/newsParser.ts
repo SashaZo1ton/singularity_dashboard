@@ -1,6 +1,10 @@
 import { getDb } from "./db";
-import { newsArticles, breakthroughAlerts } from "../drizzle/schema";
-import { eq, desc, and, gte, sql } from "drizzle-orm";
+import {
+  newsArticles,
+  breakthroughAlerts,
+  newsBookmarks,
+} from "../drizzle/schema";
+import { eq, desc, and, gte, inArray, sql } from "drizzle-orm";
 import { NEWS_SOURCES, listSources, getSourceTier } from "@shared/newsSources";
 import type { NewsCategory } from "@shared/categories";
 import { parseRSSXML, type ParsedArticle } from "./rssParser";
@@ -209,13 +213,15 @@ export async function getNewsStats() {
  * Alerts point at articles by id with no foreign key, so deleting articles on
  * their own left orphaned alert rows that the feed still rendered.
  */
-export async function cleanupOldNews(
-  daysOld: number = 30
-): Promise<{ deletedArticles: number; deletedAlerts: number }> {
+export async function cleanupOldNews(daysOld: number = 30): Promise<{
+  deletedArticles: number;
+  deletedAlerts: number;
+  deletedBookmarks: number;
+}> {
   const db = await getDb();
   if (!db) {
     console.warn("[NewsParser] Database not available");
-    return { deletedArticles: 0, deletedAlerts: 0 };
+    return { deletedArticles: 0, deletedAlerts: 0, deletedBookmarks: 0 };
   }
 
   const cutoffDate = new Date(Date.now() - daysOld * 24 * 60 * 60 * 1000);
@@ -224,6 +230,18 @@ export async function cleanupOldNews(
     .delete(breakthroughAlerts)
     .where(sql`${breakthroughAlerts.triggeredAt} < ${cutoffDate}`);
 
+  const staleArticleRows = await db
+    .select({ id: newsArticles.id })
+    .from(newsArticles)
+    .where(sql`${newsArticles.publishedAt} < ${cutoffDate}`);
+  const staleArticleIds = staleArticleRows.map(article => article.id);
+  const staleBookmarks =
+    staleArticleIds.length > 0
+      ? await db
+          .delete(newsBookmarks)
+          .where(inArray(newsBookmarks.articleId, staleArticleIds))
+      : undefined;
+
   const staleArticles = await db
     .delete(newsArticles)
     .where(sql`${newsArticles.publishedAt} < ${cutoffDate}`);
@@ -231,6 +249,7 @@ export async function cleanupOldNews(
   return {
     deletedArticles: affectedRows(staleArticles),
     deletedAlerts: affectedRows(staleAlerts),
+    deletedBookmarks: staleBookmarks ? affectedRows(staleBookmarks) : 0,
   };
 }
 

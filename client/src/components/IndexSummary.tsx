@@ -36,7 +36,6 @@ export function IndexSummary({
   className?: string;
 }) {
   const config = SCENARIOS[scenario];
-  const progress = Math.round((sri / config.targetSRI) * 1000) / 10;
   const inline = layout === "inline";
 
   const detailTitle =
@@ -46,7 +45,10 @@ export function IndexSummary({
   return (
     <button
       type="button"
-      onClick={onOpen}
+      onClick={event => {
+        event.stopPropagation();
+        onOpen();
+      }}
       onMouseEnter={onHover}
       title="How this index is calculated"
       className={`flex rounded transition-colors hover:bg-cyan-500/5 cursor-pointer ${
@@ -70,7 +72,7 @@ export function IndexSummary({
           }`}
           style={{ fontFamily: "Orbitron, sans-serif" }}
         >
-          {progress}%
+          {sri}%
         </div>
       </div>
 
@@ -100,7 +102,7 @@ export function IndexSummary({
             style={{ fontFamily: "Space Grotesk, sans-serif" }}
             title={detailTitle}
           >
-            SRI {sri} ± {uncertainty}% / {config.targetSRI}%
+            ± {uncertainty} pts · target {config.targetSRI}%
           </span>
         </div>
 

@@ -2,9 +2,19 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { adminProcedure, publicReadProcedure, router } from "../procedures";
 import { ingestAllMetrics } from "../metrics/ingest";
-import { getRecentReadings, loadMetricOverlay } from "../metrics/store";
-import { getObservedHistory, getLatestSnapshot } from "../metrics/snapshots";
+import {
+  getRecentReadings,
+  loadMetricOverlay,
+  recordReading,
+  saveMetricValue,
+} from "../metrics/store";
+import {
+  getObservedHistory,
+  getLatestSnapshot,
+  recordSRISnapshot,
+} from "../metrics/snapshots";
 import { METRIC_SOURCES, MANUAL_ONLY } from "@shared/metricSources";
+import { validateManualMetric } from "../metrics/manual";
 import { SINGULARITY_THRESHOLDS, type MetricId } from "@shared/sri";
 
 const metricIds = SINGULARITY_THRESHOLDS.flatMap(d =>
@@ -63,10 +73,7 @@ export const metricsRouter = router({
     )
     .query(({ input }) => getRecentReadings(input.metricId, input.limit)),
 
-  /**
-   * Run ingestion now. Owner-only: it makes outbound requests to third-party
-   * publishers and writes to the values that drive the index.
-   */
+  /** Run ingestion now. Owner-only: writes values from verified sources. */
   refresh: adminProcedure.mutation(async () => {
     try {
       const report = await ingestAllMetrics();
@@ -80,4 +87,50 @@ export const metricsRouter = router({
       });
     }
   }),
+
+  /** Store a human-reviewed metric with a traceable HTTPS primary source. */
+  manualUpdate: adminProcedure
+    .input(
+      z.object({
+        metricId: z.enum(metricIds),
+        value: z.number().finite(),
+        source: z.string().trim().min(2).max(128),
+        sourceUrl: z.string().url().max(1024),
+      })
+    )
+    .mutation(async ({ input }) => {
+      const validation = validateManualMetric(input);
+      if (!validation.ok) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: validation.reason,
+        });
+      }
+      const fetchedAt = new Date();
+      const source = `Manual review · ${validation.source}`;
+      const saved = await saveMetricValue({
+        metricId: input.metricId,
+        value: input.value,
+        source,
+        sourceUrl: validation.sourceUrl,
+        fetchedAt,
+      });
+      if (!saved) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Metric value could not be saved",
+        });
+      }
+      await recordReading({
+        metricId: input.metricId,
+        rawValue: input.value,
+        value: input.value,
+        accepted: true,
+        reason: "Owner manual verification",
+        source,
+        attemptedAt: fetchedAt,
+      });
+      const snapshot = await recordSRISnapshot(fetchedAt);
+      return { success: true, value: input.value, snapshot };
+    }),
 });

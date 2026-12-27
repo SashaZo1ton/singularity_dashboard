@@ -45,22 +45,17 @@ export function applyMetricEdit(text: string, edit: MetricEdit): EditResult {
   const end = nextId === -1 ? text.length : nextId;
   const block = text.slice(start, end);
 
-  const withValue = block.replace(
-    /(\n\s*current: )[^,\n]+(,)/,
-    `$1${edit.value}$2`
-  );
-  if (withValue === block) {
+  const valuePattern = /(\n[ \t]*current:[ \t]*)[^,\n]+(,)/;
+  if (!valuePattern.test(block)) {
     return { ok: false, reason: `no 'current' field for ${edit.metricId}` };
   }
+  const withValue = block.replace(valuePattern, `$1${edit.value}$2`);
 
-  const withDate = withValue.replace(
-    /(\n\s*verifiedAt: ")[^"]*(")/,
-    `$1${edit.verifiedAt}$2`
-  );
-  if (withDate === withValue) {
+  const datePattern = /(\n[ \t]*verifiedAt:[ \t]*")[^"]*(")/;
+  if (!datePattern.test(withValue)) {
     return { ok: false, reason: `no 'verifiedAt' field for ${edit.metricId}` };
   }
-
+  const withDate = withValue.replace(datePattern, `$1${edit.verifiedAt}$2`);
   return { ok: true, text: text.slice(0, start) + withDate + text.slice(end) };
 }
 

@@ -1,7 +1,8 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
 import { useSession } from "@/hooks/useSession";
 import { trpc } from "@/lib/trpc";
+import { getFeedConnectionState } from "@/lib/feedConnection";
 import {
   getSourceName,
   TIER_LABELS,
@@ -25,6 +26,8 @@ import {
   SlidersHorizontal,
   TrendingUp,
   Calendar,
+  Bookmark,
+  BookmarkCheck,
 } from "lucide-react";
 
 type TimeRange = "1h" | "24h" | "7d";
@@ -192,6 +195,7 @@ export function NewsFeed() {
     numberBetween(0, 100)
   );
   const [showFilters, setShowFilters] = useState(false);
+  const [showSaved, setShowSaved] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [newArticleIds, setNewArticleIds] = useState<Set<number>>(new Set());
   // listKey increments on every filter/sort change to force remount + stagger animation
@@ -200,7 +204,7 @@ export function NewsFeed() {
   const [listPhase, setListPhase] = useState<"entering" | "exiting" | "idle">(
     "idle"
   );
-  const { isOwner } = useSession();
+  const { isOwner, isAuthenticated } = useSession();
   const prevArticleIdsRef = useRef<Set<number>>(new Set());
   const isFirstLoadRef = useRef(true);
   const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -224,6 +228,32 @@ export function NewsFeed() {
 
   const { data: stats } = trpc.news.stats.useQuery(undefined, {
     refetchInterval: 10 * 60 * 1000,
+  });
+
+  const utils = trpc.useUtils();
+  const { data: bookmarkIds = [] } = trpc.bookmarks.ids.useQuery(undefined, {
+    // IDs keep bookmark icons in sync; full cards load only when Saved is open.
+    enabled: isAuthenticated,
+    staleTime: 5 * 60 * 1000,
+  });
+  const { data: savedArticles = [], isLoading: isSavedLoading } =
+    trpc.bookmarks.list.useQuery(
+      { limit: 100 },
+      { enabled: isAuthenticated && showSaved, staleTime: 60 * 1000 }
+    );
+
+  const bookmarkedIds = useMemo(() => new Set(bookmarkIds), [bookmarkIds]);
+  const addBookmarkMutation = trpc.bookmarks.add.useMutation({
+    onSuccess: () => {
+      utils.bookmarks.ids.invalidate();
+      utils.bookmarks.list.invalidate();
+    },
+  });
+  const removeBookmarkMutation = trpc.bookmarks.remove.useMutation({
+    onSuccess: () => {
+      utils.bookmarks.ids.invalidate();
+      utils.bookmarks.list.invalidate();
+    },
   });
 
   const refreshMutation = trpc.news.refresh.useMutation({
@@ -281,19 +311,20 @@ export function NewsFeed() {
     // Cancel any pending exit timer
     if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
 
-    // Start exit phase
-    setListPhase("exiting");
-    exitTimerRef.current = setTimeout(() => {
-      setListKey(k => k + 1);
-      setListPhase("entering");
-      // After enter animation completes, go idle
-      exitTimerRef.current = setTimeout(() => setListPhase("idle"), 400);
-    }, 180); // matches news-list-fade-out duration
+    const transitionStartTimer = window.setTimeout(() => {
+      setListPhase("exiting");
+      exitTimerRef.current = setTimeout(() => {
+        setListKey(k => k + 1);
+        setListPhase("entering");
+        exitTimerRef.current = setTimeout(() => setListPhase("idle"), 400);
+      }, 180);
+    }, 0);
 
     return () => {
+      clearTimeout(transitionStartTimer);
       if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
     };
-  }, [activeFilter, timeRange, sortBy, minRelevance]);
+  }, [activeFilter, timeRange, sortBy, minRelevance, showSaved]);
 
   const handleTimeRangeChange = (range: TimeRange) => {
     if (range === timeRange) return;
@@ -323,9 +354,16 @@ export function NewsFeed() {
   };
 
   const handleFilterChange = (filter: FilterType) => {
-    if (filter === activeFilter) return;
+    if (filter === activeFilter && !showSaved) return;
     playClickSound();
+    setShowSaved(false);
     setActiveFilter(filter);
+  };
+
+  const handleSavedToggle = () => {
+    if (!isAuthenticated) return;
+    playClickSound();
+    setShowSaved(value => !value);
   };
 
   const handleSortChange = (sort: "date" | "relevance") => {
@@ -338,9 +376,19 @@ export function NewsFeed() {
     setMinRelevance(value);
   };
 
-  const displayArticles =
-    articles && articles.length > 0 ? articles : error ? FALLBACK_DATA : [];
-  const isOnline = !error && articles !== undefined;
+  const displayArticles = showSaved
+    ? savedArticles
+    : articles && articles.length > 0
+      ? articles
+      : error
+        ? FALLBACK_DATA
+        : [];
+  const isListLoading = showSaved ? isSavedLoading : isLoading;
+  const connectionState = getFeedConnectionState({
+    isLoading,
+    hasData: articles !== undefined,
+    hasError: Boolean(error),
+  });
 
   const formatTimeAgo = (date: Date | string | null) => {
     if (!date) return "";
@@ -365,15 +413,23 @@ export function NewsFeed() {
           className="flex items-center gap-1.5 text-[8px] sm:text-[9px] text-cyan-500/50"
           style={{ fontFamily: "Share Tech Mono, monospace" }}
         >
-          {isOnline ? (
+          {connectionState === "live" ? (
             <div className="relative">
               <Wifi size={9} className="text-green-400" />
               <div className="absolute inset-0 bg-green-400/20 blur-sm rounded-full" />
             </div>
+          ) : connectionState === "loading" ? (
+            <Database size={9} className="text-cyan-400/70 animate-pulse" />
           ) : (
             <WifiOff size={9} className="text-red-400" />
           )}
-          <span>{isOnline ? "LIVE" : "OFFLINE"}</span>
+          <span>
+            {connectionState === "live"
+              ? "LIVE"
+              : connectionState === "loading"
+                ? "SYNCING"
+                : "OFFLINE"}
+          </span>
           {stats && stats.total > 0 && (
             <span className="text-cyan-500/25">• {stats.total}</span>
           )}
@@ -602,7 +658,7 @@ export function NewsFeed() {
                   : undefined
               }
               className={`px-2 py-0.5 text-[7px] sm:text-[8px] border transition-all whitespace-nowrap uppercase tracking-wider ${
-                activeFilter === filter
+                !showSaved && activeFilter === filter
                   ? "border-cyan-400/40 bg-cyan-500/10 text-cyan-300"
                   : "border-cyan-500/8 text-cyan-500/25 hover:border-cyan-400/20 hover:text-cyan-400/50"
               }`}
@@ -615,6 +671,22 @@ export function NewsFeed() {
             </button>
           );
         })}
+        {isAuthenticated && (
+          <button
+            type="button"
+            onClick={handleSavedToggle}
+            onMouseEnter={playHoverSound}
+            className={`px-2 py-0.5 text-[7px] sm:text-[8px] border transition-all whitespace-nowrap uppercase tracking-wider ${
+              showSaved
+                ? "border-cyan-300/55 bg-cyan-500/15 text-cyan-100"
+                : "border-cyan-500/8 text-cyan-500/25 hover:border-cyan-400/20 hover:text-cyan-400/50"
+            }`}
+            style={{ fontFamily: "Space Grotesk, sans-serif" }}
+            title="Сохранённые статьи"
+          >
+            SAVED{bookmarkIds.length > 0 ? ` · ${bookmarkIds.length}` : ""}
+          </button>
+        )}
       </div>
 
       {activeFilter === "cybersecurity" && (
@@ -628,7 +700,7 @@ export function NewsFeed() {
 
       {/* Single clean list */}
       <div className="flex-1 overflow-y-auto custom-scrollbar">
-        {isLoading ? (
+        {isListLoading ? (
           /* Skeleton placeholders while loading */
           <div className="space-y-0 pt-1">
             {Array.from({ length: 6 }).map((_, i) => (
@@ -686,6 +758,10 @@ export function NewsFeed() {
           >
             {displayArticles.slice(0, 10).map((article, idx) => {
               const isNew = newArticleIds.has(article.id);
+              const isBookmarked = bookmarkedIds.has(article.id);
+              const isBookmarkPending =
+                addBookmarkMutation.isPending ||
+                removeBookmarkMutation.isPending;
               return (
                 <div
                   key={article.id}
@@ -807,6 +883,46 @@ export function NewsFeed() {
                           );
                         })()}
                     </div>
+                    {isAuthenticated && (
+                      <button
+                        type="button"
+                        aria-label={
+                          isBookmarked
+                            ? "Удалить из сохранённых"
+                            : "Сохранить для чтения"
+                        }
+                        title={
+                          isBookmarked
+                            ? "Удалить из сохранённых"
+                            : "Сохранить для чтения"
+                        }
+                        disabled={isBookmarkPending}
+                        onClick={event => {
+                          event.stopPropagation();
+                          playClickSound();
+                          if (isBookmarked) {
+                            removeBookmarkMutation.mutate({
+                              articleId: article.id,
+                            });
+                          } else {
+                            addBookmarkMutation.mutate({
+                              articleId: article.id,
+                            });
+                          }
+                        }}
+                        className={`mt-0.5 flex-shrink-0 p-1 border transition-colors ${
+                          isBookmarked
+                            ? "text-cyan-200 border-cyan-400/45 bg-cyan-400/10"
+                            : "text-cyan-500/35 border-cyan-500/15 hover:text-cyan-200 hover:border-cyan-400/35"
+                        } disabled:opacity-40`}
+                      >
+                        {isBookmarked ? (
+                          <BookmarkCheck size={10} />
+                        ) : (
+                          <Bookmark size={10} />
+                        )}
+                      </button>
+                    )}
                   </div>
                 </div>
               );

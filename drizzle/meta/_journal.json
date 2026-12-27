@@ -64,6 +64,20 @@
       "when": 1786514182636,
       "tag": "0008_sri_snapshots",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "5",
+      "when": 1786851697868,
+      "tag": "0009_glossy_franklin_storm",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "5",
+      "when": 1786852316235,
+      "tag": "0010_melted_rawhide_kid",
+      "breakpoints": true
     }
   ]
 }
