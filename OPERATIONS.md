@@ -70,13 +70,17 @@ machine-readable primary source exists.
   `server/newsClassifier.test.ts` before extending the noise filter. Avoid broad
   keywords that would suppress legitimate research.
 
-## Hourly collection
+## Scheduled collection
 
 The in-process timer runs only while the server does, and Autoscale hosting
-stops an idle site. `POST /api/scheduled/refresh` with
-`Authorization: Bearer <CRON_SECRET>` runs the same refresh and answers when it
-is done. Without `CRON_SECRET` the endpoint returns 503. Reserved hosting keeps
-the timer alive and needs no scheduler.
+stops an idle site. A Manus website schedule calls `POST /api/scheduled/refresh`
+to run the same refresh. The endpoint returns 503 until `HEARTBEAT_TASK_UID`
+holds that schedule's id, and refuses every other caller.
+
+- A refresh is skipped when one started within the last 48 minutes. A failed one
+  may be retried at once.
+- Scoring news uses at most `NEWS_AI_CALLS_PER_DAY` LLM calls per UTC day
+  (`server/pipelineState.ts`), one per run. Articles beyond that stay unscored.
 
 ## Database and migrations
 
