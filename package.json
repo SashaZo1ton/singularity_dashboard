@@ -29,7 +29,6 @@
     "@trpc/server": "^11.37.2",
     "axios": "^1.23.0",
     "chart.js": "^4.5.1",
-    "clsx": "^2.1.1",
     "compression": "^1.8.2",
     "cookie": "^1.0.2",
     "dotenv": "^17.2.2",
@@ -45,7 +44,6 @@
     "react-chartjs-2": "^5.3.1",
     "react-dom": "^19.2.1",
     "superjson": "^1.13.3",
-    "tailwind-merge": "^3.3.1",
     "wouter": "^3.3.5",
     "zod": "^4.6.7"
   },

@@ -78,6 +78,13 @@
       "when": 1786852316235,
       "tag": "0010_melted_rawhide_kid",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "5",
+      "when": 1798354525352,
+      "tag": "0011_manual_paid_access",
+      "breakpoints": true
     }
   ]
 }

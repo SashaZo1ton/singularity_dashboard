@@ -72,6 +72,13 @@ request
       → errorFormatter   redacts internal errors in production
 ```
 
+The client matches that posture. `ErrorBoundary` used to render `error.stack`
+to whoever hit it, undoing on the client what the `errorFormatter` does on the
+server; the trace is now shown only in development and always logged to the
+console. Content-Security-Policy lists no third-party image origin: the only
+one was an invisible CDN background, since removed. The OG image is still
+CDN-hosted, but social crawlers fetch it server-side, outside the policy.
+
 ### Access levels
 
 Declared in `server/procedures.ts`:
@@ -87,7 +94,9 @@ Declared in `server/procedures.ts`:
 
 ### Rate limiting
 
-`server/rateLimit.ts` is a fixed-window per-IP counter held in process memory. Exact for a single instance; behind N replicas the effective ceiling is N × limit. Redis is the upgrade path if the app is ever scaled out. `trust proxy` must stay configured, or every visitor collapses into one bucket.
+`server/rateLimit.ts` is a fixed-window counter held in process memory: per IP, or per account for signed-in JARVIS callers, whose budget depends on their plan (`shared/plans.ts`). A restart clears every counter, including the daily free voice allowance. Exact for a single instance; behind N replicas the effective ceiling is N × limit. Redis is the upgrade path if the app is ever scaled out. `trust proxy` must stay configured, or every visitor collapses into one bucket.
+
+`server/rateLimit.test.ts` exercises the limiter itself, not just which routes use it. It was written because `access.test.ts` would have passed unchanged against a limiter that silently stopped counting — and it immediately found one: the first call in a window skipped the budget check, so a limit of `0` returned a remaining allowance of `-1` and admitted the call. No configured budget is `0`, which is the only reason it was unreachable. The check now runs before the bucket is opened.
 
 ## Data flow
 
@@ -231,7 +240,7 @@ The system prompt is **generated per request** from the live index rather than w
 
 Seven tables (`drizzle/schema.ts`):
 
-- **`users`** — OAuth identity and role. `OWNER_OPEN_ID` is promoted to `admin` on login.
+- **`users`** — OAuth identity, role and manually granted paid access. `OWNER_OPEN_ID` is promoted to `admin` on login.
 - **`metric_values`** — current automated value per index metric, with provenance.
 - **`metric_readings`** — append-only log of every ingestion attempt and why it was rejected.
 - **`sri_snapshots`** — one row per day: the index, its uncertainty band, the measured weight share and how many metrics were automated at the time. Unique on `observedOn`, so a re-run overwrites rather than skewing the fit.
@@ -243,7 +252,7 @@ Seven tables (`drizzle/schema.ts`):
 
 ## Testing
 
-433 tests, all hermetic — no network, no database, no API keys. `vitest.setup.ts` injects fake credentials and removes `DATABASE_URL` so the data layer takes its documented degraded path.
+501 tests, all hermetic — no network, no database, no API keys. `vitest.setup.ts` injects fake credentials and removes `DATABASE_URL` so the data layer takes its documented degraded path.
 
 | Area                 | Covered                                                               |
 | -------------------- | --------------------------------------------------------------------- |
@@ -255,6 +264,7 @@ Seven tables (`drizzle/schema.ts`):
 | `rssParser`          | RSS and Atom fixtures, CDATA, entities, malformed input, item caps    |
 | `newsClassifier`     | Noise filter, category detection, feed-category override rules        |
 | `access`             | Every route's access level, plus a coverage check against the router  |
+| `rateLimit`          | Budget enforcement, window reset, bucket isolation, the sweep         |
 | `jarvis`             | Model routing, validation, provider failure, rate limiting            |
 | `dailyUpdate`        | Pipeline orchestration and error tolerance                            |
 

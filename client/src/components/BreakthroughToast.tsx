@@ -127,7 +127,7 @@ export function BreakthroughToast() {
             </div>
 
             {/* Title */}
-            <p className="text-xs sm:text-sm text-cyan-100 font-medium line-clamp-2 mb-1.5 sm:mb-2">
+            <p className="text-xs sm:text-sm text-cyan-100 font-semibold line-clamp-2 mb-1.5 sm:mb-2">
               {alert.title}
             </p>
 

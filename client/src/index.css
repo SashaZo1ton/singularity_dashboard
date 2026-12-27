@@ -139,11 +139,15 @@
   body {
     @apply bg-background text-foreground;
     font-family: "Space Grotesk", system-ui, sans-serif;
+    /*
+      No background image here. The app's root element is `bg-[#030810]` at
+      full opacity across the whole viewport, so a body background is painted
+      over before anyone sees it. This used to pull a full-bleed JPG from the
+      Manus CDN on every page load — a third-party request, on the critical
+      path, for pixels that were never visible. Verified by querying the DOM
+      for a full-viewport opaque layer rather than by eye.
+    */
     background-color: #030810;
-    background-image: url("https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/dWeupNJPSgNwueGS.jpg");
-    background-size: cover;
-    background-position: center;
-    background-blend-mode: overlay;
   }
 
   h1,

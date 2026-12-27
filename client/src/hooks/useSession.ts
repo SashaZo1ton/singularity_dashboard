@@ -15,7 +15,16 @@ export function useSession() {
     retry: false,
   });
 
+  const logout = trpc.auth.logout.useMutation({
+    // A full page load drops everything fetched with the old session, private
+    // bookmarks included, without refetching any of it as a signed-out visitor.
+    onSuccess: () => window.location.assign("/"),
+  });
+
   return {
+    signOut: () => logout.mutate(),
+    isSigningOut: logout.isPending,
+    signOutFailed: logout.isError,
     user: data ?? null,
     isAuthenticated: Boolean(data),
     isOwner: data?.role === "admin",

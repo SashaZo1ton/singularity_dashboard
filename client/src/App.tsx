@@ -9,11 +9,14 @@ import Home from "./pages/Home";
  * and keeping it in the entry chunk meant everyone paid for it.
  */
 const NotFound = lazy(() => import("./pages/NotFound"));
+/** On demand too: only signed-in visitors open it. */
+const Account = lazy(() => import("./pages/Account"));
 
 function Router() {
   return (
     <Switch>
       <Route path={"/"} component={Home} />
+      <Route path={"/account"} component={Account} />
       <Route path={"/404"} component={NotFound} />
       {/* Final fallback route */}
       <Route component={NotFound} />

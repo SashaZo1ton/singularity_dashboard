@@ -26,7 +26,7 @@ Key features:
 | Voice    | Whisper (transcription), Web Speech API (synthesis) |
 | Storage  | Manus Forge storage proxy                           |
 | Bundler  | Vite 7                                              |
-| Testing  | Vitest (459 tests)                                  |
+| Testing  | Vitest (501 tests)                                  |
 
 ## Project structure
 
@@ -102,11 +102,13 @@ See [OPERATIONS.md](./OPERATIONS.md) for the release, data-refresh and incident-
 
 The dashboard is public; the pipeline behind it is not.
 
-| Level          | Routes                                                                        | Rule                                                       |
-| -------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Public read    | `news.list/stats/sources`, `alerts.list/stats/keywords`, `dailyUpdate.status` | Anonymous, loosely rate limited                            |
-| Metered public | `jarvis.askText`, `jarvis.processVoice`                                       | Anonymous, tight per-IP budget — each call bills the owner |
-| Owner only     | Everything that crawls, enriches, deletes, notifies or changes settings       | Requires the `admin` role                                  |
+| Level          | Routes                                                                        | Rule                                                                          |
+| -------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Public read    | `news.list/stats/sources`, `alerts.list/stats/keywords`, `dailyUpdate.status` | Anonymous, loosely rate limited                                               |
+| Metered public | `jarvis.askText`, `jarvis.processVoice`                                       | Anonymous, budget set by plan (`shared/plans.ts`) — each call bills the owner |
+| Owner only     | Everything that crawls, enriches, deletes, notifies or changes settings       | Requires the `admin` role                                                     |
+
+Plans are `free` and `paid`. `server/plan.ts` is the only place that decides which one a caller is on; `users.manualPaidAccess` grants the paid plan by hand.
 
 The `admin` role is granted on login to the account matching `OWNER_OPEN_ID`. Owner-only controls are hidden in the UI, but hiding is never the boundary — the server enforces every rule independently.
 
@@ -209,7 +211,7 @@ The news feed also tracks a **Cybersecurity** category. It is reported but delib
 
 ## Load speed
 
-The first paint costs **170 kB gzipped** across nine requests. What is _not_ in
+The first paint costs **157 kB gzipped** across seven requests. What is _not_ in
 that number is the point:
 
 | Kept off the critical path | gzip    | Loaded when                     |
@@ -218,7 +220,7 @@ that number is the point:
 | framer-motion              | 25.2 kB | either modal is opened          |
 | 404 page                   | 0.8 kB  | an unknown route is visited     |
 
-Two rules keep it that way:
+Three rules keep it that way:
 
 1. **Code splitting only defers what is not rendered.** `React.lazy` starts its
    import when the component is _rendered_, not when it becomes visible. Both
@@ -230,6 +232,13 @@ Two rules keep it that way:
    `toast()` ever reached and a `<TooltipProvider>` wrapping no `<Tooltip>` cost
    every visitor sonner, next-themes and `@radix-ui/react-tooltip`. If a
    provider is mounted in `App.tsx`, something had better use it.
+3. **An invisible pixel still costs a round trip.** The page made three
+   third-party requests that did nothing: a second Google Fonts stylesheet
+   duplicating the first (16 weights across four families, one of them never
+   referenced), and a full-bleed CDN background on `body` sitting behind an
+   opaque full-viewport layer. Both were render-blocking. Neither was visible.
+   Checked by listing what the browser actually requests, not by reading the
+   markup.
 
 Also: static assets are served with a one-year immutable cache, HTML with
 `no-cache`; the Manus preview runtime is dev-only because it inlines ~367 kB
