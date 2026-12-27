@@ -178,7 +178,13 @@ export async function getNews(options: GetNewsOptions = {}) {
     .offset(offset);
 }
 
-export async function getNewsStats() {
+export interface NewsStats {
+  total: number;
+  byCategory: { category: string; count: number }[];
+  bySource: { source: string; count: number }[];
+}
+
+export async function getNewsStats(): Promise<NewsStats> {
   const db = await getDb();
   if (!db) {
     console.warn("[NewsParser] Database not available");
