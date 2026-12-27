@@ -457,12 +457,12 @@ export default function Home() {
 
                   {/* Mini production growth sparkline */}
                   <div className="mt-2 flex items-end gap-[2px] h-6">
-                    {[50, 200, 1500, 8000, 25000, 55000].map((v, i) => (
+                    {[50, 200, 1500, 8000, 25000, 54000].map((v, i) => (
                       <div
                         key={i}
                         className="flex-1 rounded-t-sm transition-all"
                         style={{
-                          height: `${Math.max(3, (v / 55000) * 100)}%`,
+                          height: `${Math.max(3, (v / 54000) * 100)}%`,
                           background:
                             i === 5
                               ? "linear-gradient(180deg, rgba(0,240,255,0.8), rgba(0,240,255,0.3))"
@@ -754,7 +754,7 @@ export default function Home() {
                     className="text-sm sm:text-base font-bold text-white"
                     style={{ fontFamily: "Share Tech Mono, monospace" }}
                   >
-                    ${(SINGULARITY_DATA.robotics.costPerUnit / 1000).toFixed(0)}
+                    ${(SINGULARITY_DATA.robotics.costPerUnit / 1000).toFixed(1)}
                     K
                   </div>
                   <div
@@ -972,7 +972,7 @@ export default function Home() {
                     className="text-[7px] text-cyan-500/30 mt-1"
                     style={{ fontFamily: "Share Tech Mono, monospace" }}
                   >
-                    Plasma: {SINGULARITY_DATA.nuclear.plasmaTime}s record (EAST)
+                    Plasma: {SINGULARITY_DATA.nuclear.plasmaTime}s record (WEST)
                   </div>
                 </div>
               </div>

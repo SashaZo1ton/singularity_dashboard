@@ -441,7 +441,8 @@ describe("applyMetricOverlay", () => {
 
   it("changes the computed index when a live value differs", () => {
     const baseline = calculateSRI();
-    const overlay = new Map<MetricId, number>([["swe_bench_verified", 95]]);
+    // A metric far from its threshold: one already past it cannot add more.
+    const overlay = new Map<MetricId, number>([["logical_qubits", 900]]);
     expect(calculateSRI(applyMetricOverlay(overlay))).toBeGreaterThan(baseline);
   });
 });
@@ -452,7 +453,7 @@ describe("getDomain / getMetric", () => {
   });
 
   it("looks up a single metric", () => {
-    expect(getMetric("quantum", "Logical Qubits").current).toBe(200);
+    expect(getMetric("quantum", "Logical Qubits").threshold).toBe(1000);
   });
 
   it("throws on an unknown key rather than returning undefined", () => {

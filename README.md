@@ -127,9 +127,9 @@ Three caveats the dashboard states in the UI and this README repeats:
 
 ### Why the index is shown as a band
 
-The eighteen inputs are not equally solid. Five are measured against a public
-benchmark, five are figures the organisations involved report about themselves,
-and eight are this project's own estimates. Averaging them into one figure to
+The eighteen inputs are not equally solid. Two are measured against a public
+benchmark, eleven are figures the organisations involved report about themselves,
+and five are this project's own estimates. Averaging them into one figure to
 one decimal place claimed a precision they cannot support.
 
 Each metric therefore carries a **provenance** and a confidence that decays from

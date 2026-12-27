@@ -32,6 +32,8 @@ export async function recordSRISnapshot(now: Date = new Date()): Promise<{
   uncertainty: number;
   dataQuality: number;
   automatedMetrics: number;
+  /** Why the write failed; null when it succeeded or there is no database. */
+  error: string | null;
 }> {
   const overlay = await loadMetricOverlay();
 
@@ -61,6 +63,7 @@ export async function recordSRISnapshot(now: Date = new Date()): Promise<{
     uncertainty,
     dataQuality: measuredWeightShare,
     automatedMetrics: automated.size,
+    error: null,
   };
 
   const db = await getDb();
@@ -91,7 +94,10 @@ export async function recordSRISnapshot(now: Date = new Date()): Promise<{
     return { ...result, recorded: true };
   } catch (error) {
     console.error("[SRI] Failed to record snapshot:", error);
-    return result;
+    return {
+      ...result,
+      error: error instanceof Error ? error.message : String(error),
+    };
   }
 }
 

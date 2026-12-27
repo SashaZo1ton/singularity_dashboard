@@ -116,7 +116,7 @@ Two properties worth preserving:
 shared/metricSources.ts        descriptor per metric: url, extractor, bounds
    → getVerifiedSources()      unverified descriptors are skipped entirely
    → fetch (20s timeout)
-   → extract()                 json path / json-max / regex, pure and tested
+   → extract()                 json path / json-max / csv-max / regex, pure and tested
    → validateValue()           bounds, direction, max relative change
    → metric_values             one row per metric, the current value
    → metric_readings           every attempt, accepted or not
@@ -134,6 +134,10 @@ Three properties hold this together:
   compiled-in hand-verified number remains the floor beneath that.
 - **Rejections are recorded.** `metric_readings` keeps the failures, which is
   how a quietly redesigned page announces itself instead of silently drifting.
+
+`shared/metricEvidence.ts` records the source, its date and any caveat for every
+value, and marks the metrics for which the last review found no recent data. A
+test keeps those dates equal to `verifiedAt`.
 
 Most metrics have no automated source at all and say so in `MANUAL_ONLY` with
 the reason; `metricSources.test.ts` fails if a metric is neither sourced nor
@@ -159,9 +163,9 @@ correct dashboard.
 ### Confidence and uncertainty
 
 The index has always been a weighted mean of eighteen numbers, but those numbers
-are not equally solid: five are measured against a public benchmark, five are
-figures the organisations involved report about themselves, and eight are this
-project's own estimates. Presenting their mean as a single figure claimed a
+are not equally solid: two are measured by independent benchmark publishers,
+eleven are figures the organisations involved report about themselves, and five
+are this project's own estimates. Presenting their mean as a single figure claimed a
 precision the inputs cannot support.
 
 `shared/confidence.ts` quantifies that:

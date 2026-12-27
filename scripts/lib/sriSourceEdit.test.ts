@@ -45,13 +45,11 @@ describe("applyMetricEdit against the real shared/sri.ts", () => {
     if (!result.ok) return;
 
     // Its neighbours keep their original values and dates.
-    expect(blockFor(result.text, "gpqa_diamond")).toContain("current: 95.8,");
-    expect(blockFor(result.text, "swe_bench_verified")).toContain(
-      "current: 85.2,"
-    );
-    expect(blockFor(result.text, "gpqa_diamond")).toContain(
-      'verifiedAt: "2026-03-14",'
-    );
+    for (const neighbour of ["gpqa_diamond", "swe_bench_verified"]) {
+      expect(blockFor(result.text, neighbour)).toBe(
+        blockFor(REAL_SOURCE, neighbour)
+      );
+    }
   });
 
   it("preserves the rest of the file byte for byte", () => {

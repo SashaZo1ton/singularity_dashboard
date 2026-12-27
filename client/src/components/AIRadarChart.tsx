@@ -37,9 +37,9 @@ for (let i = 9; i < 13; i++)
 
 // Model leaderboard data
 const MODELS = [
-  { name: "GPT-5.4", score: 85.2, bench: "SWE-bench", color: "#00F0FF" },
-  { name: "Gemini 3.1", score: 77.1, bench: "ARC-AGI-2", color: "#4DFFDF" },
-  { name: "Claude S5", score: 83.5, bench: "SWE-bench", color: "#7DF9FF" },
+  { name: "Claude O5", score: 96.0, bench: "SWE-bench", color: "#00F0FF" },
+  { name: "GPT-6.2", score: 95.8, bench: "ARC-AGI-2", color: "#4DFFDF" },
+  { name: "GPT-6.2", score: 96.8, bench: "GPQA", color: "#7DF9FF" },
 ];
 
 export function AIRadarChart() {

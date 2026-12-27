@@ -31,7 +31,11 @@ export function validateValue(
     return { ok: false, reason: `value is not finite: ${rawValue}` };
   }
 
-  const value = rawValue * (source.scale ?? 1);
+  const scaled = rawValue * (source.scale ?? 1);
+  const value =
+    source.decimals === undefined
+      ? scaled
+      : Number(scaled.toFixed(source.decimals));
 
   if (value < source.min || value > source.max) {
     return {
@@ -101,6 +105,10 @@ export function validateSourceShape(source: MetricSource): string[] {
   }
   if (source.scale !== undefined && source.scale === 0) {
     problems.push("scale of 0 would zero every reading");
+  }
+
+  if ((source.format === "zip") !== (source.zipEntry !== undefined)) {
+    problems.push("zipEntry must be set for zip sources, and only for them");
   }
 
   if (source.extractor.kind === "regex") {

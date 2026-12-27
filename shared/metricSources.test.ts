@@ -65,14 +65,14 @@ describe("verification gate", () => {
     }
   });
 
-  it("ships nothing pre-verified", () => {
-    // Verification means a human ran `pnpm metrics:probe` against the live
-    // endpoint. That cannot happen in a commit, so anything true here was
-    // flipped without checking.
+  it("enables only the sources that were probed live", () => {
+    // Verification means someone ran `pnpm metrics:probe` against the live
+    // endpoint and compared the number with the publisher's page. Extend this
+    // list only after doing the same.
     const preVerified = METRIC_SOURCES.filter(s => s.verified).map(
       s => s.metricId
     );
-    expect(preVerified).toEqual([]);
+    expect(preVerified).toEqual(["arc_agi_2", "gpqa_diamond"]);
   });
 });
 

@@ -5,7 +5,8 @@ import {
   metricValues,
   type InsertMetricReading,
 } from "../../drizzle/schema";
-import type { MetricId } from "@shared/sri";
+import { getMetricSource } from "@shared/metricSources";
+import { SINGULARITY_THRESHOLDS, type MetricId } from "@shared/sri";
 
 /**
  * Persistence for automatically ingested metric values.
@@ -23,6 +24,30 @@ export interface StoredMetric {
   fetchedAt: Date;
 }
 
+const VERIFIED_AT = new Map(
+  SINGULARITY_THRESHOLDS.flatMap(d => d.metrics.map(m => [m.id, m.verifiedAt]))
+);
+
+/**
+ * Whether a stored value may still override the compiled-in one.
+ *
+ * Rows outlive the source that wrote them, so two cases must not count: the
+ * source has since been switched off, or a person has verified a newer value
+ * while the source was failing.
+ */
+export function isUsableReading(
+  metricId: MetricId,
+  fetchedAt: Date,
+  sourceVerified: boolean = getMetricSource(metricId)?.verified ?? false
+): boolean {
+  if (!sourceVerified) return false;
+  const verifiedAt = VERIFIED_AT.get(metricId);
+  return (
+    verifiedAt !== undefined &&
+    fetchedAt.toISOString().slice(0, 10) >= verifiedAt
+  );
+}
+
 /** Current automated values, keyed by metric id. */
 export async function loadMetricOverlay(): Promise<
   Map<MetricId, StoredMetric>
@@ -35,6 +60,7 @@ export async function loadMetricOverlay(): Promise<
   try {
     const rows = await db.select().from(metricValues);
     for (const row of rows) {
+      if (!isUsableReading(row.metricId as MetricId, row.fetchedAt)) continue;
       overlay.set(row.metricId as MetricId, {
         metricId: row.metricId as MetricId,
         value: row.value,

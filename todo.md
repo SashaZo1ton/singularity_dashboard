@@ -49,24 +49,22 @@
 
 ### Correctness and data
 
-- [ ] **Probe and enable the metric sources.** The ingestion pipeline is built
-      and tested, but all four candidate sources ship `verified: false` because
-      no endpoint could be reached from the build environment. Run
-      `pnpm metrics:probe`, check each extracted number against the publisher's
-      page, then set `verified: true`. Until then nothing updates automatically.
-- [ ] Only 4 of 18 metrics have a candidate source; the other 14 have no
-      machine-readable publisher (see `MANUAL_ONLY`). If any of them acquires
-      one, add a descriptor rather than hand-editing the value.
+- [x] Probed the metric sources on 2026-12-27. ARC-AGI-2 and GPQA Diamond now
+      update automatically. SWE-bench stays off (its data stops in February 2026) and FLOP cost has no publisher.
+- [ ] Only 2 of 18 metrics update automatically. If a manual one acquires a
+      machine-readable publisher (see `MANUAL_ONLY`), add a descriptor.
+- [ ] Review thresholds that are already met: ARC-AGI-2, SWE-bench Verified and
+      quantum volume all score 100% and can no longer move the index.
+- [ ] Define or replace the six metrics with no publisher: multimodal, training
+      speed, FLOP cost, GPU market maturity, autonomy level, and MMLU, which labs
+      no longer report.
 - [ ] `HISTORICAL_SRI` is still invented, but it now decays in importance rather
       than needing a rewrite: every scheduled run appends a real observation and
       reconstructed points from the observed era are dropped from the fit. This
       closes on its own; nothing to do but let it run.
-- [ ] **Refresh the metric values.** All 18 still carry `verifiedAt: 2026-03-14`
-      and the badge has been amber since mid-May. Run `pnpm metrics:update`;
-      the tooling is in place, but the numbers themselves need a human who can
-      read the sources — they must not be filled in from memory. Note that the
-      confidence model now makes this visible rather than silent: the ± band
-      widens as the values age, so staleness costs precision instead of hiding.
+- [ ] Refresh the ten metrics marked `no-fresh-data` in
+      `shared/metricEvidence.ts` when newer sources appear. The other eight were
+      confirmed on 2026-12-27.
 
 ### Product
 
