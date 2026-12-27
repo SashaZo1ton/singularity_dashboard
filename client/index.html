@@ -7,6 +7,27 @@
       content="width=device-width, initial-scale=1.0, maximum-scale=5, viewport-fit=cover"
     />
     <title>Technological Singularity Command Center</title>
+
+    <!--
+      Fonts.
+
+      These were previously pulled in with `@import url(...)` at the top of
+      index.css, which is the worst option available: the browser cannot even
+      discover the request until the stylesheet has downloaded and parsed, and
+      the import blocks rendering behind a second round trip to a third-party
+      origin. Declaring them here lets the preload scanner start both the DNS/TLS
+      handshake and the fetch during HTML parse.
+
+      Only the weights the UI actually uses are requested. The previous URL
+      loaded 16 weights across four families, including a whole Inter family
+      that nothing referenced and Orbitron 900 that no element used.
+    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Share+Tech+Mono&family=Space+Grotesk:wght@400;600;700&display=swap"
+    />
     <meta
       name="description"
       content="Real-time Singularity Readiness Index dashboard tracking AI, compute, robotics, quantum and fusion progress toward technological singularity."
@@ -21,8 +42,9 @@
       name="robots"
       content="index, follow, max-snippet:-1, max-image-preview:large"
     />
-    <!-- canonical URL is set dynamically based on deployed domain -->
+    <link rel="canonical" href="%VITE_PUBLIC_SITE_URL%/" />
     <!-- Open Graph -->
+    <meta property="og:url" content="%VITE_PUBLIC_SITE_URL%/" />
     <meta property="og:type" content="website" />
     <meta
       property="og:title"
@@ -34,7 +56,7 @@
     />
     <meta
       property="og:image"
-      content="https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/pzSgYvvGNSwtgVsj.png"
+      content="https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/ToBrlymNIlaAUZAJ.png"
     />
     <meta property="og:image:width" content="2752" />
     <meta property="og:image:height" content="1536" />
@@ -54,17 +76,11 @@
     />
     <meta
       name="twitter:image"
-      content="https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/pzSgYvvGNSwtgVsj.png"
+      content="https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/ToBrlymNIlaAUZAJ.png"
     />
     <meta
       name="twitter:image:alt"
       content="Singularity Index HUD dashboard showing 56.1% readiness across AI, Compute, Robotics, Quantum and Fusion domains"
-    />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap"
-      rel="stylesheet"
     />
     <!-- JSON-LD Structured Data -->
     <script type="application/ld+json">
@@ -74,12 +90,13 @@
           {
             "@type": "WebApplication",
             "name": "Singularity Index",
+            "url": "%VITE_PUBLIC_SITE_URL%/",
             "alternateName": "Technological Singularity Command Center",
             "description": "Real-time Singularity Readiness Index dashboard tracking AI, compute, robotics, quantum and fusion progress toward technological singularity.",
             "applicationCategory": "DataVisualization",
             "operatingSystem": "Web",
-            "image": "https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/pzSgYvvGNSwtgVsj.png",
-            "screenshot": "https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/pzSgYvvGNSwtgVsj.png",
+            "image": "https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/ToBrlymNIlaAUZAJ.png",
+            "screenshot": "https://files.manuscdn.com/user_upload_by_module/session_file/310419663030501968/ToBrlymNIlaAUZAJ.png",
             "featureList": [
               "Singularity Readiness Index (SRI) calculation",
               "AI benchmark tracking (SWE-bench, ARC-AGI, MMLU, GPQA)",
@@ -255,10 +272,12 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-    <script
-      defer
-      src="%VITE_ANALYTICS_ENDPOINT%/umami"
-      data-website-id="%VITE_ANALYTICS_WEBSITE_ID%"
-    ></script>
+    <!--
+      An analytics script tag used to sit here, pointing at a VITE_ANALYTICS_*
+      env placeholder. Neither variable was ever defined, so Vite left the
+      placeholder text in the built HTML verbatim and every page load fired a
+      request to a nonexistent path that 404'd. Removed rather than repaired —
+      add it back with real values if analytics are wanted.
+    -->
   </body>
 </html>

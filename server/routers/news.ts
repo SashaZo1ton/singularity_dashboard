@@ -1,6 +1,6 @@
-import { publicProcedure, router } from "../_core/trpc";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
+import { adminProcedure, publicReadProcedure, router } from "../procedures";
 import {
   fetchAllNews,
   getNews,
@@ -9,112 +9,75 @@ import {
   cleanupOldNews,
 } from "../newsParser";
 import { enrichNewArticles, backfillSourceTiers } from "../newsEnricher";
+import { NEWS_CATEGORIES } from "@shared/categories";
+
+const categoryFilter = z.enum([...NEWS_CATEGORIES, "all"]);
+
+/** Wraps a handler so unexpected failures surface as a tRPC error, not a 500. */
+async function guard<T>(what: string, run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: error instanceof Error ? error.message : `Failed to ${what}`,
+      cause: error,
+    });
+  }
+}
 
 export const newsRouter = router({
-  refresh: publicProcedure.mutation(async () => {
-    try {
-      const result = await fetchAllNews();
-      return { success: true, ...result };
-    } catch (error) {
-      throw new TRPCError({
-        code: "INTERNAL_SERVER_ERROR",
-        message:
-          error instanceof Error ? error.message : "Failed to fetch news",
-      });
-    }
-  }),
+  // ── Public reads ───────────────────────────────────────────────────────────
 
-  list: publicProcedure
+  list: publicReadProcedure
     .input(
       z.object({
-        category: z
-          .enum([
-            "ai",
-            "quantum",
-            "robotics",
-            "fusion",
-            "compute",
-            "cybersecurity",
-            "general",
-            "all",
-          ])
-          .default("all"),
-        source: z.string().optional(),
-        limit: z.number().min(1).max(100).default(50),
-        offset: z.number().min(0).default(0),
-        hoursAgo: z.number().min(1).max(720).default(720),
+        category: categoryFilter.default("all"),
+        source: z.string().max(64).optional(),
+        limit: z.number().int().min(1).max(100).default(50),
+        offset: z.number().int().min(0).default(0),
+        hoursAgo: z.number().int().min(1).max(720).default(720),
         sortBy: z.enum(["date", "relevance"]).default("date"),
-        minRelevance: z.number().min(0).max(100).default(0),
+        minRelevance: z.number().int().min(0).max(100).default(0),
       })
     )
-    .query(async ({ input }) => {
-      try {
-        return await getNews(input);
-      } catch (error) {
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message:
-            error instanceof Error ? error.message : "Failed to get news",
-        });
-      }
+    .query(({ input }) => guard("get news", () => getNews(input))),
+
+  stats: publicReadProcedure.query(() =>
+    guard("get stats", () => getNewsStats())
+  ),
+
+  sources: publicReadProcedure.query(() => getNewsSources()),
+
+  // ── Owner-only pipeline control ────────────────────────────────────────────
+  // Each of these either crawls 28 external feeds, spends LLM budget, or
+  // deletes rows. None of it may be reachable anonymously.
+
+  refresh: adminProcedure.mutation(async () => {
+    const result = await guard("fetch news", () => fetchAllNews());
+    return { success: true, ...result };
+  }),
+
+  enrich: adminProcedure
+    .input(z.object({ limit: z.number().int().min(1).max(100).default(20) }))
+    .mutation(async ({ input }) => {
+      const result = await guard("enrich articles", () =>
+        enrichNewArticles(input.limit)
+      );
+      return { success: true, ...result };
     }),
 
-  stats: publicProcedure.query(async () => {
-    try {
-      return await getNewsStats();
-    } catch (error) {
-      throw new TRPCError({
-        code: "INTERNAL_SERVER_ERROR",
-        message: error instanceof Error ? error.message : "Failed to get stats",
-      });
-    }
+  backfillTiers: adminProcedure.mutation(async () => {
+    const updated = await guard("backfill tiers", () => backfillSourceTiers());
+    return { success: true, updated };
   }),
 
-  sources: publicProcedure.query(() => {
-    return getNewsSources();
-  }),
-
-  enrich: publicProcedure
-    .input(z.object({ limit: z.number().min(1).max(100).default(20) }))
+  cleanup: adminProcedure
+    .input(z.object({ daysOld: z.number().int().min(1).max(365).default(30) }))
     .mutation(async ({ input }) => {
-      try {
-        const result = await enrichNewArticles(input.limit);
-        return { success: true, ...result };
-      } catch (error) {
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message:
-            error instanceof Error
-              ? error.message
-              : "Failed to enrich articles",
-        });
-      }
-    }),
-
-  backfillTiers: publicProcedure.mutation(async () => {
-    try {
-      const updated = await backfillSourceTiers();
-      return { success: true, updated };
-    } catch (error) {
-      throw new TRPCError({
-        code: "INTERNAL_SERVER_ERROR",
-        message:
-          error instanceof Error ? error.message : "Failed to backfill tiers",
-      });
-    }
-  }),
-
-  cleanup: publicProcedure
-    .input(z.object({ daysOld: z.number().min(1).max(365).default(30) }))
-    .mutation(async ({ input }) => {
-      try {
-        await cleanupOldNews(input.daysOld);
-        return { success: true };
-      } catch (error) {
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: error instanceof Error ? error.message : "Failed to cleanup",
-        });
-      }
+      const removed = await guard("cleanup", () =>
+        cleanupOldNews(input.daysOld)
+      );
+      return { success: true, ...removed };
     }),
 });

@@ -4,7 +4,7 @@ import {
   SCENARIOS,
   SCENARIO_LIST,
   type ScenarioEstimate,
-} from "@/lib/sriCalculator";
+} from "@shared/sri";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
 
 interface ScenarioSwitcherProps {
@@ -40,7 +40,7 @@ export function ScenarioSwitcher({
     <div className="flex flex-col items-center gap-1.5 sm:gap-2 w-full">
       {/* Scenario selector buttons */}
       <div
-        className="flex items-center gap-0 rounded-full border border-cyan-500/20 bg-[#050A14]/80 backdrop-blur-sm overflow-hidden"
+        className="flex w-full max-w-[340px] items-center justify-center gap-0 rounded-full border border-cyan-500/20 bg-[#050A14]/80 backdrop-blur-sm overflow-hidden"
         style={{
           boxShadow:
             "0 0 15px rgba(0, 240, 255, 0.05), inset 0 0 10px rgba(0, 240, 255, 0.02)",
@@ -61,7 +61,7 @@ export function ScenarioSwitcher({
               }}
               onMouseLeave={() => setHoveredScenario(null)}
               className={`
-                relative px-2.5 sm:px-4 py-1 sm:py-1.5 text-[7px] sm:text-[9px] uppercase tracking-[0.15em] font-bold
+                relative min-w-0 flex-1 px-1.5 sm:px-4 py-1 sm:py-1.5 text-[7px] sm:text-[9px] uppercase tracking-[0.08em] sm:tracking-[0.15em] font-bold
                 transition-all duration-300 cursor-pointer
                 ${
                   isActive
@@ -89,7 +89,8 @@ export function ScenarioSwitcher({
                 <span>{config.label}</span>
               </span>
 
-              {/* Year badge */}
+              {/* Year badge. A leading "≥" marks a clamped projection: the
+                  sanity window decided the date, not the fitted curve. */}
               {estimate && (
                 <span
                   className="relative z-10 block text-[6px] sm:text-[7px] mt-0.5 font-normal tracking-normal"
@@ -97,7 +98,8 @@ export function ScenarioSwitcher({
                     color: isActive ? config.color : "rgba(0, 240, 255, 0.3)",
                   }}
                 >
-                  ~{estimate.date.getFullYear()}
+                  {estimate.clamped ? "≥" : "~"}
+                  {estimate.date.getFullYear()}
                 </span>
               )}
             </button>
@@ -107,7 +109,7 @@ export function ScenarioSwitcher({
 
       {/* Scenario details tooltip */}
       {displayEstimate && (
-        <div className="flex items-center gap-2 sm:gap-3 text-[6px] sm:text-[7px] tracking-wider transition-all duration-300">
+        <div className="flex max-w-full flex-wrap items-center justify-center gap-1.5 sm:gap-3 text-[6px] sm:text-[7px] tracking-wider transition-all duration-300">
           <span
             className="uppercase font-bold"
             style={{
@@ -136,6 +138,28 @@ export function ScenarioSwitcher({
           </span>
         </div>
       )}
+
+      {/*
+        What the number above actually is. The countdown reads like a
+        prediction; it is a logistic curve extended past its data, anchored on
+        metrics that are entered by hand and on a pre-2026 series that was
+        reconstructed rather than recorded. Saying so costs one line.
+      */}
+      <p
+        className={`text-[6px] sm:text-[7px] tracking-[0.12em] text-center max-w-[280px] leading-relaxed uppercase ${
+          displayEstimate?.clamped ? "text-amber-400/60" : "text-cyan-500/45"
+        }`}
+        style={{ fontFamily: "Share Tech Mono, monospace" }}
+        title={
+          displayEstimate?.clamped
+            ? "This scenario's projection fell outside the model's plausible range, so the boundary is shown instead of the fitted result."
+            : "Trend extrapolation from a logistic fit — not a forecast."
+        }
+      >
+        {displayEstimate?.clamped
+          ? "≥ bound reached — model output outside plausible range"
+          : "Trend extrapolation, not a forecast"}
+      </p>
     </div>
   );
 }

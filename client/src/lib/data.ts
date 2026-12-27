@@ -1,23 +1,32 @@
+import { getMetric } from "@shared/sri";
+
+/**
+ * Presentation data for the HUD panels.
+ *
+ * Anything that also feeds the Singularity Readiness Index is read from
+ * `@shared/sri` rather than re-typed here — that duplication is what let the
+ * dashboard, the index and the JARVIS prompt drift into quoting three different
+ * numbers for the same metric. What stays local is genuinely presentational:
+ * narrative copy, per-year history for the charts and vendor lists.
+ *
+ * Rule of thumb: if a number drives the index, it belongs in `@shared/sri`; if
+ * it only draws a chart, it belongs here.
+ */
 export const SINGULARITY_DATA = {
-  countdown: {
-    targetDate: "2027-06-15T00:00:00", // Metaculus Strong AGI consensus (Amodei: 2026-2027)
-    sri: 86.4, // Singularity Readiness Index (Updated March 14, 2026)
-    acceleration: [
-      100, 140, 210, 350, 580, 920, 1450, 2300, 3800, 6100, 9500, 15000,
-    ],
-  },
   ai: {
-    mmlu: 96.8, // GPT-5.4 MMLU-Pro 88.2% → extrapolated MMLU ~96.8% (Mar 2026)
-    gpqa: 95.8, // GPT-5.4 Chat leads GPQA Diamond (Mar 2026)
+    // Index-backing metrics — single source of truth.
+    mmlu: getMetric("ai", "MMLU").current,
+    gpqa: getMetric("ai", "GPQA Diamond").current,
+    coding: getMetric("ai", "SWE-bench Verified").current,
+    multimodal: getMetric("ai", "Multimodal Understanding").current,
+    trainingSpeed: getMetric("ai", "Training Speed").current,
+    // Display-only benchmarks that carry no weight in the index.
     reasoning: 100.0, // AIME 2025: 100% maintained
-    coding: 85.2, // SWE-bench Verified (GPT-5.4 Chat NEW WORLD RECORD, Mar 2026)
     creativity: 93.5,
     context: 99.0, // 2M tokens (Gemini 3.1 Pro), 1M (Claude Opus 4.6)
     math: 100.0, // MATH-500: GPT-5.4 95.1%, perfect AIME maintained
-    multimodal: 97.5, // MMMU: Claude Opus 4.6 85.1%, GPT-5.4 81.2%
     sotaModel:
       "GPT-5.4 / Claude Sonnet 5 / Claude Opus 4.6 / Gemini 3.1 Pro / Llama 4 Maverick",
-    trainingSpeed: 4, // days per model iteration (accelerating further)
     radarData: [
       { subject: "Reasoning", A: 150, fullMark: 150 },
       { subject: "Coding", A: 150, fullMark: 150 },
@@ -28,11 +37,14 @@ export const SINGULARITY_DATA = {
     ],
   },
   compute: {
-    flopCost: 195, // $ per PetaFLOP (dropping — NVIDIA scale + competition)
-    nvidiaShare: 84, // AI accelerator market (Mar 2026, slight AMD/custom chip gains)
+    flopCost: getMetric("compute", "FLOP Cost").current,
+    globalCompute: getMetric("compute", "Global AI Compute").current,
+    // Display only: NVIDIA's share of the accelerator market, which is a
+    // narrower quantity than the index's "GPU Market Maturity" metric.
+    nvidiaShare: 84,
     topClusters: [
       { name: "xAI Colossus", size: 200000, type: "H100/H200", heat: 98 },
-      { name: "Meta Llama", size: 150000, type: "H100/H200", heat: 95 },
+      { name: "Meta Llama", size: 80000, type: "H100/H200", heat: 95 },
       { name: "Google TPU v6", size: 130000, type: "TPU v6", heat: 93 },
       { name: "Microsoft Eagle", size: 110000, type: "H100/GB200", heat: 89 },
       { name: "OpenAI Stargate", size: 100000, type: "GB200", heat: 87 },
@@ -49,9 +61,9 @@ export const SINGULARITY_DATA = {
     ],
   },
   robotics: {
-    humanoidsProduced: 55000, // Tesla Optimus production Summer 2026, Unitree 20K+, Figure AI + UPS deal
-    costPerUnit: 15000, // $ (decreasing: Unitree G1 at $13,500 base price)
-    autonomyLevel: 4.8, // 1-5 scale (UPS/Figure AI logistics, Toyota Digit, BofA: robots > cars by 2060)
+    humanoidsProduced: getMetric("robotics", "Humanoid Units Deployed").current,
+    costPerUnit: getMetric("robotics", "Unit Cost").current,
+    autonomyLevel: getMetric("robotics", "Autonomy Level").current,
     keyPlayers: [
       "Boston Dynamics",
       "Tesla",
@@ -63,22 +75,20 @@ export const SINGULARITY_DATA = {
       "Agility",
       "Zoomlion",
     ],
-    production: 55000,
-    cost: 15000,
-    autonomy: 96.0,
   },
   nuclear: {
-    fusionQ: 4.2, // NIF + China EAST progress (unchanged)
-    plasmaTime: 1066, // EAST tokamak: 17+ minutes (1,066 seconds) - WORLD RECORD holds
-    smrProjects: 95, // Active designs (growing, ITER module 5 installed Mar 7)
-    reactorsOnline: 443, // Global fission
-    fusionInvestment: 11.2, // Billion $ (growing: ITER progress + private investment)
+    fusionQ: getMetric("fusion", "Fusion Q-Factor").current,
+    plasmaTime: getMetric("fusion", "Plasma Confinement").current,
+    fusionInvestment: getMetric("fusion", "Commercial Readiness").current,
+    // Display-only context, not part of the index.
+    smrProjects: 95, // Active designs (ITER module 5 installed Mar 7 2026)
+    reactorsOnline: 443, // Global fission reactors online
   },
   quantum: {
-    qubits: 200, // Logical qubits (Quantinuum: dozens of protected logical qubits, Mar 10)
-    physicalQubits: 1121, // IBM Condor still holds record
-    errorRate: 0.00008, // Improving (Quantinuum protected qubits outperform unprotected)
-    volume: 1500, // Quantum Volume (growing — DOE breakthrough Feb 26)
+    qubits: getMetric("quantum", "Logical Qubits").current,
+    errorRate: getMetric("quantum", "Error Rate").current,
+    volume: getMetric("quantum", "Quantum Volume").current,
+    physicalQubits: 1121, // Display only — IBM Condor record
     leaders: [
       "Google",
       "IBM",
@@ -93,7 +103,7 @@ export const SINGULARITY_DATA = {
     ai: {
       title: "Artificial Intelligence Evolution",
       description:
-        "March 14, 2026: GPT-5.4 Chat released — sets new SWE-bench record at 85.2%, GPQA Diamond 95.8%. Gemini 3.1 Pro achieves 77.1% on ARC-AGI-2 (doubling previous best). Claude Sonnet 5 maintains coding leadership at 83.5%. Llama 4 Maverick enters frontier tier. Morgan Stanley warns massive AI breakthrough coming H1 2026.",
+        "August 16, 2026: ARC Prize Results lists GPT-5.6 Sol at 92.5% on ARC-AGI-2 (result dated July 9). GPT-5.4 Chat remains at 85.2% on SWE-bench and 95.8% on GPQA Diamond. Frontier-model labels are context; index inputs are shown with verification dates in the SRI ledger.",
       history: [
         { year: "2020", event: "GPT-3 Release", metric: "175B Params" },
         { year: "2022", event: "ChatGPT Launch", metric: "RLHF Integration" },
@@ -107,12 +117,15 @@ export const SINGULARITY_DATA = {
         {
           year: "2026",
           event: "GPT-5.4 / Gemini 3.1 / Llama 4",
-          metric: "85.2% SWE-bench, ARC-AGI 77.1%",
+          metric: "85.2% SWE-bench, ARC-AGI-2 92.5%",
         },
       ],
       metrics: [
         { label: "Coding Leader", value: "GPT-5.4 Chat (85.2% SWE-bench)" },
-        { label: "ARC-AGI-2 Leader", value: "Gemini 3.1 Pro (77.1%)" },
+        {
+          label: "ARC-AGI-2 Leader",
+          value: "GPT-5.6 Sol (92.5%, ARC Prize Results)",
+        },
         { label: "GPQA Diamond", value: "GPT-5.4 Chat (95.8%)" },
       ],
       chartData: {
@@ -207,9 +220,12 @@ export const SINGULARITY_DATA = {
         },
       ],
       metrics: [
-        { label: "Q-Factor Record", value: "4.2 (NIF + EAST)" },
+        {
+          label: "NIF target gain",
+          value: "4.2 (experimental, not plant net energy)",
+        },
         { label: "ITER Progress", value: "Module 5 installed (Mar 7)" },
-        { label: "Cumulative Investment", value: "$11.2B+ (growing)" },
+        { label: "Cumulative Investment", value: "$14.24B (FIA 2026)" },
       ],
       chartData: {
         labels: ["2014", "2021", "2022", "2023", "2024", "2025", "2026"],
