@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "wouter";
 import { PageShell } from "@/components/PageShell";
+import { TRIAL_DAYS } from "@shared/billing";
 
 /**
  * DRAFT. Text in [square brackets] is for the owner to fill in or decide, and
@@ -26,6 +27,12 @@ export default function Terms() {
         . You need an account to subscribe. We may change features, but we will
         not remove what you paid for during a period you have already paid for.
       </Section>
+      <Section title="Free trial">
+        Your first subscription starts with {TRIAL_DAYS} free days, once per
+        customer. We ask for a card at the start. If you cancel before the trial
+        ends, you pay nothing. Otherwise the card is charged for the first month
+        or year when it ends.
+      </Section>
       <Section title="Payment and renewal">
         Payments are handled by [payment provider], which sells the subscription
         to you as the merchant of record and issues your receipt. The
@@ -36,7 +43,8 @@ export default function Terms() {
       </Section>
       <Section title="Cancelling">
         You can cancel at any time on the pricing page. You keep Pro until the
-        end of the period you have paid for, and you are not charged again.
+        end of your free trial or of the period you have paid for, and you are
+        not charged again.
       </Section>
       <Section title="Refunds">
         You can ask for a full refund within 14 days of your first payment by

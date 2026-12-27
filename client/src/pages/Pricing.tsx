@@ -66,6 +66,8 @@ export default function Pricing() {
   const hasAccess = current?.hasAccess ?? false;
   const awaitingPayment = justReturned && !hasAccess;
   const isPastDue = current?.status === "past_due";
+  // A purchase can finish after availability was loaded.
+  const trialDays = hasAccess ? 0 : (availability.data?.trialDays ?? 0);
   const error =
     checkout.error ?? portal.error ?? cancel.error ?? resume.error ?? null;
 
@@ -116,8 +118,8 @@ export default function Pricing() {
             {isPastDue
               ? "Your last payment did not go through, so Pro is paused. Update your card to restore it."
               : current.cancelAtPeriodEnd
-                ? `Cancelled. Pro stays on until ${formatDate(current.currentPeriodEnd)}, and you will not be charged again.`
-                : `Pro, billed ${current.interval === "year" ? "yearly" : "monthly"}. Renews on ${formatDate(current.currentPeriodEnd)}.`}
+                ? `Cancelled. Pro stays on until ${formatDate(current.currentPeriodEnd)}, and you will not be charged.`
+                : `Pro, billed ${current.interval === "year" ? "yearly" : "monthly"}. Next payment: ${formatDate(current.currentPeriodEnd)}.`}
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             {!current.cancelAtPeriodEnd ? (
@@ -199,7 +201,7 @@ export default function Pricing() {
               Up to {paidVoice.limit} JARVIS voice questions every{" "}
               {paidVoice.per}
             </li>
-            <li>Cancel any time and keep Pro until the paid period ends</li>
+            <li>Cancel any time and keep Pro until the period ends</li>
           </ul>
 
           <div className="mt-5">
@@ -212,7 +214,11 @@ export default function Pricing() {
                 disabled={checkout.isPending || awaitingPayment || isPastDue}
                 onClick={() => checkout.mutate({ interval })}
               >
-                {checkout.isPending ? "Opening checkout…" : "Subscribe"}
+                {checkout.isPending
+                  ? "Opening checkout…"
+                  : trialDays > 0
+                    ? `Try free for ${trialDays} days`
+                    : "Subscribe"}
               </button>
             ) : availability.data?.canBuy && !isSessionLoading ? (
               <button
@@ -220,7 +226,9 @@ export default function Pricing() {
                 className={primaryButton}
                 onClick={() => window.location.assign(getLoginUrl())}
               >
-                Sign in to subscribe
+                {trialDays > 0
+                  ? `Sign in to try free for ${trialDays} days`
+                  : "Sign in to subscribe"}
               </button>
             ) : (
               availability.data && (
@@ -228,8 +236,10 @@ export default function Pricing() {
               )
             )}
             <p className="mt-3 text-xs text-cyan-100/70">
-              Renews automatically until you cancel. Tax may be added at
-              checkout. See the{" "}
+              {trialDays > 0
+                ? `Free for ${trialDays} days, once per customer. A card is required. After that you pay $${PRICES_USD[interval]} per ${interval} until you cancel.`
+                : "Renews automatically until you cancel."}{" "}
+              Tax may be added at checkout. See the{" "}
               <Link href="/terms" className="underline hover:text-white">
                 terms
               </Link>
