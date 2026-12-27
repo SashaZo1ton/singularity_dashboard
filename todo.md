@@ -45,7 +45,8 @@
 - [x] Сверить все 18 метрик с первоисточниками (2026-12-27): 8 подтверждены, 10 без данных моложе 60 дней; источники и оговорки в shared/metricEvidence.ts
 - [x] Включить автообновление GPQA Diamond; SWE-bench выключен, потому что официальный файл не обновлялся с февраля 2026
 - [ ] Обновлять 10 метрик со статусом no-fresh-data по мере появления источников: через панель владельца или pnpm metrics:update
-- [ ] Пересмотреть уже пройденные пороги: ARC-AGI-2, SWE-bench Verified и Quantum Volume дают 100% и больше не двигают индекс
+- [x] Поднять уже пройденные пороги (2026-12-27): ARC-AGI-2 и SWE-bench Verified 95 → 100, Quantum Volume 10M → 1B; обоснование в shared/metricEvidence.ts
+- [ ] Заменить SWE-bench Verified более новым тестом: OpenAI перестала его использовать в феврале 2026
 - [ ] Определить заново или заменить метрики без издателя: Multimodal, Training Speed, FLOP Cost, GPU Market Maturity, Autonomy Level, а также MMLU, который лаборатории перестали публиковать
 - [ ] Добавлять machine-readable источники для manual-only метрик
 - [ ] Постепенно заменить реконструированную HISTORICAL_SRI реальными snapshots

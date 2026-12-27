@@ -30,7 +30,7 @@ export const METRIC_EVIDENCE: Record<MetricId, MetricEvidence> = {
       title: "Claude Opus 5 system card, via the CodeSOTA snapshot",
       url: "https://www.codesota.com/benchmarks/eval-cards/swe-bench-verified",
     },
-    note: "Vendor-reported in July 2026 and still the highest published score in the December snapshot. The system card's own table was not read directly. Independent runs are far lower (83.47%), and the benchmark's official data file stops in February 2026 at 79.2%.",
+    note: "Vendor-reported in July 2026 and still the highest published score in the December snapshot. The system card's own table was not read directly. Independent runs are far lower (83.47%), and the benchmark's official data file stops in February 2026 at 79.2%. The threshold is the full 100%, raised from 95% in December 2026 because this value had passed it. The benchmark itself is worn out: OpenAI stopped using it in February 2026 after finding broken tests and training contamination, so the last few points say little about skill.",
   },
   arc_agi_2: {
     status: "confirmed",
@@ -39,7 +39,7 @@ export const METRIC_EVIDENCE: Record<MetricId, MetricEvidence> = {
       title: "ARC Prize leaderboard",
       url: "https://arcprize.org/leaderboard",
     },
-    note: "Best semi-private score: GPT-6.2 Astra and GPT-6.3 Astra, both 95.8%. This is past the 95% threshold.",
+    note: "Best semi-private score: GPT-6.2 Astra and GPT-6.3 Astra, both 95.8%. The threshold is 100%, raised from 95% in December 2026 because this score had passed it: ARC Prize kept only tasks that at least two people solved, so a human panel scores 100%.",
   },
   mmlu: {
     status: "no-fresh-data",
@@ -141,7 +141,7 @@ export const METRIC_EVIDENCE: Record<MetricId, MetricEvidence> = {
       title: "Quantinuum H2 reaches quantum volume 2^25",
       url: "https://quantumcomputingreport.com/quantinuum-achieves-quantum-volume-of-2%C2%B2%E2%81%B5-on-system-model-h2/",
     },
-    note: "No newer record found. The previous value, 1500, was wrong, and so was the threshold of 10,000 that went with it. The threshold is now 10,000,000, which this record has also passed.",
+    note: "No newer record found. The previous value, 1500, was wrong, and so was the threshold of 10,000 that went with it. The threshold is 1,000,000,000, raised from 10,000,000 in December 2026 because this record had passed that too. No one publishes a target: this one is a judgement, about a year and a half ahead of the record at the tenfold yearly growth Quantinuum set as its goal in 2020.",
   },
   fusion_q_factor: {
     status: "confirmed",

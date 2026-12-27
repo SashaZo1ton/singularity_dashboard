@@ -270,6 +270,15 @@ describe("per-metric verification metadata", () => {
     }
   });
 
+  it("leaves every compiled-in metric room to move the index", () => {
+    // A metric at its threshold scores 100% for good, so its threshold needs
+    // raising when the value is refreshed.
+    const done = SINGULARITY_THRESHOLDS.flatMap(d => d.metrics)
+      .filter(m => calcMetricProgress(m) >= 1)
+      .map(m => m.id);
+    expect(done).toEqual([]);
+  });
+
   it("keeps the singularity threshold inside the plausible range too", () => {
     // A target outside the range would be unreachable by any accepted value.
     for (const m of all) {
