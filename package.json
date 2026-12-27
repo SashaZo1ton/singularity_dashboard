@@ -22,6 +22,7 @@
     "metrics:update": "tsx scripts/update-metrics.mjs"
   },
   "dependencies": {
+    "@polar-sh/sdk": "1.9.0",
     "@tanstack/react-query": "^5.90.2",
     "@trpc/client": "^11.6.0",
     "@trpc/react-query": "^11.6.0",

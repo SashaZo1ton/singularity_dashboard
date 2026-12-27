@@ -157,6 +157,8 @@ export function jarvisRateLimit(kind: JarvisRequestKind) {
 
 /** Shared budgets. JARVIS budgets depend on the plan; see `shared/plans.ts`. */
 export const RATE_LIMITS = {
+  /** Checkout, cancel, portal: a person clicks these a few times at most. */
+  billing: { name: "billing", limit: 20, windowMs: 10 * 60 * 1000 },
   /** Read endpoints: generous, but enough to blunt scraping. */
   read: { name: "read", limit: 300, windowMs: 60 * 1000 },
 } as const satisfies Record<string, RateLimitOptions>;

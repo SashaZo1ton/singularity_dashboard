@@ -5,6 +5,7 @@ import { publicProcedure, router } from "./_core/trpc";
 import { resolvePlan } from "./plan";
 import {
   alertsRouter,
+  billingRouter,
   newsRouter,
   jarvisRouter,
   dailyUpdateRouter,
@@ -19,6 +20,7 @@ export const appRouter = router({
   jarvis: jarvisRouter,
   dailyUpdate: dailyUpdateRouter,
   metrics: metricsRouter,
+  billing: billingRouter,
 
   auth: router({
     /**

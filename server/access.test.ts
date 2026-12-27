@@ -68,6 +68,7 @@ const PUBLIC_READS: Route[] = [
   },
   { path: "metrics.history", input: {} },
   { path: "metrics.latest" },
+  { path: "billing.availability" },
 ];
 
 /**
@@ -77,6 +78,15 @@ const PUBLIC_READS: Route[] = [
 const METERED_PUBLIC: ProcedurePath[] = [
   "jarvis.askText",
   "jarvis.processVoice",
+];
+
+/** Any signed-in user, acting on their own data. */
+const SIGNED_IN: Route[] = [
+  { path: "billing.subscription" },
+  { path: "billing.checkout", input: { interval: "month" } },
+  { path: "billing.cancel" },
+  { path: "billing.resume" },
+  { path: "billing.portal" },
 ];
 
 /** Session lifecycle and liveness — no side effects worth protecting. */
@@ -166,11 +176,29 @@ describe("public reads", () => {
   });
 });
 
+describe("signed-in procedures", () => {
+  it.each(SIGNED_IN)("$path rejects an anonymous caller", async route => {
+    await expect(invoke(null, route)).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+  });
+
+  it.each(SIGNED_IN)("$path admits an ordinary user", async route => {
+    try {
+      await invoke(visitor, route);
+    } catch (error) {
+      expect(codeOf(error)).not.toBe("FORBIDDEN");
+      expect(codeOf(error)).not.toBe("UNAUTHORIZED");
+    }
+  });
+});
+
 describe("router coverage", () => {
   it("classifies every procedure in the router", () => {
     const classified = new Set<ProcedurePath>([
       ...OWNER_ONLY.map(r => r.path),
       ...PUBLIC_READS.map(r => r.path),
+      ...SIGNED_IN.map(r => r.path),
       ...METERED_PUBLIC,
       ...UNGUARDED,
     ]);

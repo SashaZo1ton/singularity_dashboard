@@ -7,4 +7,15 @@ export const ENV = {
   isProduction: process.env.NODE_ENV === "production",
   forgeApiUrl: process.env.BUILT_IN_FORGE_API_URL ?? "",
   forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "",
+  /** Organization access token. Its presence, with the rest, enables billing. */
+  polarAccessToken: process.env.POLAR_ACCESS_TOKEN ?? "",
+  polarWebhookSecret: process.env.POLAR_WEBHOOK_SECRET ?? "",
+  polarProductMonthly: process.env.POLAR_PRODUCT_MONTHLY ?? "",
+  polarProductYearly: process.env.POLAR_PRODUCT_YEARLY ?? "",
+  /** Anything but an explicit "production" means test payments. */
+  polarServer:
+    process.env.POLAR_SERVER === "production"
+      ? ("production" as const)
+      : ("sandbox" as const),
+  publicSiteUrl: process.env.VITE_PUBLIC_SITE_URL ?? "",
 };
