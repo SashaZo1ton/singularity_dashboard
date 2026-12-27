@@ -77,8 +77,25 @@ describe("dailyUpdate", () => {
       expect(result.breakthroughs.found).toBe(2);
       expect(result.breakthroughs.notificationsSent).toBe(1);
       expect(result.breakthroughs.notificationsFailed).toBe(0);
-      expect(result.duration).toBeGreaterThan(0);
       expect(result.reportSent).toBe(false); // sendReport was false
+    });
+
+    it("should report how long the pipeline took", async () => {
+      // Fake the clock: with every dependency mocked the real pipeline can
+      // finish within the same millisecond, making the duration 0.
+      vi.useFakeTimers({ toFake: ["Date"] });
+      try {
+        vi.mocked(fetchAllNews).mockImplementationOnce(async () => {
+          vi.setSystemTime(Date.now() + 250);
+          return { added: 5, updated: 3, errors: 0 };
+        });
+
+        const result = await runDailyUpdate(false);
+
+        expect(result.duration).toBe(250);
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it("should call fetchAllNews", async () => {
