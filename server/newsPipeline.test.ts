@@ -32,7 +32,7 @@ import { breakthroughAlerts, newsArticles } from "../drizzle/schema";
 import { invokeLLM } from "./_core/llm";
 import { scanForBreakthroughs } from "./breakthroughDetector";
 import { enrichNewArticles } from "./newsEnricher";
-import { fetchAllNews } from "./newsParser";
+import { fetchAllNews, getNews } from "./newsParser";
 
 const DAY = 24 * 60 * 60 * 1000;
 const daysAgo = (days: number) => new Date(Date.now() - days * DAY);
@@ -154,5 +154,15 @@ describe.skipIf(!databaseUrl)("news pipeline with a database", () => {
     expect(stored.every(a => a.isAnalyzed && a.breakthroughScore === 60)).toBe(
       true
     );
+  });
+
+  it("does not list stored articles of retired sources", async () => {
+    await db
+      .insert(newsArticles)
+      .values([
+        row(1, daysAgo(1)),
+        { ...row(2, daysAgo(1)), source: "science" },
+      ]);
+    expect((await getNews()).map(a => a.sourceId)).toEqual(["s1"]);
   });
 });

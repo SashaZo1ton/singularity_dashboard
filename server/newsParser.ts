@@ -4,7 +4,7 @@ import {
   breakthroughAlerts,
   newsBookmarks,
 } from "../drizzle/schema";
-import { eq, desc, and, gte, inArray, sql } from "drizzle-orm";
+import { eq, desc, and, gte, inArray, sql, type SQL } from "drizzle-orm";
 import { NEWS_SOURCES, listSources, getSourceTier } from "@shared/newsSources";
 import type { NewsCategory } from "@shared/categories";
 import { parseRSSXML, type ParsedArticle } from "./rssParser";
@@ -174,7 +174,13 @@ export async function getNews(options: GetNewsOptions = {}) {
     minRelevance = 0,
   } = options;
 
-  const conditions = [];
+  // Articles of retired sources stay stored for bookmarks but are not listed.
+  const conditions: SQL[] = [
+    inArray(
+      newsArticles.source,
+      NEWS_SOURCES.map(s => s.id)
+    ),
+  ];
 
   if (category !== "all") {
     conditions.push(eq(newsArticles.category, category));
@@ -202,7 +208,7 @@ export async function getNews(options: GetNewsOptions = {}) {
   return db
     .select()
     .from(newsArticles)
-    .where(conditions.length > 0 ? and(...conditions) : undefined)
+    .where(and(...conditions))
     .orderBy(...orderClause)
     .limit(limit)
     .offset(offset);

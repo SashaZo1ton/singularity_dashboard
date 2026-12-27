@@ -28,14 +28,14 @@ const item = ({
 
 describe("parseRSSXML — RSS 2.0", () => {
   it("extracts the core fields", () => {
-    const [article] = parseRSSXML(rss(item()), "quantum_insider", "quantum");
+    const [article] = parseRSSXML(rss(item()), "arxiv_quantum", "quantum");
 
     expect(article.title).toBe("A quantum computing milestone");
     expect(article.url).toBe("https://example.com/article-1");
     expect(article.summary).toBe(
       "Researchers report a new logical qubit record."
     );
-    expect(article.source).toBe("quantum_insider");
+    expect(article.source).toBe("arxiv_quantum");
     expect(article.category).toBe("quantum");
     expect(article.publishedAt.toISOString()).toBe("2026-08-03T09:00:00.000Z");
   });
@@ -43,8 +43,8 @@ describe("parseRSSXML — RSS 2.0", () => {
   it("reads dc:creator as the author", () => {
     const [article] = parseRSSXML(
       rss(item({ extra: "<dc:creator>Ada Lovelace</dc:creator>" })),
-      "science",
-      "general"
+      "openai",
+      "ai"
     );
     expect(article.author).toBe("Ada Lovelace");
   });
@@ -52,14 +52,14 @@ describe("parseRSSXML — RSS 2.0", () => {
   it("reads a media:thumbnail image", () => {
     const [article] = parseRSSXML(
       rss(item({ extra: '<media:thumbnail url="https://cdn.test/a.jpg"/>' })),
-      "science",
-      "general"
+      "openai",
+      "ai"
     );
     expect(article.imageUrl).toBe("https://cdn.test/a.jpg");
   });
 
   it("leaves author and image null when absent", () => {
-    const [article] = parseRSSXML(rss(item()), "science", "general");
+    const [article] = parseRSSXML(rss(item()), "openai", "ai");
     expect(article.author).toBeNull();
     expect(article.imageUrl).toBeNull();
   });
@@ -72,7 +72,7 @@ describe("parseRSSXML — RSS 2.0", () => {
         <description><![CDATA[<p>Net energy gain <b>confirmed</b>.</p>]]></description>
       </item>`);
 
-    const [article] = parseRSSXML(xml, "ans_nuclear", "fusion");
+    const [article] = parseRSSXML(xml, "world_nuclear_news", "fusion");
     expect(article.title).toBe("Fusion reactor hits Q > 1");
     expect(article.url).toBe("https://example.com/fusion");
     expect(article.summary).toBe("Net energy gain confirmed.");
@@ -82,13 +82,13 @@ describe("parseRSSXML — RSS 2.0", () => {
     const xml = rss(
       item({ title: "Research &amp; development &#8217;26 &lt;update&gt;" })
     );
-    const [article] = parseRSSXML(xml, "science", "general");
+    const [article] = parseRSSXML(xml, "openai", "ai");
     expect(article.title).toBe("Research & development '26 <update>");
   });
 
   it("strips markup from titles and summaries", () => {
     const xml = rss(item({ description: "<p>Plain <em>text</em> only.</p>" }));
-    const [article] = parseRSSXML(xml, "science", "general");
+    const [article] = parseRSSXML(xml, "openai", "ai");
     expect(article.summary).toBe("Plain text only.");
   });
 });
@@ -127,7 +127,7 @@ describe("parseRSSXML — filtering and limits", () => {
       <item><title>Has title, no link</title></item>
       ${item()}`);
 
-    expect(parseRSSXML(xml, "science", "general")).toHaveLength(1);
+    expect(parseRSSXML(xml, "openai", "ai")).toHaveLength(1);
   });
 
   it("applies the noise filter", () => {
@@ -142,7 +142,7 @@ describe("parseRSSXML — filtering and limits", () => {
         })
     );
 
-    const articles = parseRSSXML(xml, "toms_hardware", "compute");
+    const articles = parseRSSXML(xml, "eetimes", "compute");
     expect(articles).toHaveLength(1);
     expect(articles[0].title).toContain("logical qubit");
   });
@@ -152,7 +152,7 @@ describe("parseRSSXML — filtering and limits", () => {
       item({ title: `Article ${i}`, link: `https://x.test/${i}` })
     ).join("");
 
-    expect(parseRSSXML(rss(many), "techcrunch", "ai")).toHaveLength(15);
+    expect(parseRSSXML(rss(many), "openai", "ai")).toHaveLength(15);
   });
 
   it("caps an arXiv feed at 10 items, since it posts hundreds a day", () => {
@@ -166,8 +166,8 @@ describe("parseRSSXML — filtering and limits", () => {
   it("truncates an overlong summary to the column width", () => {
     const [article] = parseRSSXML(
       rss(item({ description: "x".repeat(2000) })),
-      "science",
-      "general"
+      "openai",
+      "ai"
     );
     expect(article.summary!.length).toBe(500);
   });
@@ -175,16 +175,12 @@ describe("parseRSSXML — filtering and limits", () => {
 
 describe("parseRSSXML — malformed input", () => {
   it("returns nothing for an empty document", () => {
-    expect(parseRSSXML("", "science", "general")).toEqual([]);
+    expect(parseRSSXML("", "openai", "ai")).toEqual([]);
   });
 
   it("returns nothing for HTML served instead of a feed", () => {
     expect(
-      parseRSSXML(
-        "<html><body>404 Not Found</body></html>",
-        "science",
-        "general"
-      )
+      parseRSSXML("<html><body>404 Not Found</body></html>", "openai", "ai")
     ).toEqual([]);
   });
 
@@ -196,7 +192,7 @@ describe("parseRSSXML — malformed input", () => {
         <pubDate>not a date</pubDate>
       </item>`);
 
-    const [article] = parseRSSXML(xml, "science", "general");
+    const [article] = parseRSSXML(xml, "openai", "ai");
     expect(Number.isNaN(article.publishedAt.getTime())).toBe(false);
   });
 
@@ -204,7 +200,7 @@ describe("parseRSSXML — malformed input", () => {
     const xml = rss(
       `<item><title>Broken</title></item>` + item({ title: "Valid item" })
     );
-    const articles = parseRSSXML(xml, "science", "general");
+    const articles = parseRSSXML(xml, "openai", "ai");
     expect(articles).toHaveLength(1);
     expect(articles[0].title).toBe("Valid item");
   });
@@ -251,7 +247,7 @@ describe("parseRSSXML — publisher quirks", () => {
     const xml = rss(
       item({ description: "&lt;p&gt;Qubits &amp;amp; gates&lt;/p&gt;" })
     );
-    const [article] = parseRSSXML(xml, "quantum_insider", "quantum");
+    const [article] = parseRSSXML(xml, "arxiv_quantum", "quantum");
     expect(article.summary).toBe("Qubits & gates");
   });
 
@@ -281,11 +277,7 @@ describe("parseRSSXML — publisher quirks", () => {
     ).join("");
     const fresh = `<item><title>Fresh</title><link>https://x.test/f</link>
       <pubDate>Tue, 04 Aug 2026 09:00:00 GMT</pubDate></item>`;
-    const articles = parseRSSXML(
-      rss(old + fresh),
-      "world_nuclear_news",
-      "fusion"
-    );
+    const articles = parseRSSXML(rss(old + fresh), "openai", "ai");
     expect(articles).toHaveLength(15);
     expect(articles[0].title).toBe("Fresh");
   });
@@ -296,7 +288,7 @@ describe("parseRSSXML — publisher quirks", () => {
         <pubDate><![CDATA[Mon, 03 Aug 2026 09:00:00 GMT]]></pubDate></item>
       <item><title>B</title><link>https://x.test/b</link>
         <pubDate>Mon, 03 Aug 2099 09:00:00 GMT</pubDate></item>`);
-    const [future, dated] = parseRSSXML(xml, "science", "general");
+    const [future, dated] = parseRSSXML(xml, "openai", "ai");
     expect(future.publishedAt.getTime()).toBeLessThanOrEqual(Date.now());
     expect(dated.publishedAt.toISOString()).toBe("2026-08-03T09:00:00.000Z");
   });

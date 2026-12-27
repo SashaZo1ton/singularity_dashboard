@@ -104,7 +104,7 @@ Declared in `server/procedures.ts`:
 
 ```
 NEWS_SOURCES (shared)
-   → fetchAllNews        30 feeds in parallel, 15s timeout each
+   → fetchAllNews        all feeds in parallel, 15s timeout each
    → parseRSSXML         RSS and Atom, entity decoding, per-feed item caps
    → isNoiseArticle      drops consumer/commerce content
    → resolveCategory     trusts a category feed unless detection strongly disagrees

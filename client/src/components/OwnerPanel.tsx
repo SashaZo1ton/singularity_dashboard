@@ -423,7 +423,7 @@ function PipelineTab() {
       />
       <Action
         label="Fetch news"
-        hint="Crawl all 30 feeds and store new articles"
+        hint="Crawl all feeds and store new articles"
         mutation={newsRefresh}
         onRun={() => newsRefresh.mutate()}
       />

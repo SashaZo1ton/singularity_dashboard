@@ -867,7 +867,7 @@ export function NewsFeed() {
           {minRelevance > 0 && (
             <span className="text-amber-400/40">≥{minRelevance}</span>
           )}
-          <span className="hidden sm:inline">Nature • arXiv • IEEE</span>
+          <span className="hidden sm:inline">arXiv • IEEE • Phys.org</span>
         </div>
       </div>
 

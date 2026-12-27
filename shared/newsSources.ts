@@ -48,6 +48,11 @@ export interface NewsSource {
   name: string;
   tier: SourceTier;
   feeds: NewsFeedConfig[];
+  /**
+   * The outlet covers index topics only, so its items skip the topic check.
+   * Leave unset for anything broader: those items must name a topic.
+   */
+  onTopic?: boolean;
 }
 
 /** Default tier for a source we do not recognise. */
@@ -59,24 +64,15 @@ export const NEWS_SOURCES: readonly NewsSource[] = [
     id: "openai",
     name: "OpenAI",
     tier: 1,
+    onTopic: true,
     feeds: [{ url: "https://openai.com/news/rss.xml", category: "ai" }],
   },
   {
     id: "huggingface",
     name: "Hugging Face",
     tier: 2,
+    onTopic: true,
     feeds: [{ url: "https://huggingface.co/blog/feed.xml", category: "ai" }],
-  },
-  {
-    id: "mit_tech_review",
-    name: "MIT Technology Review",
-    tier: 2,
-    feeds: [
-      {
-        url: "https://www.technologyreview.com/topic/artificial-intelligence/feed/",
-        category: "ai",
-      },
-    ],
   },
   {
     id: "techcrunch",
@@ -93,6 +89,7 @@ export const NEWS_SOURCES: readonly NewsSource[] = [
     id: "marktechpost",
     name: "MarkTechPost",
     tier: 4,
+    onTopic: true,
     feeds: [{ url: "https://www.marktechpost.com/feed/", category: "ai" }],
   },
   {
@@ -107,31 +104,19 @@ export const NEWS_SOURCES: readonly NewsSource[] = [
     ],
   },
   {
-    id: "lastweekinai",
-    name: "Last Week in AI",
-    tier: 4,
-    feeds: [{ url: "https://lastweekin.ai/feed", category: "ai" }],
-  },
-  {
     id: "arxiv_ai",
     name: "arXiv cs.AI",
     tier: 2,
+    onTopic: true,
     feeds: [{ url: "https://rss.arxiv.org/rss/cs.AI", category: "ai" }],
   },
 
   // ── Quantum ────────────────────────────────────────────────────────────────
   {
-    id: "quantum_insider",
-    name: "The Quantum Insider",
-    tier: 3,
-    feeds: [
-      { url: "https://thequantuminsider.com/feed/", category: "quantum" },
-    ],
-  },
-  {
     id: "arxiv_quantum",
     name: "arXiv quant-ph",
     tier: 2,
+    onTopic: true,
     feeds: [{ url: "https://rss.arxiv.org/rss/quant-ph", category: "quantum" }],
   },
   {
@@ -146,6 +131,7 @@ export const NEWS_SOURCES: readonly NewsSource[] = [
     id: "robot_report",
     name: "The Robot Report",
     tier: 2,
+    onTopic: true,
     feeds: [
       { url: "https://www.therobotreport.com/feed/", category: "robotics" },
     ],
@@ -154,6 +140,7 @@ export const NEWS_SOURCES: readonly NewsSource[] = [
     id: "ieee_robotics",
     name: "IEEE Spectrum Robotics",
     tier: 2,
+    onTopic: true,
     feeds: [
       {
         url: "https://spectrum.ieee.org/feeds/topic/robotics.rss",
@@ -165,16 +152,11 @@ export const NEWS_SOURCES: readonly NewsSource[] = [
     id: "arxiv_robotics",
     name: "arXiv cs.RO",
     tier: 2,
+    onTopic: true,
     feeds: [{ url: "https://rss.arxiv.org/rss/cs.RO", category: "robotics" }],
   },
 
   // ── Fusion ─────────────────────────────────────────────────────────────────
-  {
-    id: "ans_nuclear",
-    name: "ANS Nuclear Newswire",
-    tier: 2,
-    feeds: [{ url: "https://www.ans.org/news/feed/", category: "fusion" }],
-  },
   {
     id: "world_nuclear_news",
     name: "World Nuclear News",
@@ -198,24 +180,10 @@ export const NEWS_SOURCES: readonly NewsSource[] = [
     feeds: [{ url: "https://www.nextplatform.com/feed/", category: "compute" }],
   },
   {
-    id: "toms_hardware",
-    name: "Tom's Hardware",
-    tier: 3,
-    feeds: [
-      { url: "https://www.tomshardware.com/feeds/all", category: "compute" },
-    ],
-  },
-  {
     id: "eetimes",
     name: "EE Times",
     tier: 2,
     feeds: [{ url: "https://www.eetimes.com/feed/", category: "compute" }],
-  },
-  {
-    id: "semianalysis",
-    name: "SemiAnalysis",
-    tier: 2,
-    feeds: [{ url: "https://semianalysis.com/feed/", category: "compute" }],
   },
   {
     id: "ars_technica_tech",
@@ -230,17 +198,6 @@ export const NEWS_SOURCES: readonly NewsSource[] = [
   },
 
   // ── General science ────────────────────────────────────────────────────────
-  {
-    id: "science",
-    name: "Science",
-    tier: 1,
-    feeds: [
-      {
-        url: "https://www.science.org/rss/news_current.xml",
-        category: "general",
-      },
-    ],
-  },
   {
     id: "ieee_spectrum",
     name: "IEEE Spectrum",
@@ -308,9 +265,62 @@ export const NEWS_SOURCES: readonly NewsSource[] = [
       { url: "https://www.schneier.com/feed/atom/", category: "cybersecurity" },
     ],
   },
+
+  // ── Phys.org network ───────────────────────────────────────────────────────
+  // Feeds are free for commercial use if credited, linked and left unaltered.
+  {
+    id: "techxplore",
+    name: "TechXplore",
+    tier: 3,
+    feeds: [
+      {
+        url: "https://techxplore.com/rss-feed/robotics-news/",
+        category: "robotics",
+      },
+      {
+        url: "https://techxplore.com/rss-feed/machine-learning-ai-news/",
+        category: "ai",
+      },
+      {
+        url: "https://techxplore.com/rss-feed/breaking/semiconductors-news/",
+        category: "compute",
+      },
+    ],
+  },
+  {
+    id: "phys_org",
+    name: "Phys.org",
+    tier: 3,
+    feeds: [
+      {
+        url: "https://phys.org/rss-feed/physics-news/quantum-physics/",
+        category: "quantum",
+      },
+      {
+        url: "https://phys.org/rss-feed/physics-news/plasma/",
+        category: "fusion",
+      },
+    ],
+  },
 ] as const;
 
-const BY_ID = new Map(NEWS_SOURCES.map(s => [s.id, s]));
+/**
+ * No longer collected or listed: their terms forbid commercial use or automated
+ * collection. Kept so that saved bookmarks still show a proper name.
+ */
+export const RETIRED_SOURCES: readonly NewsSource[] = [
+  { id: "science", name: "Science", tier: 1, feeds: [] },
+  { id: "mit_tech_review", name: "MIT Technology Review", tier: 2, feeds: [] },
+  { id: "toms_hardware", name: "Tom's Hardware", tier: 3, feeds: [] },
+  { id: "ans_nuclear", name: "ANS Nuclear Newswire", tier: 2, feeds: [] },
+  { id: "quantum_insider", name: "The Quantum Insider", tier: 3, feeds: [] },
+  { id: "lastweekinai", name: "Last Week in AI", tier: 4, feeds: [] },
+  { id: "semianalysis", name: "SemiAnalysis", tier: 2, feeds: [] },
+];
+
+const BY_ID = new Map(
+  [...NEWS_SOURCES, ...RETIRED_SOURCES].map(s => [s.id, s])
+);
 
 export function getSource(id: string): NewsSource | undefined {
   return BY_ID.get(id);

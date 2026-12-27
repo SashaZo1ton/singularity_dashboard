@@ -9,6 +9,7 @@ import {
   LEGACY_SOURCE_ALIASES,
   listSources,
   NEWS_SOURCES,
+  RETIRED_SOURCES,
   TIER_LABELS,
 } from "./newsSources";
 
@@ -126,6 +127,17 @@ describe("listSources", () => {
       expect(entry.name).toBeTruthy();
       expect(entry.feedCount).toBeGreaterThan(0);
       expect(entry.categories.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("retired sources", () => {
+  it("are neither collected nor listed, but keep their name", () => {
+    const listed = listSources().map(s => s.id);
+    for (const source of RETIRED_SOURCES) {
+      expect(source.feeds).toEqual([]);
+      expect(listed).not.toContain(source.id);
+      expect(getSourceName(source.id)).toBe(source.name);
     }
   });
 });

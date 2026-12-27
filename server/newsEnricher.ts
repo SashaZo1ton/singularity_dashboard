@@ -52,6 +52,8 @@ For each article, return a JSON array with objects containing:
 - aiSummary: one concise sentence (max 120 chars) summarizing the key finding or news
 - category: one of "ai", "quantum", "robotics", "fusion", "compute", "cybersecurity", "general"
 
+Use "fusion" only for nuclear fusion. Conventional nuclear power (fission, SMRs, plant operations) is "general".
+
 Be strict with relevanceScore: only score 80+ for genuine breakthroughs or major milestones. Most articles should score 30-70.`,
         },
         {

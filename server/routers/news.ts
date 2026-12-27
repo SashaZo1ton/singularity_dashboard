@@ -50,7 +50,7 @@ export const newsRouter = router({
   sources: publicReadProcedure.query(() => getNewsSources()),
 
   // ── Owner-only pipeline control ────────────────────────────────────────────
-  // Each of these either crawls 28 external feeds, spends LLM budget, or
+  // Each of these either crawls every external feed, spends LLM budget, or
   // deletes rows. None of it may be reachable anonymously.
 
   refresh: adminProcedure.mutation(async () => {

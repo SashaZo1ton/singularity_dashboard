@@ -1,4 +1,5 @@
 import { DEFAULT_CATEGORY, type NewsCategory } from "@shared/categories";
+import { getSource } from "@shared/newsSources";
 import { matchKeywords } from "./keywords";
 
 /**
@@ -97,10 +98,6 @@ const CATEGORY_KEYWORDS = {
     "deuterium",
     "fusion power plant",
     "net energy gain",
-    "nuclear energy",
-    "small modular reactor",
-    "smr",
-    "fission",
   ],
   compute: [
     "gpu",
@@ -282,6 +279,40 @@ export function isNoiseArticle(title: string, summary: string): boolean {
   return matchKeywords(`${title} ${summary}`, NOISE_KEYWORDS).length > 0;
 }
 
+/**
+ * Words that show an article is about a topic at all. Too common to rank one
+ * domain above another, so they only count when nothing in CATEGORY_KEYWORDS
+ * matched.
+ */
+const TOPIC_WORDS: ReadonlyArray<[NewsCategory, readonly string[]]> = [
+  ["quantum", ["quantum"]],
+  ["robotics", ["robot", "robotics", "robotic", "humanoid"]],
+  ["fusion", ["fusion"]],
+  ["compute", ["data centre", "microchip", "transistor", "photonic"]],
+  ["ai", ["ai", "chatbot"]],
+];
+
+function namesTopic(text: string, category: NewsCategory): boolean {
+  if (category === "general") return false;
+  const words = TOPIC_WORDS.find(([topic]) => topic === category)?.[1] ?? [];
+  return (
+    countCategoryMatches(text, category) > 0 ||
+    matchKeywords(text, words).length > 0
+  );
+}
+
+/** The index domain an article is about, or null when it names none. */
+function findTopic(title: string, summary: string): NewsCategory | null {
+  const detected = detectCategory(title, summary);
+  if (detected !== DEFAULT_CATEGORY) return detected;
+  const text = `${title} ${summary}`;
+  return (
+    TOPIC_WORDS.find(
+      ([, words]) => matchKeywords(text, words).length > 0
+    )?.[0] ?? null
+  );
+}
+
 /** Number of category keywords matched by the text. */
 export function countCategoryMatches(
   text: string,
@@ -369,6 +400,34 @@ export function isRelevantToFeedCategory(
     countCategoryMatches(text, "ai") > 0 ||
     countCategoryMatches(text, "robotics") > 0
   );
+}
+
+/**
+ * The category to store an item under, or null to leave it out of the feed.
+ *
+ * Only outlets marked `onTopic` are taken at their word. From any other, the
+ * item itself has to name an index topic, and it is filed under that topic: a
+ * nuclear power feed is not fusion news unless the story is about fusion.
+ */
+export function classifyItem(
+  sourceId: string,
+  feedCategory: NewsCategory,
+  title: string,
+  summary: string
+): NewsCategory | null {
+  if (isNoiseArticle(title, summary)) return null;
+  if (!isRelevantToFeedCategory(feedCategory, title, summary)) return null;
+
+  const resolved = resolveCategory(feedCategory, title, summary);
+  if (getSource(sourceId)?.onTopic || feedCategory === "cybersecurity") {
+    return resolved;
+  }
+
+  const topic = findTopic(title, summary);
+  if (topic === null || resolved !== feedCategory) {
+    return topic === null ? null : resolved;
+  }
+  return namesTopic(`${title} ${summary}`, feedCategory) ? resolved : topic;
 }
 
 export { CATEGORY_KEYWORDS, NOISE_KEYWORDS };
