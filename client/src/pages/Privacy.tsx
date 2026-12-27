@@ -63,7 +63,7 @@ export default function Privacy() {
       </Section>
       <Section title="Your choices">
         Write to <SupportEmail /> to get a copy of your data, correct it or have
-        it deleted. We answer within [30] days. The law where you live may give
+        it deleted. We answer within 30 days. The law where you live may give
         you more rights, including a complaint to your data protection
         authority. We do not sell your data.
       </Section>
