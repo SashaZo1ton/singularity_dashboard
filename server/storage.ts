@@ -50,14 +50,14 @@ function normalizeKey(relKey: string): string {
 }
 
 function toFormData(
-  data: Buffer | Uint8Array | string,
+  data: Uint8Array<ArrayBuffer> | string,
   contentType: string,
   fileName: string
 ): FormData {
   const blob =
     typeof data === "string"
-      ? new Blob([Uint8Array.from(data)], { type: contentType })
-      : new Blob([Uint8Array.from(data)], { type: contentType });
+      ? new Blob([data], { type: contentType })
+      : new Blob([data], { type: contentType });
   const form = new FormData();
   form.append("file", blob, fileName || "file");
   return form;
@@ -69,7 +69,7 @@ function buildAuthHeaders(apiKey: string): HeadersInit {
 
 export async function storagePut(
   relKey: string,
-  data: Buffer | Uint8Array | string,
+  data: Uint8Array<ArrayBuffer> | string,
   contentType = "application/octet-stream"
 ): Promise<{ key: string; url: string }> {
   const { baseUrl, apiKey } = getStorageConfig();

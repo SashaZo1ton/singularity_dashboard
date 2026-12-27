@@ -238,4 +238,10 @@ if (!edited.ok) {
 await writeFile(SRI_PATH, edited.text);
 
 console.log(green(`\nUpdated ${changes.length} metric(s) in shared/sri.ts.`));
+console.log(
+  yellow(
+    "Record the source of each change in shared/metricEvidence.ts, and set both " +
+      "dates to the source's own date. pnpm test fails until they agree."
+  )
+);
 console.log(dim("Next: pnpm verify, then commit with what moved and why."));

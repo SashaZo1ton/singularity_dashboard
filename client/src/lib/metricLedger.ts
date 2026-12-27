@@ -1,8 +1,5 @@
-import {
-  MANUAL_ONLY,
-  MANUAL_REFERENCES,
-  METRIC_SOURCES,
-} from "@shared/metricSources";
+import { METRIC_EVIDENCE } from "@shared/metricEvidence";
+import { MANUAL_ONLY, METRIC_SOURCES } from "@shared/metricSources";
 import { SINGULARITY_THRESHOLDS } from "@shared/sri";
 import type { MetricProvenance } from "@shared/confidence";
 
@@ -17,7 +14,7 @@ export interface MetricLedgerRow {
     | {
         kind: "manual";
         reason: string;
-        reference?: { label: string; homepage: string };
+        reference: { title: string; url: string } | null;
       };
 }
 
@@ -50,7 +47,7 @@ export function getMetricLedgerRows(): MetricLedgerRow[] {
               reason:
                 MANUAL_ONLY[metric.id] ??
                 "No machine-readable source has been approved for this metric.",
-              reference: MANUAL_REFERENCES[metric.id],
+              reference: METRIC_EVIDENCE[metric.id].source,
             },
       };
     })

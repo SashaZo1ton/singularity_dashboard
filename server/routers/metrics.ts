@@ -3,6 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { adminProcedure, publicReadProcedure, router } from "../procedures";
 import { ingestAllMetrics } from "../metrics/ingest";
 import {
+  clearMetricValue,
   getRecentReadings,
   loadMetricOverlay,
   recordReading,
@@ -37,6 +38,13 @@ export const metricsRouter = router({
         source: v.source,
         sourceUrl: v.sourceUrl,
         fetchedAt: v.fetchedAt,
+        /**
+         * Whether a machine or the owner put this number here. Public,
+         * because a hand-entered figure claiming to be measured is exactly
+         * the thing this dashboard's credibility rests on not doing.
+         */
+        entryKind: v.entryKind ?? ("automated" as const),
+        note: v.note ?? null,
       })),
       /** Sources configured but not yet confirmed against the live endpoint. */
       unverifiedSources: METRIC_SOURCES.filter(s => !s.verified).map(
@@ -88,17 +96,32 @@ export const metricsRouter = router({
     }
   }),
 
-  /** Store a human-reviewed metric with a traceable HTTPS primary source. */
-  manualUpdate: adminProcedure
+  /**
+   * Set a metric by hand.
+   *
+   * The way to move a metric that has no automated source without editing
+   * `shared/sri.ts` and redeploying.
+   *
+   * `validateManualMetric` bounds the value by the metric's own
+   * `plausibleMin`/`plausibleMax`, the same guard `pnpm metrics:update`
+   * applies: a mistyped 940 for a percentage is otherwise indistinguishable
+   * from a real edit until somebody notices the countdown moved. The value is
+   * stored as `manual`, which re-dates the metric without upgrading its
+   * provenance to measured, and is logged next to the automated readings.
+   */
+  setValue: adminProcedure
     .input(
       z.object({
         metricId: z.enum(metricIds),
         value: z.number().finite(),
+        /** Who published the figure. */
         source: z.string().trim().min(2).max(128),
+        /** Where they published it: required, HTTPS only, shown publicly. */
         sourceUrl: z.string().url().max(1024),
+        note: z.string().max(512).optional(),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const validation = validateManualMetric(input);
       if (!validation.ok) {
         throw new TRPCError({
@@ -106,31 +129,57 @@ export const metricsRouter = router({
           message: validation.reason,
         });
       }
+
       const fetchedAt = new Date();
-      const source = `Manual review · ${validation.source}`;
+      const enteredBy = ctx.user.email ?? ctx.user.name ?? String(ctx.user.id);
       const saved = await saveMetricValue({
         metricId: input.metricId,
         value: input.value,
-        source,
+        source: validation.source,
         sourceUrl: validation.sourceUrl,
         fetchedAt,
+        entryKind: "manual",
+        // The column holds 128 characters; an email can be longer.
+        enteredBy: enteredBy.slice(0, 128),
+        note: input.note ?? null,
       });
+
       if (!saved) {
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
-          message: "Metric value could not be saved",
+          message: "Could not store the value — the database is unavailable.",
         });
       }
+
       await recordReading({
         metricId: input.metricId,
         rawValue: input.value,
         value: input.value,
         accepted: true,
-        reason: "Owner manual verification",
-        source,
+        reason: "Entered by the owner",
+        source: validation.source,
         attemptedAt: fetchedAt,
       });
       const snapshot = await recordSRISnapshot(fetchedAt);
-      return { success: true, value: input.value, snapshot };
+
+      return { success: true, snapshot } as const;
+    }),
+
+  /** Drop a stored value so the metric falls back to its compiled-in default. */
+  clearValue: adminProcedure
+    .input(z.object({ metricId: z.enum(metricIds) }))
+    .mutation(async ({ input }) => {
+      const cleared = await clearMetricValue(input.metricId);
+
+      if (!cleared) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Could not clear the value — the database is unavailable.",
+        });
+      }
+
+      const snapshot = await recordSRISnapshot(new Date());
+
+      return { success: true, snapshot } as const;
     }),
 });

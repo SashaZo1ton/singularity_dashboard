@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState, useCallback } from "react";
-type AudioWindow = Window &
-  typeof globalThis & { webkitAudioContext?: typeof AudioContext };
 
 export function useAudioEngine() {
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -24,7 +22,10 @@ export function useAudioEngine() {
     if (audioContextRef.current) return;
 
     const AudioContextClass =
-      window.AudioContext || (window as AudioWindow).webkitAudioContext;
+      window.AudioContext ||
+      // Safari before 14.1 only has the prefixed constructor.
+      (window as Window & { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
     const ctx = new AudioContextClass();
     audioContextRef.current = ctx;
 

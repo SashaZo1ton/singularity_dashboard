@@ -7,9 +7,9 @@ import {
   getSRIBreakdown,
   METRICS_AS_OF,
   SINGULARITY_THRESHOLDS,
-  type AutomatedMetrics,
+  buildLiveMetrics,
   type DomainThresholds,
-  type MetricId,
+  type LiveMetrics,
   type SRIDataPoint,
 } from "@shared/sri";
 import { loadMetricOverlay } from "./metrics/store";
@@ -28,13 +28,13 @@ import { getObservedHistory } from "./metrics/snapshots";
 export function buildJarvisSystemPrompt(
   now: Date = new Date(),
   thresholds: DomainThresholds[] = SINGULARITY_THRESHOLDS,
-  automated: AutomatedMetrics = new Map<MetricId, string>(),
+  live: LiveMetrics = new Map(),
   observed: readonly SRIDataPoint[] = []
 ): string {
   const sri = calculateSRI(thresholds);
-  const uncertainty = calculateSRIUncertainty(thresholds, automated, now);
-  const mix = getProvenanceMix(thresholds, automated);
-  const breakdown = getSRIBreakdown(thresholds, automated, now);
+  const uncertainty = calculateSRIUncertainty(thresholds, live, now);
+  const mix = getProvenanceMix(thresholds, live);
+  const breakdown = getSRIBreakdown(thresholds, live, now);
   const scenarios = getAllScenarioEstimates(sri, now, uncertainty, observed);
 
   const domainLines = breakdown
@@ -108,20 +108,12 @@ export async function buildLiveJarvisSystemPrompt(
       getObservedHistory(),
     ]);
 
-    const values = new Map(
-      Array.from(overlay.entries(), ([id, entry]) => [id, entry.value])
-    );
-    const automated = new Map<MetricId, string>(
-      Array.from(overlay.entries(), ([id, entry]) => [
-        id,
-        entry.fetchedAt.toISOString().slice(0, 10),
-      ])
-    );
+    const { overlay: values, live } = buildLiveMetrics(overlay.values());
 
     return buildJarvisSystemPrompt(
       now,
       applyMetricOverlay(values, SINGULARITY_THRESHOLDS),
-      automated,
+      live,
       observed
     );
   } catch (error) {

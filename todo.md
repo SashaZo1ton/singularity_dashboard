@@ -42,8 +42,12 @@
 ## Backlog — данные и достоверность
 
 - [x] Прозондировать и включить подтверждённые источники метрик через pnpm metrics:probe (ARC Prize Results verified; остальные остаются disabled)
-- [ ] Обновить вручную проверенные значения всех 18 метрик через pnpm metrics:update
-- [ ] Добавлять machine-readable источники для 14 текущих manual-only метрик
+- [x] Сверить все 18 метрик с первоисточниками (2026-12-27): 8 подтверждены, 10 без данных моложе 60 дней; источники и оговорки в shared/metricEvidence.ts
+- [x] Включить автообновление GPQA Diamond; SWE-bench выключен, потому что официальный файл не обновлялся с февраля 2026
+- [ ] Обновлять 10 метрик со статусом no-fresh-data по мере появления источников: через панель владельца или pnpm metrics:update
+- [ ] Пересмотреть уже пройденные пороги: ARC-AGI-2, SWE-bench Verified и Quantum Volume дают 100% и больше не двигают индекс
+- [ ] Определить заново или заменить метрики без издателя: Multimodal, Training Speed, FLOP Cost, GPU Market Maturity, Autonomy Level, а также MMLU, который лаборатории перестали публиковать
+- [ ] Добавлять machine-readable источники для manual-only метрик
 - [ ] Постепенно заменить реконструированную HISTORICAL_SRI реальными snapshots
 
 ## Backlog — продукт
@@ -96,7 +100,7 @@
 - [x] Документировать безопасные prerequisites и fallback для VAPID Web Push и Redis/KV в OPERATIONS.md
 - [x] Ограничить Cybersecurity incidents AI/robotics-контекстом и удалить из ленты generic cybercrime без такой связи
 - [x] Отфильтровать generic cybercrime, PC-market и solar-шум из сохранённой intelligence feed; сохранить только AI/robotics cybersecurity-инциденты
-- [x] Обновить Logical Qubits: 200 → 96 по первичной публикации QuEra (2026-08-16) и показать manual source links в SRI ledger
+- [x] Обновить Logical Qubits: 200 → 96 по первичной публикации QuEra (2026-08-16; с 2026-12-27 значение 48, потому что 96 показаны только с обнаружением ошибок) и показать manual source links в SRI ledger
 - [x] Исключить generic hack-back policy из intelligence feed с регрессионным тестом
 - [x] Зафиксировать первый recorded SRI snapshot: 53.8 ±3.1, data quality 30%, 1 automated metric (2026-08-16)
 - [x] Обновить Quantum Volume: 1,500 → 8,388,608 по первичному результату Quantinuum; перекалибровать порог до 10M и вывести source link в SRI ledger

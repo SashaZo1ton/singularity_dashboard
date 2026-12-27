@@ -7,9 +7,16 @@ import {
   type ScenarioType,
   type SRIInputs,
 } from "@shared/sri";
+import {
+  EVIDENCE_REVIEWED_ON,
+  getMetricsWithoutFreshData,
+  METRIC_EVIDENCE,
+} from "@shared/metricEvidence";
 import { SRITrendChart } from "./SRITrendChart";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
 import { getMetricLedgerRows } from "@/lib/metricLedger";
+
+const noFreshData = new Set(getMetricsWithoutFreshData());
 
 /**
  * The index explained: the trend chart, the domain breakdown, and the
@@ -196,13 +203,16 @@ export function SRITrendModal({
                           </a>
                         ) : row.source.reference ? (
                           <a
-                            href={row.source.reference.homepage}
+                            href={row.source.reference.url}
                             target="_blank"
                             rel="noreferrer"
                             className="inline-flex items-center gap-1 text-[7px] sm:text-[8px] text-cyan-300/75 hover:text-cyan-100"
-                            title={row.source.reason}
+                            title={`${row.source.reference.title}. ${row.source.reason}`}
                           >
-                            {row.source.reference.label} MANUAL
+                            <span className="max-w-32 sm:max-w-56 truncate">
+                              {row.source.reference.title}
+                            </span>{" "}
+                            MANUAL
                             <ExternalLink size={8} />
                           </a>
                         ) : (
@@ -214,7 +224,7 @@ export function SRITrendModal({
                           </span>
                         )}
                         <span className="block text-[6px] text-cyan-500/35 font-mono">
-                          checked {row.verifiedAt}
+                          data from {row.verifiedAt}
                         </span>
                       </div>
                     </div>
@@ -229,6 +239,23 @@ export function SRITrendModal({
               style={{ fontFamily: "Share Tech Mono, monospace" }}
             >
               {estimate.methodology}
+            </p>
+
+            {/* Metrics the last review could not support with a recent source */}
+            <p
+              className="text-[7px] sm:text-[8px] leading-relaxed text-amber-400/60 pt-2"
+              style={{ fontFamily: "Share Tech Mono, monospace" }}
+            >
+              No recent data as of {EVIDENCE_REVIEWED_ON}:{" "}
+              {estimate.breakdown
+                .flatMap(domain => domain.metrics)
+                .filter(metric => noFreshData.has(metric.id))
+                .map((metric, i) => (
+                  <span key={metric.id} title={METRIC_EVIDENCE[metric.id].note}>
+                    {i > 0 && ", "}
+                    {metric.name}
+                  </span>
+                ))}
             </p>
           </motion.div>
         </motion.div>

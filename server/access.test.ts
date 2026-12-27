@@ -51,15 +51,18 @@ const OWNER_ONLY: Route[] = [
   // Makes outbound requests to third-party publishers and writes the values
   // that drive the index.
   { path: "metrics.refresh" },
+  // Writes the numbers the whole index is computed from. Anonymous access
+  // here would let anyone move the countdown.
   {
-    path: "metrics.manualUpdate",
+    path: "metrics.setValue",
     input: {
-      metricId: "arc_agi_2",
-      value: 92.5,
-      source: "ARC Prize",
-      sourceUrl: "https://arcprize.org/results",
+      metricId: "swe_bench_verified",
+      value: 90,
+      source: "SWE-bench",
+      sourceUrl: "https://example.com/leaderboard",
     },
   },
+  { path: "metrics.clearValue", input: { metricId: "swe_bench_verified" } },
 ];
 
 /** Personal actions. A session is required, but an admin role is not. */

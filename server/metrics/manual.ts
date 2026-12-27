@@ -34,7 +34,9 @@ export function validateManualMetric(
   if (input.value < metric.plausibleMin || input.value > metric.plausibleMax) {
     return {
       ok: false,
-      reason: `value ${input.value} outside plausible range [${metric.plausibleMin}, ${metric.plausibleMax}]`,
+      reason:
+        `${input.value} is outside the plausible range for ${metric.name} ` +
+        `[${metric.plausibleMin}, ${metric.plausibleMax}] ${metric.unit}`.trim(),
     };
   }
   const source = input.source.trim();

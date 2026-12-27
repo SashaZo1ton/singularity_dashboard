@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import {
   applyMetricOverlay,
+  buildLiveMetrics,
   SINGULARITY_THRESHOLDS,
   type MetricId,
   type SRIDataPoint,
@@ -19,7 +20,7 @@ import { trpc } from "@/lib/trpc";
  * simply gets better as the automation comes online.
  */
 export function useSRIInputs(): Required<SRIInputs> & {
-  /** Metrics currently supplied by an automated source. */
+  /** Metrics supplied by something other than the compiled-in default. */
   liveCount: number;
   /** Index values this deployment has recorded itself. */
   observedCount: number;
@@ -35,26 +36,22 @@ export function useSRIInputs(): Required<SRIInputs> & {
   );
 
   return useMemo(() => {
-    const values = metrics?.values ?? [];
-
-    const overlay = new Map<MetricId, number>(
-      values.map(v => [v.metricId as MetricId, v.value])
-    );
-
-    // Confidence for an automated metric decays from its last successful fetch,
-    // not from the compiled-in `verifiedAt` of the value it replaced.
-    const automated = new Map<MetricId, string>(
-      values.map(v => [
-        v.metricId as MetricId,
-        new Date(v.fetchedAt).toISOString().slice(0, 10),
-      ])
+    // Built by the same function the server uses, so the client cannot
+    // disagree with the recorded snapshot about what is measured.
+    const { overlay, live } = buildLiveMetrics(
+      (metrics?.values ?? []).map(v => ({
+        metricId: v.metricId as MetricId,
+        value: v.value,
+        fetchedAt: v.fetchedAt,
+        entryKind: v.entryKind,
+      }))
     );
 
     const observed: SRIDataPoint[] = history ?? [];
 
     return {
       thresholds: applyMetricOverlay(overlay, SINGULARITY_THRESHOLDS),
-      automated,
+      live,
       observed,
       liveCount: overlay.size,
       observedCount: observed.length,

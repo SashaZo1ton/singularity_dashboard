@@ -1,7 +1,7 @@
 import { getDb } from "./db";
 import { breakthroughAlerts } from "../drizzle/schema";
 import { desc, gte } from "drizzle-orm";
-import { fetchAllNews, getNewsStats } from "./newsParser";
+import { fetchAllNews, getNewsStats, type NewsStats } from "./newsParser";
 import {
   scanForBreakthroughs,
   sendBreakthroughNotifications,
@@ -15,7 +15,6 @@ import { recordSRISnapshot } from "./metrics/snapshots";
 // DAILY UPDATE SYSTEM
 // ============================================================
 
-type NewsStats = Awaited<ReturnType<typeof getNewsStats>>;
 type BreakthroughScan = Awaited<ReturnType<typeof scanForBreakthroughs>>;
 type RecentBreakthrough = {
   title: string;
@@ -395,10 +394,16 @@ async function runQuickRefresh(): Promise<void> {
     console.log(
       `[DailyUpdate] SRI ${snapshot.sri} ±${snapshot.uncertainty} ` +
         `(${Math.round(snapshot.dataQuality * 100)}% measured)` +
-        (snapshot.recorded ? "" : " — not persisted, no database")
+        (snapshot.recorded
+          ? ""
+          : ` — not persisted, ${snapshot.error ?? "no database"}`)
     );
+    // A day that is never written is lost for good, so a failing write has to
+    // reach the owner panel rather than only the log.
+    if (snapshot.error) error = `SRI snapshot not saved: ${snapshot.error}`;
   } catch (snapshotError) {
     console.error("[DailyUpdate] Snapshot error (non-fatal):", snapshotError);
+    error = `SRI snapshot not saved: ${describeError(snapshotError)}`;
   }
 
   try {

@@ -92,6 +92,13 @@
       "when": 1798354723622,
       "tag": "0012_subscriptions",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "5",
+      "when": 1798354795161,
+      "tag": "0013_manual_metric_entries",
+      "breakpoints": true
     }
   ]
 }

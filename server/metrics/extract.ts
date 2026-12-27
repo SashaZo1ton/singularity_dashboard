@@ -85,6 +85,8 @@ export function extract(spec: ExtractorSpec, payload: string): ExtractResult {
       return extractJson(spec.path, payload);
     case "json-max":
       return extractJsonMax(spec.path, spec.field, payload);
+    case "csv-max":
+      return extractCsvMax(spec.field, payload);
     case "regex":
       return extractRegex(spec.pattern, spec.flags, payload);
     case "regex-max":
@@ -141,6 +143,58 @@ function extractJsonMax(
   let best: number | undefined;
   for (const row of rows) {
     const candidate = toNumber(readPath(row, field));
+    if (!candidate.ok) continue;
+    if (best === undefined || candidate.value > best) best = candidate.value;
+  }
+
+  return best === undefined
+    ? {
+        ok: false,
+        reason: `no numeric "${field}" in any of ${rows.length} rows`,
+      }
+    : { ok: true, value: best };
+}
+
+/** Split CSV into rows, honouring quoted fields with commas and newlines. */
+export function parseCsv(payload: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+
+  for (let i = 0; i < payload.length; i++) {
+    const char = payload[i];
+    if (quoted) {
+      if (char !== '"') cell += char;
+      else if (payload[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else quoted = false;
+    } else if (char === '"') quoted = true;
+    else if (char === ",") {
+      row.push(cell);
+      cell = "";
+    } else if (char === "\n") {
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+    } else if (char !== "\r") cell += char;
+  }
+
+  if (cell !== "" || row.length > 0) rows.push([...row, cell]);
+  return rows;
+}
+
+/** Best value of a named column; the CSV form of `json-max`. */
+function extractCsvMax(field: string, payload: string): ExtractResult {
+  const [header = [], ...rows] = parseCsv(payload);
+  const column = header.indexOf(field);
+  if (column === -1) return { ok: false, reason: `no "${field}" column` };
+
+  let best: number | undefined;
+  for (const row of rows) {
+    const candidate = toNumber(row[column]);
     if (!candidate.ok) continue;
     if (best === undefined || candidate.value > best) best = candidate.value;
   }

@@ -25,8 +25,7 @@ export const SINGULARITY_DATA = {
     creativity: 93.5,
     context: 99.0, // 2M tokens (Gemini 3.1 Pro), 1M (Claude Opus 4.6)
     math: 100.0, // MATH-500: GPT-5.4 95.1%, perfect AIME maintained
-    sotaModel:
-      "GPT-5.4 / Claude Sonnet 5 / Claude Opus 4.6 / Gemini 3.1 Pro / Llama 4 Maverick",
+    sotaModel: "GPT-6.3 Astra / Claude Opus 5.6 / Gemini 4",
     radarData: [
       { subject: "Reasoning", A: 150, fullMark: 150 },
       { subject: "Coding", A: 150, fullMark: 150 },
@@ -50,14 +49,16 @@ export const SINGULARITY_DATA = {
       { name: "OpenAI Stargate", size: 100000, type: "GB200", heat: 87 },
       { name: "Oracle AI Cloud", size: 90000, type: "GB200/H200", heat: 84 },
     ],
+    // Epoch AI, cumulative chip sales at year end (2026: end of Q2), in ExaFLOP/s.
     growthCurve: [
-      { year: "2020", power: 100 },
-      { year: "2021", power: 350 },
-      { year: "2022", power: 1200 },
-      { year: "2023", power: 4500 },
-      { year: "2024", power: 18000 },
-      { year: "2025", power: 75000 },
-      { year: "2026", power: 155000 }, // NVIDIA Q4 $68.13B actual, DC $62.3B, 120+ zettaflops global
+      { year: "2022", power: 600 },
+      { year: "2023", power: 3200 },
+      { year: "2024", power: 13200 },
+      { year: "2025", power: 40200 },
+      {
+        year: "2026",
+        power: getMetric("compute", "Global AI Compute").current,
+      },
     ],
   },
   robotics: {
@@ -103,7 +104,7 @@ export const SINGULARITY_DATA = {
     ai: {
       title: "Artificial Intelligence Evolution",
       description:
-        "August 16, 2026: ARC Prize Results lists GPT-5.6 Sol at 92.5% on ARC-AGI-2 (result dated July 9). GPT-5.4 Chat remains at 85.2% on SWE-bench and 95.8% on GPQA Diamond. Frontier-model labels are context; index inputs are shown with verification dates in the SRI ledger.",
+        "December 2026: GPT-6.2 Astra and GPT-6.3 Astra share the top ARC-AGI-2 score at 95.8% (ARC Prize). Epoch AI measures GPT-6.2 Astra at 96.8% on GPQA Diamond. The highest published SWE-bench Verified score is 96.0%, reported by Anthropic for Claude Opus 5.",
       history: [
         { year: "2020", event: "GPT-3 Release", metric: "175B Params" },
         { year: "2022", event: "ChatGPT Launch", metric: "RLHF Integration" },
@@ -116,24 +117,24 @@ export const SINGULARITY_DATA = {
         },
         {
           year: "2026",
-          event: "GPT-5.4 / Gemini 3.1 / Llama 4",
-          metric: "85.2% SWE-bench, ARC-AGI-2 92.5%",
+          event: "GPT-6 Astra / Claude Opus 5 / Gemini 4",
+          metric: "ARC-AGI-2 95.8%",
         },
       ],
       metrics: [
-        { label: "Coding Leader", value: "GPT-5.4 Chat (85.2% SWE-bench)" },
         {
-          label: "ARC-AGI-2 Leader",
-          value: "GPT-5.6 Sol (92.5%, ARC Prize Results)",
+          label: "Coding Leader",
+          value: "Claude Opus 5 (96.0% SWE-bench, self-reported)",
         },
-        { label: "GPQA Diamond", value: "GPT-5.4 Chat (95.8%)" },
+        { label: "ARC-AGI-2 Leader", value: "GPT-6.2 / GPT-6.3 Astra (95.8%)" },
+        { label: "GPQA Diamond", value: "GPT-6.2 Astra (96.8%)" },
       ],
       chartData: {
         labels: ["2020", "2021", "2022", "2023", "2024", "2025", "2026"],
         datasets: [
           {
             label: "GPQA Benchmark Score (%)",
-            data: [28.5, 35.2, 48.6, 65.4, 79.6, 93.2, 95.8],
+            data: [28.5, 35.2, 48.6, 65.4, 79.6, 93.2, 96.8],
             borderColor: "#22d3ee",
             backgroundColor: "rgba(34, 211, 238, 0.1)",
           },
@@ -151,7 +152,7 @@ export const SINGULARITY_DATA = {
         { year: "2025", event: "GB200 NVL72", metric: "1.4 ExaFLOPS/rack" },
         {
           year: "2026",
-          event: "120+ Zettaflops Global",
+          event: "31.6M H100-equivalents sold (Q2)",
           metric: "NVIDIA Q4: $68.13B actual",
         },
       ],
@@ -161,11 +162,11 @@ export const SINGULARITY_DATA = {
         { label: "NVIDIA GPU Market Share", value: "84%" },
       ],
       chartData: {
-        labels: ["2020", "2021", "2022", "2023", "2024", "2025", "2026"],
+        labels: ["2022", "2023", "2024", "2025", "2026 Q2"],
         datasets: [
           {
-            label: "Global AI Compute (ExaFLOPs)",
-            data: [10, 35, 120, 450, 1800, 4500, 155000],
+            label: "Global AI Compute (ExaFLOP/s, FP8)",
+            data: [600, 3200, 13200, 40200, 62600],
             borderColor: "#22d3ee",
             backgroundColor: "rgba(34, 211, 238, 0.5)",
           },
@@ -184,11 +185,11 @@ export const SINGULARITY_DATA = {
         {
           year: "2026",
           event: "UPS + Figure AI + Optimus",
-          metric: "55K units globally",
+          metric: "38,000+ shipped Jan-Sep",
         },
       ],
       metrics: [
-        { label: "Active Units", value: "55,000+" },
+        { label: "Shipped since 2025", value: "54,000+" },
         { label: "BofA Forecast", value: "3B robots by 2060" },
         { label: "Unitree G1 Price", value: "$13,500 base" },
       ],
@@ -197,7 +198,7 @@ export const SINGULARITY_DATA = {
         datasets: [
           {
             label: "Humanoid Units Deployed",
-            data: [50, 200, 1500, 8000, 25000, 55000],
+            data: [50, 200, 1500, 8000, 25000, 54000],
             borderColor: "#22d3ee",
             backgroundColor: "rgba(34, 211, 238, 0.5)",
           },
@@ -207,12 +208,12 @@ export const SINGULARITY_DATA = {
     fusion: {
       title: "Nuclear Fusion Progress",
       description:
-        "March 14, 2026: ITER installs vacuum chamber module No. 5 (March 7). Assembly continues with repairs of vacuum vessel joints completed. Superconducting magnets completed. EAST tokamak 17+ min record holds. Private fusion investment growing past $11B.",
+        "March 14, 2026: ITER installs vacuum chamber module No. 5 (March 7). Assembly continues with repairs of vacuum vessel joints completed. Superconducting magnets completed. December 2026: the WEST tokamak in France held a plasma for 2,322 seconds. Fusion companies had raised $14.24B in total by July 2026.",
       history: [
         { year: "2022", event: "NIF Ignition", metric: "Q > 1.0" },
         { year: "2023", event: "Repeated Ignition", metric: "Q = 1.9" },
         { year: "2024", event: "ITER Assembly", metric: "70% Complete" },
-        { year: "2025", event: "NIF 4.1X Gain", metric: "Q = 4.1" },
+        { year: "2025", event: "NIF 4.13X Gain", metric: "Q = 4.13" },
         {
           year: "2026",
           event: "ITER Module 5 + Magnets",
@@ -220,19 +221,16 @@ export const SINGULARITY_DATA = {
         },
       ],
       metrics: [
-        {
-          label: "NIF target gain",
-          value: "4.2 (experimental, not plant net energy)",
-        },
+        { label: "Q-Factor Record", value: "4.13 (NIF, target gain)" },
         { label: "ITER Progress", value: "Module 5 installed (Mar 7)" },
-        { label: "Cumulative Investment", value: "$14.24B (FIA 2026)" },
+        { label: "Cumulative Investment", value: "$14.24B (July 2026)" },
       ],
       chartData: {
         labels: ["2014", "2021", "2022", "2023", "2024", "2025", "2026"],
         datasets: [
           {
             label: "Fusion Energy Gain (Q)",
-            data: [0.0001, 0.7, 1.35, 1.9, 2.5, 4.1, 4.2],
+            data: [0.0001, 0.7, 1.35, 1.9, 2.5, 4.13, 4.13],
             borderColor: "#22d3ee",
             backgroundColor: "rgba(34, 211, 238, 0.1)",
           },

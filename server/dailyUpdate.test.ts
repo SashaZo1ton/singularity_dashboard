@@ -133,7 +133,7 @@ describe("dailyUpdate", () => {
     it("should generate report with correct title format", async () => {
       await runDailyUpdate(true);
 
-      const call = (notifyOwner as any).mock.calls[0][0];
+      const call = vi.mocked(notifyOwner).mock.calls[0][0];
       expect(call.title).toContain("SINGULARITY INDEX");
       expect(call.title).toContain("Ежедневный отчёт");
     });
@@ -141,7 +141,7 @@ describe("dailyUpdate", () => {
     it("should include news stats in report content", async () => {
       await runDailyUpdate(true);
 
-      const call = (notifyOwner as any).mock.calls[0][0];
+      const call = vi.mocked(notifyOwner).mock.calls[0][0];
       expect(call.content).toContain("Новых статей: 5");
       expect(call.content).toContain("Обновлено: 3");
       expect(call.content).toContain("Всего в базе: 100");
@@ -150,13 +150,13 @@ describe("dailyUpdate", () => {
     it("should include breakthrough stats in report content", async () => {
       await runDailyUpdate(true);
 
-      const call = (notifyOwner as any).mock.calls[0][0];
+      const call = vi.mocked(notifyOwner).mock.calls[0][0];
       expect(call.content).toContain("Просканировано: 10");
       expect(call.content).toContain("Обнаружено: 2");
     });
 
     it("should handle fetchAllNews error gracefully", async () => {
-      (fetchAllNews as any).mockRejectedValueOnce(new Error("Network error"));
+      vi.mocked(fetchAllNews).mockRejectedValueOnce(new Error("Network error"));
 
       const result = await runDailyUpdate(false);
       expect(result.news.errors).toBe(1);
@@ -164,7 +164,7 @@ describe("dailyUpdate", () => {
     });
 
     it("should handle scanForBreakthroughs error gracefully", async () => {
-      (scanForBreakthroughs as any).mockRejectedValueOnce(
+      vi.mocked(scanForBreakthroughs).mockRejectedValueOnce(
         new Error("Scan error")
       );
 

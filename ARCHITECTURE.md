@@ -83,12 +83,12 @@ CDN-hosted, but social crawlers fetch it server-side, outside the policy.
 
 Declared in `server/procedures.ts`:
 
-| Level                   | Applied to                                            | Why                                                |
-| ----------------------- | ----------------------------------------------------- | -------------------------------------------------- |
-| `publicReadProcedure`   | Feed, stats, alerts, sources, pipeline status         | It is a public dashboard                           |
-| `meteredTextProcedure`  | `jarvis.askText`                                      | Anonymous by design, but each call bills the owner |
-| `meteredVoiceProcedure` | `jarvis.processVoice`                                 | Also uploads caller-supplied binary, so stricter   |
-| `adminProcedure`        | Crawls, enrichment, deletion, settings, notifications | Spends money or mutates shared state               |
+| Level                   | Applied to                                           | Why                                                |
+| ----------------------- | ---------------------------------------------------- | -------------------------------------------------- |
+| `publicReadProcedure`   | Feed, stats, alerts, sources, pipeline status        | It is a public dashboard                           |
+| `meteredTextProcedure`  | `jarvis.askText`                                     | Anonymous by design, but each call bills the owner |
+| `meteredVoiceProcedure` | `jarvis.processVoice`                                | Also uploads caller-supplied binary, so stricter   |
+| `adminProcedure`        | Crawls, enrichment, deletion, settings, metric edits | Spends money or mutates shared state               |
 
 `server/access.test.ts` enumerates the router and fails if a procedure is not classified, so a new route cannot ship public by accident.
 
@@ -125,7 +125,7 @@ Two properties worth preserving:
 shared/metricSources.ts        descriptor per metric: url, extractor, bounds
    → getVerifiedSources()      unverified descriptors are skipped entirely
    → fetch (20s timeout)
-   → extract()                 json path / json-max / regex, pure and tested
+   → extract()                 json path / json-max / csv-max / regex, pure and tested
    → validateValue()           bounds, direction, max relative change
    → metric_values             one row per metric, the current value
    → metric_readings           every attempt, accepted or not
@@ -143,6 +143,10 @@ Three properties hold this together:
   compiled-in hand-verified number remains the floor beneath that.
 - **Rejections are recorded.** `metric_readings` keeps the failures, which is
   how a quietly redesigned page announces itself instead of silently drifting.
+
+`shared/metricEvidence.ts` records the source, its date and any caveat for every
+value, and marks the metrics for which the last review found no recent data. A
+test keeps those dates equal to `verifiedAt`.
 
 Most metrics have no automated source at all and say so in `MANUAL_ONLY` with
 the reason; `metricSources.test.ts` fails if a metric is neither sourced nor
@@ -168,9 +172,9 @@ correct dashboard.
 ### Confidence and uncertainty
 
 The index has always been a weighted mean of eighteen numbers, but those numbers
-are not equally solid: five are measured against a public benchmark, five are
-figures the organisations involved report about themselves, and eight are this
-project's own estimates. Presenting their mean as a single figure claimed a
+are not equally solid: two are measured by independent benchmark publishers,
+eleven are figures the organisations involved report about themselves, and five
+are this project's own estimates. Presenting their mean as a single figure claimed a
 precision the inputs cannot support.
 
 `shared/confidence.ts` quantifies that:
@@ -188,10 +192,28 @@ Two properties are deliberate:
 - **Confidence does not move the index.** It produces a band around it. An index
   that drifted because a value went stale would be reporting our ignorance as
   though it were change in the world.
-- **A metric served by a verified automated source is dated by its last
-  successful fetch**, not by the compiled-in `verifiedAt` it replaced — hence
-  `AutomatedMetrics` being a `Map<MetricId, isoDate>` rather than a set. A source
-  that broke three months ago decays like the stale value it is.
+- **A live metric is dated by when it was last confirmed**, not by the
+  compiled-in `verifiedAt` it replaced — hence `LiveMetrics` being a
+  `Map<MetricId, { verifiedAt, automated }>` rather than a set. A source that
+  broke three months ago decays like the stale value it is.
+
+`automated` is the second half of that record, and it carries the distinction
+the index's credibility rests on. Both an automated reading and an owner's
+manual entry re-date a metric; only the automated one upgrades its provenance to
+`measured`. Someone copying a figure out of a published report has not turned
+that report into a measurement, and the band stays wider to say so. The
+distinction is stored explicitly as `metric_values.entryKind` rather than
+inferred from the publisher name, and `buildLiveMetrics()` is the single
+function that derives both maps — the server, the JARVIS prompt and the client
+all call it, so none of them can disagree about what counts as measured.
+
+### The owner panel
+
+`client/src/components/OwnerPanel.tsx` edits metric values and runs four pipeline steps: metric ingestion, news fetch, breakthrough scan and the full daily update. The remaining owner-only mutations (enrichment, cleanup, tier backfill, alert settings) still have no interface. It is lazy-loaded behind `useMountAfterFirstOpen` and its button only renders when `auth.me` reports the admin role, so a visitor never downloads it.
+
+The part that matters is `metrics.setValue`. Before it, changing a figure meant editing `shared/sri.ts` (`pnpm metrics:update`) and redeploying: automated ingestion refuses a source until it has been probed against a live endpoint, and nothing else wrote to the overlay. Manual entries are bounded by each metric's own `plausibleMin`/`plausibleMax`, require a source URL, and are stored as `manual`.
+
+The role check in the client is cosmetic. Every mutation the panel can reach goes through `adminProcedure`, verified by forcing the client gate open and watching the server return `FORBIDDEN` anyway.
 
 ### Recorded history
 
@@ -241,7 +263,7 @@ The system prompt is **generated per request** from the live index rather than w
 Seven tables (`drizzle/schema.ts`):
 
 - **`users`** — OAuth identity, role and manually granted paid access. `OWNER_OPEN_ID` is promoted to `admin` on login.
-- **`metric_values`** — current automated value per index metric, with provenance.
+- **`metric_values`** — current live value per index metric, with provenance. `entryKind` separates an automated reading from an owner's manual entry; only the former upgrades provenance to measured.
 - **`metric_readings`** — append-only log of every ingestion attempt and why it was rejected.
 - **`sri_snapshots`** — one row per day: the index, its uncertainty band, the measured weight share and how many metrics were automated at the time. Unique on `observedOn`, so a re-run overwrites rather than skewing the fit.
 - **`news_articles`** — articles with enrichment and analysis state. Indexed on `isAnalyzed`, `publishedAt`, `(category, publishedAt)` and `llmEnriched`, matching the four hot query paths.
@@ -252,7 +274,7 @@ Seven tables (`drizzle/schema.ts`):
 
 ## Testing
 
-501 tests, all hermetic — no network, no database, no API keys. `vitest.setup.ts` injects fake credentials and removes `DATABASE_URL` so the data layer takes its documented degraded path.
+623 tests, all hermetic — no network, no database, no API keys. `vitest.setup.ts` injects fake credentials and removes `DATABASE_URL` so the data layer takes its documented degraded path.
 
 | Area                 | Covered                                                               |
 | -------------------- | --------------------------------------------------------------------- |
@@ -265,6 +287,7 @@ Seven tables (`drizzle/schema.ts`):
 | `newsClassifier`     | Noise filter, category detection, feed-category override rules        |
 | `access`             | Every route's access level, plus a coverage check against the router  |
 | `rateLimit`          | Budget enforcement, window reset, bucket isolation, the sweep         |
+| `routers/metrics`    | The manual-entry guard, and who may call it at all                    |
 | `jarvis`             | Model routing, validation, provider failure, rate limiting            |
 | `dailyUpdate`        | Pipeline orchestration and error tolerance                            |
 

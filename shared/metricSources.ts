@@ -16,9 +16,9 @@ import type { MetricId } from "./sri";
  *
  * This is deliberate. A scraper that silently returns the wrong number is worse
  * than a stale hand-entered value, because the dashboard's entire credibility
- * rests on its figures. The URLs below are *candidates* recorded from public
- * knowledge of where this data is published — they are a starting point for the
- * probe, not a claim that they work.
+ * rests on its figures. The first probe, on 2026-12-27, proved the point: of four
+ * candidate sources two were dead ends and the other two parsed cleanly into
+ * wrong numbers (25% for GPQA Diamond, 91.3% for ARC-AGI-2).
  *
  * ── Not every metric can be automated ────────────────────────────────────────
  * Most of these metrics have no authoritative machine-readable publisher at
@@ -48,6 +48,11 @@ export type ExtractorSpec =
       field: string;
     }
   | {
+      kind: "csv-max";
+      /** Column to maximise over, by header name. */
+      field: string;
+    }
+  | {
       kind: "regex";
       /** Must contain exactly one capturing group holding the number. */
       pattern: string;
@@ -68,13 +73,17 @@ export interface MetricSource {
   /** Endpoint the pipeline fetches. */
   url: string;
   /** Response handling. */
-  format: "json" | "text";
+  format: "json" | "text" | "zip";
+  /** File to read inside the archive; required when `format` is "zip". */
+  zipEntry?: string;
   extractor: ExtractorSpec;
   /**
    * Multiplier applied to the extracted number to reach the metric's unit.
    * E.g. a source publishing a 0-1 fraction for a percentage metric uses 100.
    */
   scale?: number;
+  /** Decimal places to keep after scaling, for sources with long fractions. */
+  decimals?: number;
   /**
    * Plausibility bounds in the metric's own unit. A fetched value outside this
    * range is rejected outright — this is the main guard against a redesigned
@@ -132,57 +141,36 @@ export const MANUAL_ONLY: Partial<Record<MetricId, string>> = {
   training_speed:
     "Frontier training durations are rarely disclosed; the value is an informed estimate.",
   global_ai_compute:
-    "Aggregate global capacity is estimated by analysts, with wide disagreement between them.",
+    "Derived by hand from Epoch AI's quarterly chip sales; the latest quarters are always incomplete, so the cut-off needs judgement.",
+  flop_cost:
+    "No publisher quotes this unit. The page once configured here never contained a price per petaflop.",
   plasma_confinement:
     "Records are announced by individual facilities; no central register publishes them.",
 };
 
-export const MANUAL_REFERENCES: Partial<
-  Record<MetricId, { label: string; homepage: string }>
-> = {
-  fusion_q_factor: {
-    label: "LLNL · National Ignition Facility",
-    homepage: "https://annual.llnl.gov/fy-2025/national-ignition-facility-2025",
-  },
-  plasma_confinement: {
-    label: "Chinese Academy of Sciences · EAST",
-    homepage:
-      "https://english.cas.cn/newsroom/cas_media/202501/t20250121_899052.shtml",
-  },
-  humanoid_unit_cost: {
-    label: "Unitree G1",
-    homepage: "https://shop.unitree.com/products/unitree-g1",
-  },
-  quantum_volume: {
-    label: "Quantinuum",
-    homepage: "https://www.quantinuum.com/blog/quantum-volume-milestone",
-  },
-  logical_qubits: {
-    label: "QuEra",
-    homepage:
-      "https://www.quera.com/blog-posts/from-natures-perfect-qubits-to-the-worlds-first-hybrid-quantum-supercomputer",
-  },
-  fusion_investment: {
-    label: "Fusion Industry Association",
-    homepage:
-      "https://www.fusionindustryassociation.org/fusion-industry-attracts-record-annual-funding-of-4-48bn-raising-total-to-14-24bn/",
-  },
-};
-
 /**
- * Candidate automated sources. All unverified — see the module comment.
+ * Automated sources, enabled and not. See the module comment for the gate.
  *
  * Deliberately conservative: only metrics that genuinely have a public,
- * structured publisher appear here.
+ * structured publisher appear here. Probed on 2026-12-27.
  */
 export const METRIC_SOURCES: readonly MetricSource[] = [
   {
+    // Off on purpose. The file is reachable and parses, but its newest entry
+    // is from February 2026 and its best score is 79.2%, so fetching it hourly
+    // would stamp ten-month-old data as fresh. Enable it if the publisher
+    // resumes updates.
     metricId: "swe_bench_verified",
     publisher: "SWE-bench",
     homepage: "https://www.swebench.com/",
-    url: "https://www.swebench.com/verified.json",
+    url: "https://raw.githubusercontent.com/SWE-bench/swe-bench.github.io/master/data/leaderboards.json",
     format: "json",
-    extractor: { kind: "json-max", path: "results", field: "resolved" },
+    // Index 2 is the "Verified" board.
+    extractor: {
+      kind: "json-max",
+      path: "leaderboards[2].results",
+      field: "resolved",
+    },
     min: 0,
     max: 100,
     maxRelativeChange: 0.35,
@@ -192,14 +180,16 @@ export const METRIC_SOURCES: readonly MetricSource[] = [
   {
     metricId: "arc_agi_2",
     publisher: "ARC Prize",
-    homepage: "https://arcprize.org/results",
-    url: "https://arcprize.org/results",
+    homepage: "https://arcprize.org/leaderboard",
+    url: "https://arcprize.org/leaderboard",
     format: "text",
+    // Reads the accessible label of the first-ranked ARC-AGI-2 cell. Matching
+    // the first percentage after "ARC-AGI-2" instead picks up 91.3%, a Kaggle
+    // score the page excludes from its ranking.
     extractor: {
-      kind: "regex-max",
+      kind: "regex",
       pattern:
-        'text-neutral-300">[0-9]{1,3}(?:\\.[0-9]+)?%<\\/span><span[^>]*>[\\s\\S]{0,80}?([0-9]{1,3}(?:\\.[0-9]+)?)%',
-      flags: "i",
+        'aria-label="([0-9]{1,3}(?:\\.[0-9]+)?)%\\. [^"]{0,60}\\b1st place on ARC-AGI-2\\.',
     },
     min: 0,
     max: 100,
@@ -210,36 +200,20 @@ export const METRIC_SOURCES: readonly MetricSource[] = [
   {
     metricId: "gpqa_diamond",
     publisher: "Epoch AI Benchmarking Hub",
-    homepage: "https://epoch.ai/data/ai-benchmarking-dashboard",
-    url: "https://epoch.ai/data/ai-benchmarking-dashboard",
-    format: "text",
-    extractor: {
-      kind: "regex",
-      pattern: "GPQA[^0-9]{0,80}([0-9]{1,3}(?:\\.[0-9]+)?)\\s*%",
-      flags: "i",
-    },
+    homepage: "https://epoch.ai/benchmarks/gpqa-diamond",
+    // The public download (CC BY 4.0). The hub page itself has no scores in its
+    // HTML.
+    url: "https://epoch.ai/data/benchmark_data.zip",
+    format: "zip",
+    zipEntry: "gpqa_diamond.csv",
+    extractor: { kind: "csv-max", field: "mean_score" },
+    scale: 100,
+    decimals: 1,
     min: 0,
     max: 100,
     maxRelativeChange: 0.3,
     direction: "increasing",
-    verified: false,
-  },
-  {
-    metricId: "flop_cost",
-    publisher: "Epoch AI",
-    homepage: "https://epoch.ai/data/machine-learning-hardware",
-    url: "https://epoch.ai/data/machine-learning-hardware",
-    format: "text",
-    extractor: {
-      kind: "regex",
-      pattern: "\\$([0-9]+(?:\\.[0-9]+)?)\\s*(?:per|/)\\s*petaflop",
-      flags: "i",
-    },
-    min: 1,
-    max: 100000,
-    maxRelativeChange: 0.5,
-    direction: "decreasing",
-    verified: false,
+    verified: true,
   },
 ];
 

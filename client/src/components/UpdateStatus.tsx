@@ -2,7 +2,6 @@ import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
 import type { AlertSeverity, NewsCategory } from "@shared/categories";
-import { ManualMetricEditor } from "@/components/ManualMetricEditor";
 import { useSession } from "@/hooks/useSession";
 import {
   RefreshCw,
@@ -442,7 +441,6 @@ export function UpdateStatus() {
                 </p>
               </section>
             )}
-            <ManualMetricEditor />
 
             {/* Manual update button */}
             <button

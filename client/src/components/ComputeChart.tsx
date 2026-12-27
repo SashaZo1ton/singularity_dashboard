@@ -123,9 +123,9 @@ export function ComputeChart() {
             <div
               className="text-[7px] text-cyan-500/30 mt-0.5"
               style={{ fontFamily: "Share Tech Mono, monospace" }}
-              title="Project estimate; see SRI methodology for provenance"
+              title="Epoch AI chip sales; see the SRI methodology for the source"
             >
-              PROJECT ESTIMATE · 2026
+              EPOCH AI · Q2 2026
             </div>
           </div>
 

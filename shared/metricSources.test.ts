@@ -65,13 +65,14 @@ describe("verification gate", () => {
     }
   });
 
-  it("exposes only explicitly reviewed source ids", () => {
-    // Each id here has a reproducible probe result plus a human comparison
-    // against the publisher page; additions require review, not convenience.
-    const verified = METRIC_SOURCES.filter(s => s.verified).map(
+  it("enables only the sources that were probed live", () => {
+    // Verification means someone ran `pnpm metrics:probe` against the live
+    // endpoint and compared the number with the publisher's page. Extend this
+    // list only after doing the same.
+    const preVerified = METRIC_SOURCES.filter(s => s.verified).map(
       s => s.metricId
     );
-    expect(verified).toEqual(["arc_agi_2"]);
+    expect(preVerified).toEqual(["arc_agi_2", "gpqa_diamond"]);
   });
 });
 

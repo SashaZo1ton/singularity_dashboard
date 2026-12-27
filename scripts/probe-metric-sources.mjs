@@ -29,6 +29,7 @@ import process from "node:process";
 // through tsx: `pnpm metrics:probe` does that for you.
 const { METRIC_SOURCES } = await import("../shared/metricSources.ts");
 const { extract } = await import("../server/metrics/extract.ts");
+const { readPayload } = await import("../server/metrics/payload.ts");
 const { validateValue, validateSourceShape } = await import(
   "../server/metrics/validate.ts"
 );
@@ -75,10 +76,10 @@ for (const source of sources) {
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       headers: {
         "User-Agent": "SingularityDashboard/2.0 (Metric Probe)",
-        Accept: source.format === "json" ? "application/json" : "text/html,*/*",
+        Accept: source.format === "json" ? "application/json" : "*/*",
       },
     });
-    body = await response.text();
+    body = response.ok ? await readPayload(source, response) : "";
   } catch (error) {
     console.log(red(`  fetch failed: ${error.message}`));
     failed++;

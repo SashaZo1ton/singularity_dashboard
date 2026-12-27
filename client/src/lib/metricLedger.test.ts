@@ -22,7 +22,7 @@ describe("getMetricLedgerRows", () => {
     expect(rows.find(row => row.id === "logical_qubits")?.source).toMatchObject(
       {
         kind: "manual",
-        reference: { label: "QuEra" },
+        reference: { title: "Quantinuum Helios, arXiv:2602.22211" },
       }
     );
   });

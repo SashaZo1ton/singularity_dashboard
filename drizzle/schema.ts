@@ -213,6 +213,21 @@ export const metricValues = mysqlTable("metric_values", {
   source: varchar("source", { length: 128 }).notNull(),
   /** URL fetched, so a suspicious value can be traced back. */
   sourceUrl: varchar("sourceUrl", { length: 1024 }).notNull(),
+  /**
+   * How the value got here.
+   *
+   * Only an automated reading is machine-verified, and only machine
+   * verification upgrades a metric's provenance to "measured". Storing this
+   * explicitly rather than inferring it from `source` keeps that distinction
+   * from resting on a string comparison against a publisher name.
+   */
+  entryKind: mysqlEnum("entryKind", ["automated", "manual"])
+    .default("automated")
+    .notNull(),
+  /** Who entered a manual value; null for automated readings. */
+  enteredBy: varchar("enteredBy", { length: 128 }),
+  /** Optional note from the owner explaining a manual entry. */
+  note: varchar("note", { length: 512 }),
   /** When the value was successfully fetched and accepted. */
   fetchedAt: timestamp("fetchedAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
@@ -227,19 +242,28 @@ export type InsertMetricValue = typeof metricValues.$inferInsert;
  * Rejections are the interesting rows: a source that starts failing validation
  * is how a silently redesigned page announces itself.
  */
-export const metricReadings = mysqlTable("metric_readings", {
-  id: int("id").autoincrement().primaryKey(),
-  metricId: varchar("metricId", { length: 64 }).notNull(),
-  /** Raw extracted number before scaling; null when extraction itself failed. */
-  rawValue: double("rawValue"),
-  /** Post-scale value, null unless the reading was accepted. */
-  value: double("value"),
-  accepted: boolean("accepted").default(false).notNull(),
-  /** Why a reading was rejected, or the failure that prevented one. */
-  reason: text("reason"),
-  source: varchar("source", { length: 128 }).notNull(),
-  attemptedAt: timestamp("attemptedAt").defaultNow().notNull(),
-});
+export const metricReadings = mysqlTable(
+  "metric_readings",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    metricId: varchar("metricId", { length: 64 }).notNull(),
+    /** Raw extracted number before scaling; null when extraction itself failed. */
+    rawValue: double("rawValue"),
+    /** Post-scale value, null unless the reading was accepted. */
+    value: double("value"),
+    accepted: boolean("accepted").default(false).notNull(),
+    /** Why a reading was rejected, or the failure that prevented one. */
+    reason: text("reason"),
+    source: varchar("source", { length: 128 }).notNull(),
+    attemptedAt: timestamp("attemptedAt").defaultNow().notNull(),
+  },
+  table => [
+    index("metric_readings_metric_attempted_idx").on(
+      table.metricId,
+      table.attemptedAt
+    ),
+  ]
+);
 
 export type MetricReading = typeof metricReadings.$inferSelect;
 export type InsertMetricReading = typeof metricReadings.$inferInsert;

@@ -1,5 +1,7 @@
 import { getVerifiedSources, type MetricSource } from "@shared/metricSources";
+import { SINGULARITY_THRESHOLDS } from "@shared/sri";
 import { extract } from "./extract";
+import { readPayload } from "./payload";
 import { validateValue } from "./validate";
 import { loadMetricOverlay, recordReading, saveMetricValue } from "./store";
 
@@ -22,10 +24,21 @@ import { loadMetricOverlay, recordReading, saveMetricValue } from "./store";
 const FETCH_TIMEOUT_MS = 20_000;
 const USER_AGENT = "SingularityDashboard/2.0 (Metric Ingestion)";
 
+const ACCEPT: Record<MetricSource["format"], string> = {
+  json: "application/json",
+  text: "text/html,*/*",
+  zip: "application/zip",
+};
+
 export type FetchLike = (
   url: string,
   init?: { signal?: AbortSignal; headers?: Record<string, string> }
-) => Promise<{ ok: boolean; status: number; text: () => Promise<string> }>;
+) => Promise<{
+  ok: boolean;
+  status: number;
+  text: () => Promise<string>;
+  arrayBuffer?: () => Promise<ArrayBuffer>;
+}>;
 
 export interface IngestOutcome {
   metricId: string;
@@ -60,7 +73,7 @@ export async function ingestSource(
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       headers: {
         "User-Agent": USER_AGENT,
-        Accept: source.format === "json" ? "application/json" : "text/html,*/*",
+        Accept: ACCEPT[source.format],
       },
     });
 
@@ -73,7 +86,7 @@ export async function ingestSource(
       };
     }
 
-    payload = await response.text();
+    payload = await readPayload(source, response);
   } catch (error) {
     return {
       ...base,
@@ -99,6 +112,11 @@ export async function ingestSource(
 
   return { ...base, status: "accepted", value: validated.value, previous };
 }
+
+/** The hand-verified value for each metric, the baseline for a first reading. */
+const COMPILED_VALUES = new Map(
+  SINGULARITY_THRESHOLDS.flatMap(d => d.metrics.map(m => [m.id, m.current]))
+);
 
 /**
  * Run every verified source and persist what passes.
@@ -134,7 +152,15 @@ export async function ingestAllMetrics(
 
   const outcomes = await Promise.all(
     sources.map(source =>
-      ingestSource(source, overlay.get(source.metricId)?.value, fetchImpl)
+      ingestSource(
+        source,
+        // A source's first reading has nothing stored to compare with. Without
+        // this fallback the direction and change-rate checks would be skipped
+        // on exactly the run most likely to expose a bad extractor.
+        overlay.get(source.metricId)?.value ??
+          COMPILED_VALUES.get(source.metricId),
+        fetchImpl
+      )
     )
   );
 
@@ -146,16 +172,17 @@ export async function ingestAllMetrics(
     const source = sources.find(s => s.metricId === outcome.metricId)!;
 
     if (outcome.status === "accepted" || outcome.status === "unchanged") {
-      if (outcome.status === "accepted") {
-        accepted++;
-        await saveMetricValue({
-          metricId: source.metricId,
-          value: outcome.value!,
-          source: source.publisher,
-          sourceUrl: source.url,
-          fetchedAt: new Date(),
-        });
-      }
+      if (outcome.status === "accepted") accepted++;
+      // Saved even when unchanged: confidence decays from the last successful
+      // fetch, so a source confirming the same number every hour must keep
+      // moving `fetchedAt` or it would age as though nobody had checked it.
+      await saveMetricValue({
+        metricId: source.metricId,
+        value: outcome.value!,
+        source: source.publisher,
+        sourceUrl: source.url,
+        fetchedAt: new Date(),
+      });
     } else if (outcome.status === "rejected") {
       rejected++;
     } else {
