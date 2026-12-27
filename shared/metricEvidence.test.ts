@@ -2,9 +2,14 @@ import { describe, it, expect } from "vitest";
 import {
   EVIDENCE_REVIEWED_ON,
   getMetricsWithoutFreshData,
+  INDEX_REVISION_NOTE,
   METRIC_EVIDENCE,
 } from "./metricEvidence";
-import { METRICS_STALE_AFTER_DAYS, SINGULARITY_THRESHOLDS } from "./sri";
+import {
+  calculateSRI,
+  METRICS_STALE_AFTER_DAYS,
+  SINGULARITY_THRESHOLDS,
+} from "./sri";
 
 const metrics = SINGULARITY_THRESHOLDS.flatMap(d => d.metrics);
 
@@ -42,7 +47,20 @@ describe("metric evidence", () => {
 
   it("lists the metrics without fresh data", () => {
     const listed = getMetricsWithoutFreshData();
-    expect(listed).toContain("autonomy_level");
+    expect(listed).toContain("mmlu");
     expect(listed).not.toContain("arc_agi_2");
+  });
+
+  it("says in public what is estimated, chosen here, or simulated", () => {
+    // Promised to the owner when these metrics were adopted.
+    expect(METRIC_EVIDENCE.ai_chip_price.caveat).toMatch(/estimate/);
+    expect(METRIC_EVIDENCE.ai_chip_price.caveat).toMatch(
+      /target was chosen by this project/
+    );
+    expect(METRIC_EVIDENCE.behavior_1k.caveat).toMatch(/simulator/);
+  });
+
+  it("quotes the current index in the revision note", () => {
+    expect(INDEX_REVISION_NOTE).toContain(`to ${calculateSRI()}%)`);
   });
 });

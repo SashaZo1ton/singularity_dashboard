@@ -114,13 +114,13 @@ The `admin` role is granted on login to the account matching `OWNER_OPEN_ID`. Ow
 
 ## The SRI, honestly
 
-| Domain   | Weight | Key metrics                                                  |
-| -------- | ------ | ------------------------------------------------------------ |
-| AI       | 30%    | SWE-bench, ARC-AGI-2, MMLU, GPQA, multimodal, training speed |
-| Compute  | 30%    | Cost per FLOP, global AI compute, accelerator maturity       |
-| Robotics | 20%    | Units deployed, unit cost, autonomy level                    |
-| Quantum  | 10%    | Logical qubits, error rate, quantum volume                   |
-| Fusion   | 10%    | Q-factor, plasma confinement, investment                     |
+| Domain   | Weight | Key metrics                                                       |
+| -------- | ------ | ----------------------------------------------------------------- |
+| AI       | 30%    | SWE-bench, ARC-AGI-2, MMLU, GPQA, OSWorld 2.0, Remote Labor Index |
+| Compute  | 30%    | AI chip price per PFLOP/s, global AI compute                      |
+| Robotics | 20%    | Units deployed, unit cost, household robot tasks (simulated)      |
+| Quantum  | 10%    | Logical qubits, error rate, quantum volume                        |
+| Fusion   | 10%    | Q-factor, plasma confinement, investment                          |
 
 Three caveats the dashboard states in the UI and this README repeats:
 
@@ -130,15 +130,18 @@ Three caveats the dashboard states in the UI and this README repeats:
 
 ### Why the index is shown as a band
 
-The eighteen inputs are not equally solid. Two are measured against a public
-benchmark, eleven are figures the organisations involved report about themselves,
-and five are this project's own estimates. Averaging them into one figure to
+The seventeen inputs are not equally solid. Five are measured against a public
+benchmark; twelve are figures published ad hoc, mostly by the organisations
+involved about themselves. Averaging them into one figure to
 one decimal place claimed a precision they cannot support.
 
 Each metric therefore carries a **provenance** and a confidence that decays from
 its verification date on a provenance-dependent half-life (a leaderboard from six
 months ago is probably superseded; an annual investment total probably is not).
-Those confidences propagate into a ± band on the index, and the band is projected
+Those confidences propagate into a ± band on the index, assuming errors move
+together rather than cancel out. The band also includes how much the index would
+move if other metrics stood for each domain, which is the larger part. It does
+not cover the thresholds, the domain weights or future growth. The band is projected
 through the same logistic curve to give every scenario an earliest and latest
 date rather than a single day.
 
@@ -152,9 +155,21 @@ Two things this deliberately does **not** do:
   three months ago decays like the stale value it is, instead of looking fresh
   forever.
 
-The practical consequence: automating a metric narrows the band. That is the
+The practical consequence: automating a metric narrows the data part of the
+band. That is the
 mechanism by which this dashboard gets more trustworthy over time, and it needs
 no maintenance to happen.
+
+### Inputs changed in December 2026
+
+Four figures nobody published were replaced: multimodal understanding by OSWorld
+2.0, training speed by the Remote Labor Index, FLOP cost by the price of
+Nvidia's newest chip per PFLOP/s, and autonomy level by BEHAVIOR-1K. GPU market
+maturity was removed. The index went from 52.6% to 46.4% for that reason alone,
+and the trend window says so.
+
+Two limits are stated in the UI: the chip price is Epoch AI's estimate and its
+$1,000 target was chosen by this project, and BEHAVIOR-1K runs in a simulator.
 
 ### The history records itself
 
@@ -165,6 +180,10 @@ exists, the guess about the same period is dropped — so the invented prefix
 shrinks on its own as the deployment keeps running. The trend chart marks where
 the reconstruction ends and shows the recorded share of the fit (`N/M REC`).
 Nothing has to be maintained for this to improve.
+
+The fit uses one recorded reading per calendar month, close to the spacing of
+the reconstruction. Counting every daily row would let the number of rows, not
+the index, move the projected date.
 
 ### Refreshing the hand-maintained values
 

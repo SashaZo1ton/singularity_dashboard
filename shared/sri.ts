@@ -30,8 +30,10 @@
  */
 
 import {
+  choiceUncertainty,
   combineAsMean,
   combineWeighted,
+  combineWeightedIndependent,
   metricConfidence,
   metricUncertainty,
   type MetricProvenance,
@@ -81,6 +83,12 @@ export interface MetricThreshold {
   provenance: MetricProvenance;
   /** True when a lower value means more progress (cost, latency, error rate). */
   inverse?: boolean;
+  /**
+   * True when the source itself publishes an estimate. Fetching an estimate
+   * automatically keeps it current but does not turn it into a measurement, so
+   * such a metric keeps its declared provenance even when it is live.
+   */
+  publisherEstimate?: boolean;
 }
 
 export interface DomainThresholds {
@@ -103,14 +111,13 @@ export type MetricId =
   | "arc_agi_2"
   | "mmlu"
   | "gpqa_diamond"
-  | "multimodal_understanding"
-  | "training_speed"
-  | "flop_cost"
+  | "osworld_2"
+  | "remote_labor_index"
+  | "ai_chip_price"
   | "global_ai_compute"
-  | "gpu_market_maturity"
   | "humanoid_units_deployed"
   | "humanoid_unit_cost"
-  | "autonomy_level"
+  | "behavior_1k"
   | "logical_qubits"
   | "quantum_error_rate"
   | "quantum_volume"
@@ -234,29 +241,29 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         provenance: "measured",
       },
       {
-        id: "multimodal_understanding",
-        name: "Multimodal Understanding",
-        current: 97.5,
-        threshold: 99.0,
+        id: "osworld_2",
+        name: "OSWorld 2.0",
+        current: 31.4,
+        threshold: 100.0,
         unit: "%",
-        description: "Vision, audio, video comprehension",
+        description: "Long computer-use tasks an AI agent completes in full",
         plausibleMin: 0,
         plausibleMax: 100,
-        verifiedAt: "2026-03-14",
-        provenance: "estimated",
+        verifiedAt: "2026-07-24",
+        provenance: "measured",
       },
       {
-        id: "training_speed",
-        name: "Training Speed",
-        current: 4,
-        threshold: 0.5,
-        unit: "days",
-        description: "Time per model iteration",
-        plausibleMin: 0.01,
-        plausibleMax: 365,
-        verifiedAt: "2026-03-14",
-        provenance: "estimated",
-        inverse: true,
+        id: "remote_labor_index",
+        name: "Remote Labor Index",
+        current: 41.3,
+        threshold: 100.0,
+        unit: "%",
+        description:
+          "Freelance projects an AI agent delivers at professional quality",
+        plausibleMin: 0,
+        plausibleMax: 100,
+        verifiedAt: "2026-11-18",
+        provenance: "measured",
       },
     ],
   },
@@ -266,17 +273,19 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
     weight: 0.3,
     metrics: [
       {
-        id: "flop_cost",
-        name: "FLOP Cost",
-        current: 195,
-        threshold: 10,
-        unit: "$/PetaFLOP",
-        description: "Cost of computation (lower = better)",
-        plausibleMin: 0.1,
+        id: "ai_chip_price",
+        name: "AI Chip Price",
+        current: 4286,
+        threshold: 1000,
+        unit: "$ per PFLOP/s",
+        description:
+          "Epoch AI's price estimate for Nvidia's newest AI chip per PFLOP/s of 8-bit compute (lower = better). The target was chosen by this project",
+        plausibleMin: 100,
         plausibleMax: 100000,
-        verifiedAt: "2026-03-14",
-        provenance: "estimated",
+        verifiedAt: "2026-12-23",
+        provenance: "reported",
         inverse: true,
+        publisherEstimate: true,
       },
       {
         id: "global_ai_compute",
@@ -289,18 +298,6 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         plausibleMax: 100000000,
         verifiedAt: "2026-12-23",
         provenance: "reported",
-      },
-      {
-        id: "gpu_market_maturity",
-        name: "GPU Market Maturity",
-        current: 86,
-        threshold: 95,
-        unit: "%",
-        description: "AI accelerator ecosystem maturity",
-        plausibleMin: 0,
-        plausibleMax: 100,
-        verifiedAt: "2026-03-14",
-        provenance: "estimated",
       },
     ],
   },
@@ -336,17 +333,17 @@ export const SINGULARITY_THRESHOLDS: DomainThresholds[] = [
         inverse: true,
       },
       {
-        id: "autonomy_level",
-        name: "Autonomy Level",
-        current: 2.5,
-        threshold: 5.0,
-        unit: "level (1-5)",
+        id: "behavior_1k",
+        name: "Household Robot Tasks",
+        current: 48.2,
+        threshold: 100.0,
+        unit: "%",
         description:
-          "Internal maturity rubric; not a standardized autonomy taxonomy",
-        plausibleMin: 1,
-        plausibleMax: 5,
-        verifiedAt: "2026-03-14",
-        provenance: "estimated",
+          "BEHAVIOR-1K household tasks a robot completes in full, in simulation",
+        plausibleMin: 0,
+        plausibleMax: 100,
+        verifiedAt: "2026-11-14",
+        provenance: "measured",
       },
     ],
   },
@@ -629,18 +626,20 @@ export function buildLiveMetrics(records: Iterable<LiveMetricRecord>): {
 }
 
 /**
- * Uncertainty of the index, in percentage points.
+ * The two sources of doubt about the index, in percentage points.
  *
- * Derived from how much each input is trusted, not from any statistical
- * property of the values themselves — the honest statement is "a third of this
- * number rests on our own estimates", and that is what this quantifies.
+ * `data`: how far the values themselves can be trusted, by provenance and age.
+ * `choice`: how much the result depends on which metrics stand for a domain.
+ *
+ * Neither covers the domain weights or the thresholds, which are decisions of
+ * this project rather than quantities with an error.
  */
-export function calculateSRIUncertainty(
+export function getUncertaintyParts(
   thresholds: DomainThresholds[] = SINGULARITY_THRESHOLDS,
   live: LiveMetrics = NO_LIVE_METRICS,
   now: Date = new Date()
-): number {
-  const perDomain = thresholds.map(domain => ({
+): { data: number; choice: number } {
+  const data = thresholds.map(domain => ({
     weight: domain.weight,
     uncertainty: combineAsMean(
       domain.metrics.map(m =>
@@ -648,8 +647,28 @@ export function calculateSRIUncertainty(
       )
     ),
   }));
+  const choice = thresholds.map(domain => ({
+    weight: domain.weight,
+    uncertainty: choiceUncertainty(domain.metrics.map(calcMetricProgress)),
+  }));
 
-  return round1(combineWeighted(perDomain) * 100);
+  return {
+    data: combineWeighted(data) * 100,
+    choice: combineWeightedIndependent(choice) * 100,
+  };
+}
+
+/**
+ * Uncertainty of the index, in whole percentage points. A decimal place would
+ * claim more than an estimate of an error can support.
+ */
+export function calculateSRIUncertainty(
+  thresholds: DomainThresholds[] = SINGULARITY_THRESHOLDS,
+  live: LiveMetrics = NO_LIVE_METRICS,
+  now: Date = new Date()
+): number {
+  const { data, choice } = getUncertaintyParts(thresholds, live, now);
+  return Math.round(Math.hypot(data, choice));
 }
 
 /**
@@ -664,8 +683,18 @@ function confidenceInputFor(metric: MetricThreshold, live: LiveMetrics) {
   return {
     provenance: metric.provenance,
     verifiedAt: entry?.verifiedAt ?? metric.verifiedAt,
-    automated: entry?.automated ?? false,
+    automated: effectiveProvenance(metric, live) === "measured",
   };
+}
+
+/** Provenance after accounting for what is supplying the value right now. */
+function effectiveProvenance(
+  metric: MetricThreshold,
+  live: LiveMetrics
+): MetricProvenance {
+  return live.get(metric.id)?.automated && !metric.publisherEstimate
+    ? "measured"
+    : metric.provenance;
 }
 
 /** Share of each provenance kind across the metric set. */
@@ -682,9 +711,7 @@ export function getProvenanceMix(
       domain.metrics.length === 0 ? 0 : domain.weight / domain.metrics.length;
 
     for (const metric of domain.metrics) {
-      const kind = live.get(metric.id)?.automated
-        ? "measured"
-        : metric.provenance;
+      const kind = effectiveProvenance(metric, live);
       counts[kind] += 1;
       totalWeight += perMetricWeight;
       if (kind === "measured") measuredWeight += perMetricWeight;
@@ -752,7 +779,7 @@ export function getSRIBreakdown(
         unit: m.unit,
         progress: round1(calcMetricProgress(m) * 100),
         inverse: Boolean(m.inverse),
-        provenance: isAutomated ? ("measured" as const) : m.provenance,
+        provenance: effectiveProvenance(m, live),
         verifiedAt: entry?.verifiedAt ?? m.verifiedAt,
         confidence: Math.round(confidence * 100) / 100,
         automated: isAutomated,
@@ -765,8 +792,11 @@ export function getSRIBreakdown(
       name: domain.name,
       weight: domain.weight,
       score: round1(calcDomainScore(domain) * 100),
-      uncertainty: round1(
-        combineAsMean(metrics.map(m => metricUncertainty(m.confidence))) * 100
+      uncertainty: Math.round(
+        Math.hypot(
+          combineAsMean(metrics.map(m => metricUncertainty(m.confidence))),
+          choiceUncertainty(domain.metrics.map(calcMetricProgress))
+        ) * 100
       ),
       metrics,
     };
@@ -846,6 +876,50 @@ export function mergeObservedHistory(
   const firstObserved = sorted[0].date;
 
   return [...reconstruction.filter(p => p.date < firstObserved), ...sorted];
+}
+
+/**
+ * The series the trend is fitted to: reconstruction, recorded history, today.
+ *
+ * Recorded history is thinned to the last reading of each calendar month. The
+ * fit counts every point equally, while the reconstruction has about four a
+ * year and the scheduler writes one a day. Unthinned, a few quiet months
+ * outweighed the previous six years, and the projected date moved with the
+ * number of rows in the database: another year at the same index pushed the
+ * base scenario back by more than seven years.
+ *
+ * The chart still draws every recorded day; only the fit is thinned.
+ */
+export function buildTrendSeries(
+  observed: readonly SRIDataPoint[],
+  currentSRI: number,
+  now: Date = new Date()
+): { series: SRIDataPoint[]; recorded: number } {
+  const today = toISODate(now);
+  const past = mergeObservedHistory(observed).filter(p => p.date < today);
+  const firstObserved = observed.reduce(
+    (first, p) => (p.date < first ? p.date : first),
+    "9999-12-31"
+  );
+
+  // Dates are ISO and sorted, so the last write for a month wins. Today stands
+  // in for the current month.
+  const monthly = new Map<string, SRIDataPoint>();
+  for (const point of past) {
+    if (point.date >= firstObserved) {
+      monthly.set(point.date.slice(0, 7), point);
+    }
+  }
+  monthly.delete(today.slice(0, 7));
+
+  return {
+    series: [
+      ...past.filter(p => p.date < firstObserved),
+      ...Array.from(monthly.values()),
+      { date: today, sri: currentSRI },
+    ],
+    recorded: monthly.size,
+  };
 }
 
 /** Logit transform. The logistic model is linear in this space. */
@@ -1031,12 +1105,7 @@ export function extrapolateSingularityDateForScenario(
   const sri = currentSRI ?? calculateSRI();
   const config = SCENARIOS[scenario];
 
-  const series: SRIDataPoint[] = [
-    ...mergeObservedHistory(observed).filter(p => p.date < toISODate(now)),
-    { date: toISODate(now), sri },
-  ];
-
-  const { k } = fitLogisticTrend(series);
+  const { k } = fitLogisticTrend(buildTrendSeries(observed, sri, now).series);
   const scenarioK = k * config.growthMultiplier;
 
   const tNow = (now.getTime() - T0_MS) / MS_PER_DAY;
@@ -1188,10 +1257,8 @@ export function getSingularityEstimate(
     now,
     observed
   );
-  const fit = fitLogisticTrend([
-    ...mergeObservedHistory(observed).filter(p => p.date < toISODate(now)),
-    { date: toISODate(now), sri },
-  ]);
+  const trend = buildTrendSeries(observed, sri, now);
+  const fit = fitLogisticTrend(trend.series);
 
   const uncertainty = calculateSRIUncertainty(thresholds, live, now);
   const provenanceMix = getProvenanceMix(thresholds, live);
@@ -1221,7 +1288,8 @@ export function getSingularityEstimate(
     methodology:
       `SRI is the weighted mean of ${thresholds.length} domains (${weights}). ` +
       `The date is a logistic curve fitted by least squares to ${fit.points} data points ` +
-      `(${observed.length} of them recorded by this deployment, the rest reconstructed) ` +
+      `(${trend.recorded} of them monthly readings recorded by this deployment, one today's value, ` +
+      `the rest reconstructed) ` +
       `(R²=${fit.r2.toFixed(3)}), scaled by the ${SCENARIOS[scenario].label} growth ` +
       `multiplier of ${SCENARIOS[scenario].growthMultiplier}x and solved for SRI ≥ ` +
       `${SCENARIOS[scenario].targetSRI}%. Reconstructed points estimate what today's ` +
@@ -1229,6 +1297,8 @@ export function getSingularityEstimate(
       `Inputs: ${provenanceMix.measured} measured, ${provenanceMix.reported} reported, ` +
       `${provenanceMix.estimated} estimated by this project — ` +
       `${Math.round(provenanceMix.measuredWeightShare * 100)}% of index weight rests on ` +
-      `objective measurements, which is why the index carries ±${uncertainty} points.`,
+      `objective measurements. The ±${uncertainty} points combine doubt about the values ` +
+      `with how much the result depends on which metrics were chosen. They do not cover ` +
+      `the targets, the domain weights or the speed of future growth.`,
   };
 }

@@ -10,6 +10,7 @@ import {
 import {
   EVIDENCE_REVIEWED_ON,
   getMetricsWithoutFreshData,
+  INDEX_REVISION_NOTE,
   METRIC_EVIDENCE,
 } from "@shared/metricEvidence";
 import { SRITrendChart } from "./SRITrendChart";
@@ -101,6 +102,24 @@ export function SRITrendModal({
               className="mb-4"
             />
 
+            <p
+              className="text-[8px] sm:text-[9px] leading-relaxed text-cyan-300/70 mb-4"
+              style={{ fontFamily: "Share Tech Mono, monospace" }}
+            >
+              The index is roughly between{" "}
+              {Math.round(Math.max(0, estimate.sri - estimate.uncertainty))}%
+              and{" "}
+              {Math.round(Math.min(100, estimate.sri + estimate.uncertainty))}%:
+              some values are uncertain, and other reasonable metrics would give
+              a different result.
+            </p>
+            <p
+              className="text-[8px] sm:text-[9px] leading-relaxed text-cyan-300/70 mb-4"
+              style={{ fontFamily: "Share Tech Mono, monospace" }}
+            >
+              {INDEX_REVISION_NOTE}
+            </p>
+
             {/* Domain breakdown */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 mb-4">
               {estimate.breakdown.map(domain => (
@@ -149,7 +168,7 @@ export function SRITrendModal({
                   className="text-[8px] sm:text-[9px] tracking-[0.15em] uppercase"
                   style={{ fontFamily: "Share Tech Mono, monospace" }}
                 >
-                  Metric provenance · 18 inputs
+                  Metric provenance · {ledgerRows.length} inputs
                 </span>
                 <ChevronDown
                   size={13}
@@ -232,6 +251,23 @@ export function SRITrendModal({
                 </div>
               )}
             </section>
+
+            {/* Limits a visitor should not have to open the ledger to find */}
+            <ul
+              className="text-[8px] sm:text-[9px] leading-relaxed text-cyan-300/70 border-t border-cyan-500/10 pt-3 mb-3"
+              style={{ fontFamily: "Share Tech Mono, monospace" }}
+            >
+              {ledgerRows.map(row => {
+                const caveat = METRIC_EVIDENCE[row.id].caveat;
+                return (
+                  caveat && (
+                    <li key={row.id}>
+                      {row.name}: {caveat}
+                    </li>
+                  )
+                );
+              })}
+            </ul>
 
             {/* Methodology, generated from the model rather than written by hand */}
             <p

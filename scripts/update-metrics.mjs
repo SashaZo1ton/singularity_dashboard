@@ -4,7 +4,7 @@
  *
  * Why this exists
  * ---------------
- * Fourteen of the eighteen index metrics have no machine-readable publisher, so
+ * Thirteen of the seventeen index metrics have no machine-readable publisher, so
  * they are updated by a human reading a page and typing a number. Doing that by
  * hand-editing `shared/sri.ts` has three failure modes this command removes:
  *
@@ -22,7 +22,7 @@
  * -----
  *   pnpm metrics:update              # walk the stale metrics
  *   pnpm metrics:update --all        # walk every metric
- *   pnpm metrics:update mmlu flop_cost
+ *   pnpm metrics:update mmlu behavior_1k
  *   pnpm metrics:update --dry-run    # show what would change, write nothing
  *
  * Press Enter to keep a value unchanged. Nothing is written until the summary

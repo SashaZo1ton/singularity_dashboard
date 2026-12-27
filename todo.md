@@ -47,7 +47,8 @@
 - [ ] Обновлять 10 метрик со статусом no-fresh-data по мере появления источников: через панель владельца или pnpm metrics:update
 - [x] Поднять уже пройденные пороги (2026-12-27): ARC-AGI-2 и SWE-bench Verified 95 → 100, Quantum Volume 10M → 1B; обоснование в shared/metricEvidence.ts
 - [ ] Заменить SWE-bench Verified более новым тестом: OpenAI перестала его использовать в феврале 2026
-- [ ] Определить заново или заменить метрики без издателя: Multimodal, Training Speed, FLOP Cost, GPU Market Maturity, Autonomy Level, а также MMLU, который лаборатории перестали публиковать
+- [x] Заменить показатели без издателя (решение владельца 2026-12-27): Multimodal → OSWorld 2.0, Training Speed → Remote Labor Index, FLOP Cost → цена чипа Nvidia за PFLOP/s, Autonomy Level → BEHAVIOR-1K; GPU Market Maturity убран
+- [ ] Заменить MMLU, который лаборатории перестали публиковать
 - [ ] Добавлять machine-readable источники для manual-only метрик
 - [ ] Постепенно заменить реконструированную HISTORICAL_SRI реальными snapshots
 
@@ -126,7 +127,7 @@
 
 - [ ] Провести первичную проверку и при необходимости ручное обновление SWE-bench Verified только по воспроизводимому официальному leaderboard
 - [ ] Провести первичную проверку MMLU и GPQA Diamond; не подменять сравнимость метрик маркетинговыми результатами моделей
-- [ ] Проверить FLOP Cost и Global AI Compute по воспроизводимым первичным данным перед изменением estimated-показателей
+- [ ] Проверить Global AI Compute по воспроизводимым первичным данным перед изменением estimated-показателей
 - [ ] Вернуться к поиску machine-readable источников для manual-only метрик только после отдельного запроса владельца
 
 ## Проверка публичного развёртывания — Aug 2026

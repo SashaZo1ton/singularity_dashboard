@@ -2,8 +2,10 @@ import { describe, it, expect } from "vitest";
 import {
   BASE_CONFIDENCE,
   CONFIDENCE_HALF_LIFE_DAYS,
+  choiceUncertainty,
   combineAsMean,
   combineWeighted,
+  combineWeightedIndependent,
   metricConfidence,
   metricUncertainty,
   MIN_CONFIDENCE,
@@ -142,9 +144,9 @@ describe("combineAsMean", () => {
     expect(combineAsMean([0.2])).toBeCloseTo(0.2, 10);
   });
 
-  it("shrinks the band as independent inputs are averaged", () => {
-    // Four equal independent errors average to half the individual error.
-    expect(combineAsMean([0.2, 0.2, 0.2, 0.2])).toBeCloseTo(0.1, 10);
+  it("does not let shared errors cancel out", () => {
+    // Four errors with one cause are as large together as each is alone.
+    expect(combineAsMean([0.2, 0.2, 0.2, 0.2])).toBeCloseTo(0.2, 10);
   });
 
   it("stays below the largest input", () => {
@@ -194,5 +196,28 @@ describe("combineWeighted", () => {
       { weight: 7, uncertainty: 0.2 },
     ]);
     expect(small).toBeCloseTo(large, 10);
+  });
+});
+
+describe("choiceUncertainty", () => {
+  it("is zero when the metrics agree or there is only one", () => {
+    expect(choiceUncertainty([0.5, 0.5, 0.5])).toBe(0);
+    expect(choiceUncertainty([0.5])).toBe(0);
+  });
+
+  it("is the standard error of the mean", () => {
+    // Two values: s/√2 is half their distance.
+    expect(choiceUncertainty([0.06, 0.68])).toBeCloseTo(0.31, 10);
+  });
+});
+
+describe("combineWeightedIndependent", () => {
+  it("lets unrelated errors partly cancel", () => {
+    const items = [
+      { weight: 1, uncertainty: 0.3 },
+      { weight: 1, uncertainty: 0.4 },
+    ];
+    expect(combineWeightedIndependent(items)).toBeCloseTo(0.25, 10);
+    expect(combineWeightedIndependent([])).toBe(0);
   });
 });

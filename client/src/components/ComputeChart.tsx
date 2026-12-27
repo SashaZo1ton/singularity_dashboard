@@ -136,13 +136,13 @@ export function ComputeChart() {
                 className="text-[9px] font-bold text-cyan-300"
                 style={{ fontFamily: "Share Tech Mono, monospace" }}
               >
-                ${compute.flopCost}
+                ${compute.chipPrice.toLocaleString()}
               </span>
               <span
                 className="text-[5px] text-cyan-500/30 ml-1"
                 style={{ fontFamily: "Space Grotesk, sans-serif" }}
               >
-                $/PFLOP
+                PER PFLOP/s
               </span>
             </div>
             <div>

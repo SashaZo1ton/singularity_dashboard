@@ -22,7 +22,7 @@ import type { MetricId } from "./sri";
  *
  * ── Not every metric can be automated ────────────────────────────────────────
  * Most of these metrics have no authoritative machine-readable publisher at
- * all: humanoid deployment counts, autonomy levels and fusion investment totals
+ * all: humanoid deployment counts and fusion investment totals
  * are analyst estimates that appear in prose reports, and per-vendor quantum
  * figures use incompatible measurement conventions. Those are listed in
  * `MANUAL_ONLY` with the reason. Pretending otherwise would mean inventing a
@@ -51,6 +51,15 @@ export type ExtractorSpec =
       kind: "csv-max";
       /** Column to maximise over, by header name. */
       field: string;
+    }
+  | {
+      kind: "csv-latest-ratio";
+      /** Only rows whose columns hold exactly these values; "" means empty. */
+      where: Record<string, string>;
+      /** ISO date column: the newest row not dated in the future is used. */
+      latestBy: string;
+      numerator: string;
+      denominator: string;
     }
   | {
       kind: "regex";
@@ -82,6 +91,12 @@ export interface MetricSource {
    * E.g. a source publishing a 0-1 fraction for a percentage metric uses 100.
    */
   scale?: number;
+  /**
+   * CSV column holding each entry's ISO date. When set, a reading is dated by
+   * the newest entry instead of by the fetch, so a file that stopped being
+   * updated ages like the old data it is.
+   */
+  asOfField?: string;
   /** Decimal places to keep after scaling, for sources with long fractions. */
   decimals?: number;
   /**
@@ -130,20 +145,12 @@ export const MANUAL_ONLY: Partial<Record<MetricId, string>> = {
     "Deployment counts are analyst estimates published in prose reports; no registry exists.",
   humanoid_unit_cost:
     "Unitree G1 base list price is a per-model proxy, not a blended fleet-cost series.",
-  autonomy_level:
-    "A subjective 1-5 rating assigned by this project; there is no external publisher.",
+  behavior_1k:
+    "An annual challenge: organisers announce the final standings once a year, with no data file.",
   fusion_investment:
     "Cumulative private investment is reported annually by the Fusion Industry Association as a PDF.",
-  gpu_market_maturity:
-    "A composite judgement specific to this index rather than a published statistic.",
-  multimodal_understanding:
-    "No single canonical multimodal benchmark; the value blends several.",
-  training_speed:
-    "Frontier training durations are rarely disclosed; the value is an informed estimate.",
   global_ai_compute:
     "Derived by hand from Epoch AI's quarterly chip sales; the latest quarters are always incomplete, so the cut-off needs judgement.",
-  flop_cost:
-    "No publisher quotes this unit. The page once configured here never contained a price per petaflop.",
   plasma_confinement:
     "Records are announced by individual facilities; no central register publishes them.",
 };
@@ -213,6 +220,65 @@ export const METRIC_SOURCES: readonly MetricSource[] = [
     max: 100,
     maxRelativeChange: 0.3,
     direction: "increasing",
+    verified: true,
+  },
+  {
+    metricId: "osworld_2",
+    publisher: "OSWorld 2.0, via Epoch AI",
+    homepage: "https://osworld-v2.xlang.ai/",
+    url: "https://epoch.ai/data/benchmark_data.zip",
+    format: "zip",
+    zipEntry: "osworld_2_external.csv",
+    // Tasks finished in full. The file also has a partial-credit score.
+    extractor: { kind: "csv-max", field: "Binary accuracy" },
+    asOfField: "Release date",
+    scale: 100,
+    decimals: 1,
+    min: 0,
+    max: 100,
+    maxRelativeChange: 1,
+    direction: "increasing",
+    verified: true,
+  },
+  {
+    metricId: "remote_labor_index",
+    publisher: "Remote Labor Index, via Epoch AI",
+    homepage: "https://epoch.ai/benchmarks",
+    url: "https://epoch.ai/data/benchmark_data.zip",
+    format: "zip",
+    zipEntry: "rli_external.csv",
+    extractor: { kind: "csv-max", field: "Score" },
+    asOfField: "Release date",
+    scale: 100,
+    decimals: 1,
+    min: 0,
+    max: 100,
+    // The record nearly doubled in one step in November 2026.
+    maxRelativeChange: 1,
+    direction: "increasing",
+    verified: true,
+  },
+  {
+    metricId: "ai_chip_price",
+    publisher: "Epoch AI chip sales (estimate)",
+    homepage: "https://epoch.ai/data/ai-chip-sales",
+    url: "https://epoch.ai/data/ai_chip_sales.zip",
+    format: "zip",
+    zipEntry: "chip_types.csv",
+    // Nvidia's newest chip, skipping the cut-down versions made for China.
+    extractor: {
+      kind: "csv-latest-ratio",
+      where: { Designer: "Nvidia", "Primarily for Chinese market": "" },
+      latestBy: "Release date",
+      numerator: "Cost per chip (approx.)",
+      denominator: "8-bit OP/s",
+    },
+    // Dollars per OP/s to dollars per PFLOP/s.
+    scale: 1e15,
+    decimals: 0,
+    min: 100,
+    max: 100000,
+    maxRelativeChange: 0.7,
     verified: true,
   },
 ];

@@ -20,7 +20,16 @@ export interface MetricEvidence {
   /** Null only when no publisher supports the value at all. */
   source: { title: string; url: string } | null;
   note: string;
+  /** A limitation every visitor should see, not only those who open the note. */
+  caveat?: string;
 }
+
+/**
+ * Shown next to the trend, because a change of inputs looks exactly like a
+ * change in the world on a chart. Remove it once the drop is old news.
+ */
+export const INDEX_REVISION_NOTE =
+  "Why the index fell in December 2026: its inputs changed, technology did not move backwards. Three targets that had already been met were raised (56.3% to 52.6%). Then four figures nobody published were replaced with public ones, and a fifth, GPU Market Maturity, was removed (52.6% to 46.4%). Earlier points on the chart still use the old inputs.";
 
 export const METRIC_EVIDENCE: Record<MetricId, MetricEvidence> = {
   swe_bench_verified: {
@@ -59,23 +68,34 @@ export const METRIC_EVIDENCE: Record<MetricId, MetricEvidence> = {
     },
     note: "Epoch AI's own run of GPT-6.2 Astra. OpenAI reports 97.0% for the same model.",
   },
-  multimodal_understanding: {
+  osworld_2: {
     status: "no-fresh-data",
-    sourceDate: "2026-03-14",
-    source: null,
-    note: "An undocumented blend with no publisher. The closest public benchmark, MMMU-Pro, tops out at 89%, well below this value.",
+    sourceDate: "2026-07-24",
+    source: {
+      title: "Epoch AI Benchmarking Hub (OSWorld 2.0)",
+      url: "https://osworld-v2.xlang.ai/",
+    },
+    note: "Claude Opus 5 at maximum effort finishes 31.4% of 108 long computer tasks in full. The newest model in Epoch AI's file dates from July 2026, so newer models may already score higher. Replaced Multimodal Understanding in December 2026, a figure nobody published.",
   },
-  training_speed: {
-    status: "no-fresh-data",
-    sourceDate: "2026-03-14",
-    source: null,
-    note: "Labs do not disclose iteration time. Epoch AI's published work tracks full training runs, which last months and are getting longer.",
+  remote_labor_index: {
+    status: "confirmed",
+    sourceDate: "2026-11-18",
+    source: {
+      title: "Remote Labor Index (Scale Labs and CAIS), via Epoch AI",
+      url: "https://epoch.ai/benchmarks",
+    },
+    note: "Claude Fable 5.2 completes 41.3% of freelance projects at professional quality; the next model scores 23.3%. Dated by the newest model in the file. Replaced Training Speed in December 2026, because labs do not disclose iteration time.",
   },
-  flop_cost: {
-    status: "no-fresh-data",
-    sourceDate: "2026-03-14",
-    source: null,
-    note: "The unit does not say which precision or time span it means, and no published price matches 195. For scale, Epoch AI puts a Rubin GPU at $55,000 for 17.5 PFLOP/s (FP8), about $3,100 per PFLOP/s.",
+  ai_chip_price: {
+    status: "confirmed",
+    sourceDate: "2026-12-23",
+    source: {
+      title: "Epoch AI chip sales data",
+      url: "https://epoch.ai/data/ai-chip-sales",
+    },
+    note: "Nvidia R200 (Vera Rubin): an estimated $75,000 for 17.5 PFLOP/s of 8-bit compute. The $1,000 target pairs two round numbers, a $1,000 computer and 10^15 FLOP/s, which Joseph Carlsmith's 2020 report judged more likely than not enough to match a human brain. Google and Amazon chips can be cheaper per PFLOP/s but are left out because those companies mainly build them for their own clouds. Replaced FLOP Cost in December 2026, whose unit and source could not be established.",
+    caveat:
+      "The price is Epoch AI's estimate, not an Nvidia list price. The $1,000 target was chosen by this project; nobody has published one.",
   },
   global_ai_compute: {
     status: "confirmed",
@@ -85,12 +105,6 @@ export const METRIC_EVIDENCE: Record<MetricId, MetricEvidence> = {
       url: "https://epoch.ai/data/ai-chip-sales",
     },
     note: "31.6 million H100 equivalents sold by the end of Q2 2026, the last quarter with every designer reported, converted at Epoch's 1,979 TFLOP/s (FP8) per H100. This is peak rate, not use.",
-  },
-  gpu_market_maturity: {
-    status: "no-fresh-data",
-    sourceDate: "2026-03-14",
-    source: null,
-    note: "This project's own rating; nobody publishes it.",
   },
   humanoid_units_deployed: {
     status: "confirmed",
@@ -110,11 +124,15 @@ export const METRIC_EVIDENCE: Record<MetricId, MetricEvidence> = {
     },
     note: "Unitree G1, the model this dashboard already used as its reference. The smaller Unitree R1 AIR sells for $4,900, which would already meet the threshold.",
   },
-  autonomy_level: {
-    status: "no-fresh-data",
-    sourceDate: "2026-03-14",
-    source: null,
-    note: "This project's own rating; nobody publishes it. Lowered from 4.8 to 2.5 in August 2026 as a judgement, not a measurement.",
+  behavior_1k: {
+    status: "confirmed",
+    sourceDate: "2026-11-14",
+    source: {
+      title: "BEHAVIOR-1K Challenge 2026 standings",
+      url: "https://robot-learning-collective.github.io/behavior-1k-2026/",
+    },
+    note: "Huawei Noah's team completed 48.2% of tasks in full on the organisers' hidden test, against a previous best of about 12%. Read from a standings page kept by another participant. Replaced Autonomy Level in December 2026, this project's own 1-5 rating.",
+    caveat: "Scored in a simulator, not on physical robots.",
   },
   logical_qubits: {
     status: "no-fresh-data",

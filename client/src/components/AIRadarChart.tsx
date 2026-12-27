@@ -148,7 +148,7 @@ export function AIRadarChart() {
       ((SINGULARITY_DATA.ai.mmlu +
         SINGULARITY_DATA.ai.reasoning +
         SINGULARITY_DATA.ai.coding +
-        SINGULARITY_DATA.ai.multimodal) /
+        SINGULARITY_DATA.ai.computerUse) /
         4) *
         10
     ) / 10;
@@ -244,7 +244,7 @@ export function AIRadarChart() {
         {[
           { label: "GPQA", value: `${SINGULARITY_DATA.ai.gpqa}%` },
           { label: "MMLU", value: `${SINGULARITY_DATA.ai.mmlu}%` },
-          { label: "TRAIN", value: `${SINGULARITY_DATA.ai.trainingSpeed}d` },
+          { label: "JOBS", value: `${SINGULARITY_DATA.ai.remoteLabor}%` },
         ].map((item, idx) => (
           <div
             key={idx}

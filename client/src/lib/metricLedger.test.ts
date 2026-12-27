@@ -5,7 +5,7 @@ describe("getMetricLedgerRows", () => {
   const rows = getMetricLedgerRows();
 
   it("covers each index input exactly once", () => {
-    expect(rows).toHaveLength(18);
+    expect(rows).toHaveLength(17);
     expect(new Set(rows.map(row => row.id)).size).toBe(rows.length);
   });
 

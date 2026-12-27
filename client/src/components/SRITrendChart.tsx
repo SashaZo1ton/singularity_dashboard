@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import {
+  buildTrendSeries,
   calculateSRI,
   fitLogisticTrend,
   mergeObservedHistory,
@@ -212,8 +213,8 @@ export function SRITrendChart({
           style={{ fontFamily: "Share Tech Mono, monospace" }}
           title={
             `Logistic fit over ${model.points} points, ` +
-            `${model.recordedCount} of them recorded by this deployment and the ` +
-            `rest reconstructed.`
+            `${model.recordedCount} of them monthly readings recorded by this ` +
+            `deployment, one today's value and the rest reconstructed.`
           }
         >
           R²={model.r2.toFixed(3)} · {model.recordedCount}/{model.points} REC
@@ -282,7 +283,9 @@ function buildModel(inputs?: SRIInputs) {
       )
     : null;
 
-  const fit = fitLogisticTrend(series);
+  // The line draws every recorded day; the fit uses one reading a month.
+  const trend = buildTrendSeries(inputs?.observed ?? [], currentSRI, now);
+  const fit = fitLogisticTrend(trend.series);
 
   // Horizon: far enough to show the slowest scenario bending, capped so the
   // conservative curve cannot squash everything else into the left edge.
@@ -335,7 +338,7 @@ function buildModel(inputs?: SRIInputs) {
     projections,
     todayX: xScale(now.getTime()),
     recordedX: firstRecorded === null ? null : xScale(firstRecorded),
-    recordedCount: inputs?.observed?.length ?? 0,
+    recordedCount: trend.recorded,
     yScale,
     yearTicks,
     startYear,

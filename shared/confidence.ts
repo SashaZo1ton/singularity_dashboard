@@ -2,8 +2,8 @@
  * How much the index should trust each of its inputs.
  *
  * ── The problem this solves ──────────────────────────────────────────────────
- * The index treated all eighteen metrics as equally solid. "Autonomy Level"
- * is a subjective rating this project assigns; "SWE-bench Verified 85.2%" is a
+ * The index treated all its metrics as equally solid. "Autonomy Level", since
+ * replaced, was a subjective rating this project assigned; "SWE-bench Verified 85.2%" is a
  * number anyone can look up on a leaderboard. Averaging them as though they
  * were the same kind of fact is what let the dashboard present a single crisp
  * percentage with no indication that a third of it rests on guesswork.
@@ -25,7 +25,7 @@
 export type MetricProvenance =
   /**
    * An objective figure published on a leaderboard or in a dataset, which two
-   * people would read the same way. SWE-bench, ARC-AGI, GPQA, cost per FLOP.
+   * people would read the same way. SWE-bench, ARC-AGI, GPQA.
    */
   | "measured"
   /**
@@ -36,7 +36,7 @@ export type MetricProvenance =
   | "reported"
   /**
    * This project's own judgement. No external publisher exists, or the figure
-   * blends several incompatible ones. Autonomy level, market maturity.
+   * blends several incompatible ones. None at present.
    */
   | "estimated";
 
@@ -53,7 +53,7 @@ export const BASE_CONFIDENCE: Record<MetricProvenance, number> = {
  * Faster-moving evidence decays faster: a benchmark leaderboard from six months
  * ago is likely superseded, while a fusion investment total from six months ago
  * is probably still close. Kept per provenance rather than per metric to avoid
- * eighteen more numbers nobody can justify individually.
+ * many more numbers nobody can justify individually.
  */
 export const CONFIDENCE_HALF_LIFE_DAYS: Record<MetricProvenance, number> = {
   measured: 120,
@@ -121,33 +121,57 @@ export function metricUncertainty(confidence: number): number {
 }
 
 /**
- * Combine independent per-item uncertainties into the uncertainty of their
- * mean: σ = √(Σσᵢ²) / n.
+ * Combine per-item uncertainties into the uncertainty of their mean, assuming
+ * the errors move together: the plain average.
  *
- * Treating them as independent is an approximation — a stale-data problem tends
- * to hit several metrics at once — but it is the standard one, and the
- * alternative (summing linearly) would overstate the band badly.
+ * The causes are shared. A review that came too late or a source with a rosy
+ * view of itself tends to touch many metrics at once, so treating the errors as
+ * independent, as this once did, let them cancel out on paper and gave a band
+ * that was too narrow.
  */
 export function combineAsMean(uncertainties: readonly number[]): number {
   if (uncertainties.length === 0) return 0;
-  const sumSquares = uncertainties.reduce((acc, u) => acc + u * u, 0);
-  return Math.sqrt(sumSquares) / uncertainties.length;
+  return uncertainties.reduce((acc, u) => acc + u, 0) / uncertainties.length;
 }
 
-/**
- * Combine weighted independent uncertainties: σ = √(Σ(wᵢσᵢ)²) / Σwᵢ.
- */
+/** Weighted form of `combineAsMean`, for domains: Σ(wᵢσᵢ) / Σwᵢ. */
 export function combineWeighted(
   items: readonly { weight: number; uncertainty: number }[]
 ): number {
   const totalWeight = items.reduce((acc, i) => acc + i.weight, 0);
   if (totalWeight === 0) return 0;
-
-  const sumSquares = items.reduce(
-    (acc, i) => acc + (i.weight * i.uncertainty) ** 2,
-    0
+  return (
+    items.reduce((acc, i) => acc + i.weight * i.uncertainty, 0) / totalWeight
   );
-  return Math.sqrt(sumSquares) / totalWeight;
+}
+
+/**
+ * How far a mean would move had other, equally reasonable metrics been picked:
+ * the standard error of the mean, s/√n.
+ *
+ * A domain whose metrics disagree (6% and 68%) says little about the domain,
+ * however exactly each one is measured. One metric shows no disagreement to
+ * learn from, so it contributes nothing here.
+ */
+export function choiceUncertainty(progresses: readonly number[]): number {
+  const n = progresses.length;
+  if (n < 2) return 0;
+  const mean = progresses.reduce((acc, p) => acc + p, 0) / n;
+  const variance =
+    progresses.reduce((acc, p) => acc + (p - mean) ** 2, 0) / (n - 1);
+  return Math.sqrt(variance / n);
+}
+
+/**
+ * Combine weighted uncertainties that are unrelated: √(Σ(wᵢσᵢ)²) / Σwᵢ. Used
+ * for the choice of metrics, which was made separately in each domain.
+ */
+export function combineWeightedIndependent(
+  items: readonly { weight: number; uncertainty: number }[]
+): number {
+  const totalWeight = items.reduce((acc, i) => acc + i.weight, 0);
+  if (totalWeight === 0) return 0;
+  return Math.hypot(...items.map(i => i.weight * i.uncertainty)) / totalWeight;
 }
 
 /** Human-readable summary of an input mix, for the UI and the JARVIS prompt. */

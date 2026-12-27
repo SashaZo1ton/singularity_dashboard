@@ -1,3 +1,4 @@
+import { INDEX_REVISION_NOTE } from "@shared/metricEvidence";
 import { describe, it, expect } from "vitest";
 import { ASSISTANT_NAME } from "../shared/assistant";
 import { buildJarvisSystemPrompt } from "./jarvisPrompt";
@@ -51,45 +52,35 @@ describe("buildJarvisSystemPrompt", () => {
     expect(labelled.length).toBe(metricCount);
   });
 
-  it("stops calling a metric an estimate once a source supplies it", () => {
-    const estimated = SINGULARITY_THRESHOLDS.flatMap(d => d.metrics).find(
-      m => m.provenance === "estimated"
+  it("calls a metric measured once an automated source supplies it", () => {
+    const reported = SINGULARITY_THRESHOLDS.flatMap(d => d.metrics).find(
+      m => m.provenance === "reported" && !m.publisherEstimate
     );
-    if (!estimated) throw new Error("expected at least one estimated metric");
+    if (!reported) throw new Error("expected at least one reported metric");
 
-    const countEstimated = (prompt: string) =>
-      (prompt.match(/\(estimated\)/g) ?? []).length;
+    const countReported = (prompt: string) =>
+      (prompt.match(/\(reported\)/g) ?? []).length;
 
-    const before = countEstimated(buildJarvisSystemPrompt(NOW));
-    const after = countEstimated(
+    const before = countReported(buildJarvisSystemPrompt(NOW));
+    const after = countReported(
       buildJarvisSystemPrompt(
         NOW,
         SINGULARITY_THRESHOLDS,
-        new Map([[estimated.id, { verifiedAt: "2026-08-10", automated: true }]])
+        new Map([[reported.id, { verifiedAt: "2026-08-10", automated: true }]])
       )
     );
 
     expect(after).toBe(before - 1);
   });
 
-  it("instructs the assistant not to invent numbers", () => {
-    expect(buildJarvisSystemPrompt(NOW)).toContain("never invent others");
+  it("knows why the index fell and what limits the new inputs", () => {
+    const prompt = buildJarvisSystemPrompt(NOW);
+    expect(prompt).toContain(INDEX_REVISION_NOTE);
+    expect(prompt).toContain("not an Nvidia list price");
+    expect(prompt).toContain("not on physical robots");
   });
 
-  it("narrows the band as automation covers more of the index", () => {
-    const bandOf = (prompt: string) =>
-      Number(prompt.match(/± ([\d.]+) points/)?.[1]);
-
-    const allAutomated = new Map(
-      SINGULARITY_THRESHOLDS.flatMap(d =>
-        d.metrics.map(
-          m => [m.id, { verifiedAt: "2026-08-10", automated: true }] as const
-        )
-      )
-    );
-
-    expect(
-      bandOf(buildJarvisSystemPrompt(NOW, SINGULARITY_THRESHOLDS, allAutomated))
-    ).toBeLessThan(bandOf(buildJarvisSystemPrompt(NOW)));
+  it("instructs the assistant not to invent numbers", () => {
+    expect(buildJarvisSystemPrompt(NOW)).toContain("never invent others");
   });
 });
