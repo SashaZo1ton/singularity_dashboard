@@ -9,11 +9,9 @@ import { SINGULARITY_THRESHOLDS } from "@shared/sri";
 /**
  * Manual metric entry.
  *
- * This path exists because the index had no way to be updated at all:
- * automated ingestion refuses every source until it has been probed against a
- * live endpoint, and none is currently reachable. The owner typing a figure in
- * is the only route by which the numbers can move — which makes the guard on
- * what they may type the thing worth testing.
+ * Until a source is probed and enabled, the owner typing a figure in is the
+ * only way to move the index without a redeploy — which makes the guard on what
+ * they may type the thing worth testing.
  */
 
 vi.mock("../_core/llm", () => ({ invokeLLM: vi.fn() }));

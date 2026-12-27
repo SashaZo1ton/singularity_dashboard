@@ -1,4 +1,8 @@
 import { useState, useRef, useCallback, useEffect } from "react";
+import {
+  getSpeechRecognizer,
+  type SpeechRecognizer,
+} from "@/lib/speechRecognition";
 
 export type WakeWordState =
   | "inactive"
@@ -34,17 +38,12 @@ export interface UseWakeWordReturn {
   lastTranscript: string;
 }
 
-// Check if Web Speech API is supported
-const isSpeechRecognitionSupported = () => {
-  return "webkitSpeechRecognition" in window || "SpeechRecognition" in window;
-};
-
 export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
   const [state, setState] = useState<WakeWordState>("inactive");
   const [error, setError] = useState<string | null>(null);
   const [lastTranscript, setLastTranscript] = useState("");
 
-  const recognitionRef = useRef<any>(null);
+  const recognitionRef = useRef<SpeechRecognizer | null>(null);
   const isListeningRef = useRef(false);
   const restartTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const retryCountRef = useRef(0);
@@ -79,17 +78,15 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
   }, []);
 
   // Initialize speech recognition
-  const initRecognition = useCallback(() => {
-    if (!isSpeechRecognitionSupported()) {
+  const initRecognition = useCallback((): SpeechRecognizer | null => {
+    const Recognizer = getSpeechRecognizer();
+    if (!Recognizer) {
       setError("Web Speech API не поддерживается в этом браузере");
       setState("error");
       return null;
     }
 
-    const SpeechRecognition =
-      (window as any).webkitSpeechRecognition ||
-      (window as any).SpeechRecognition;
-    const recognition = new SpeechRecognition();
+    const recognition = new Recognizer();
 
     // Configure for continuous listening
     recognition.continuous = true;
@@ -104,7 +101,7 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
       setError(null);
     };
 
-    recognition.onresult = (event: any) => {
+    recognition.onresult = event => {
       // Safety check for event and results
       if (!event || !event.results) {
         return;
@@ -146,7 +143,7 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
       }
     };
 
-    recognition.onerror = (event: any) => {
+    recognition.onerror = event => {
       const errorCode = event.error;
 
       // Ignore "no-speech" and "aborted" errors - they're normal
@@ -243,7 +240,7 @@ export function useWakeWord(onWakeWordDetected: () => void): UseWakeWordReturn {
   }, [containsWakeWord, onWakeWordDetected, state, getErrorMessage]);
 
   const startListening = useCallback(() => {
-    if (!isSpeechRecognitionSupported()) {
+    if (!getSpeechRecognizer()) {
       setError(
         "Web Speech API не поддерживается в этом браузере. Используйте Chrome или Edge."
       );

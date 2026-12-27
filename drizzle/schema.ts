@@ -1,6 +1,6 @@
 import {
-  index,
   double,
+  index,
   int,
   mysqlEnum,
   mysqlTable,

@@ -22,7 +22,10 @@ export function useAudioEngine() {
     if (audioContextRef.current) return;
 
     const AudioContextClass =
-      window.AudioContext || (window as any).webkitAudioContext;
+      window.AudioContext ||
+      // Safari before 14.1 only has the prefixed constructor.
+      (window as Window & { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
     const ctx = new AudioContextClass();
     audioContextRef.current = ctx;
 
