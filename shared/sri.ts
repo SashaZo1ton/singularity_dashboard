@@ -30,8 +30,10 @@
  */
 
 import {
+  choiceUncertainty,
   combineAsMean,
   combineWeighted,
+  combineWeightedIndependent,
   metricConfidence,
   metricUncertainty,
   type MetricProvenance,
@@ -624,18 +626,20 @@ export function buildLiveMetrics(records: Iterable<LiveMetricRecord>): {
 }
 
 /**
- * Uncertainty of the index, in percentage points.
+ * The two sources of doubt about the index, in percentage points.
  *
- * Derived from how much each input is trusted, not from any statistical
- * property of the values themselves — the honest statement is "a third of this
- * number rests on our own estimates", and that is what this quantifies.
+ * `data`: how far the values themselves can be trusted, by provenance and age.
+ * `choice`: how much the result depends on which metrics stand for a domain.
+ *
+ * Neither covers the domain weights or the thresholds, which are decisions of
+ * this project rather than quantities with an error.
  */
-export function calculateSRIUncertainty(
+export function getUncertaintyParts(
   thresholds: DomainThresholds[] = SINGULARITY_THRESHOLDS,
   live: LiveMetrics = NO_LIVE_METRICS,
   now: Date = new Date()
-): number {
-  const perDomain = thresholds.map(domain => ({
+): { data: number; choice: number } {
+  const data = thresholds.map(domain => ({
     weight: domain.weight,
     uncertainty: combineAsMean(
       domain.metrics.map(m =>
@@ -643,8 +647,28 @@ export function calculateSRIUncertainty(
       )
     ),
   }));
+  const choice = thresholds.map(domain => ({
+    weight: domain.weight,
+    uncertainty: choiceUncertainty(domain.metrics.map(calcMetricProgress)),
+  }));
 
-  return round1(combineWeighted(perDomain) * 100);
+  return {
+    data: combineWeighted(data) * 100,
+    choice: combineWeightedIndependent(choice) * 100,
+  };
+}
+
+/**
+ * Uncertainty of the index, in whole percentage points. A decimal place would
+ * claim more than an estimate of an error can support.
+ */
+export function calculateSRIUncertainty(
+  thresholds: DomainThresholds[] = SINGULARITY_THRESHOLDS,
+  live: LiveMetrics = NO_LIVE_METRICS,
+  now: Date = new Date()
+): number {
+  const { data, choice } = getUncertaintyParts(thresholds, live, now);
+  return Math.round(Math.hypot(data, choice));
 }
 
 /**
@@ -768,8 +792,11 @@ export function getSRIBreakdown(
       name: domain.name,
       weight: domain.weight,
       score: round1(calcDomainScore(domain) * 100),
-      uncertainty: round1(
-        combineAsMean(metrics.map(m => metricUncertainty(m.confidence))) * 100
+      uncertainty: Math.round(
+        Math.hypot(
+          combineAsMean(metrics.map(m => metricUncertainty(m.confidence))),
+          choiceUncertainty(domain.metrics.map(calcMetricProgress))
+        ) * 100
       ),
       metrics,
     };
@@ -1270,6 +1297,8 @@ export function getSingularityEstimate(
       `Inputs: ${provenanceMix.measured} measured, ${provenanceMix.reported} reported, ` +
       `${provenanceMix.estimated} estimated by this project — ` +
       `${Math.round(provenanceMix.measuredWeightShare * 100)}% of index weight rests on ` +
-      `objective measurements, which is why the index carries ±${uncertainty} points.`,
+      `objective measurements. The ±${uncertainty} points combine doubt about the values ` +
+      `with how much the result depends on which metrics were chosen. They do not cover ` +
+      `the targets, the domain weights or the speed of future growth.`,
   };
 }

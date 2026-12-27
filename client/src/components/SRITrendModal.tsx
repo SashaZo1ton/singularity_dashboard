@@ -106,6 +106,17 @@ export function SRITrendModal({
               className="text-[8px] sm:text-[9px] leading-relaxed text-cyan-300/70 mb-4"
               style={{ fontFamily: "Share Tech Mono, monospace" }}
             >
+              The index is roughly between{" "}
+              {Math.round(Math.max(0, estimate.sri - estimate.uncertainty))}%
+              and{" "}
+              {Math.round(Math.min(100, estimate.sri + estimate.uncertainty))}%:
+              some values are uncertain, and other reasonable metrics would give
+              a different result.
+            </p>
+            <p
+              className="text-[8px] sm:text-[9px] leading-relaxed text-cyan-300/70 mb-4"
+              style={{ fontFamily: "Share Tech Mono, monospace" }}
+            >
               {INDEX_REVISION_NOTE}
             </p>
 

@@ -83,21 +83,4 @@ describe("buildJarvisSystemPrompt", () => {
   it("instructs the assistant not to invent numbers", () => {
     expect(buildJarvisSystemPrompt(NOW)).toContain("never invent others");
   });
-
-  it("narrows the band as automation covers more of the index", () => {
-    const bandOf = (prompt: string) =>
-      Number(prompt.match(/± ([\d.]+) points/)?.[1]);
-
-    const allAutomated = new Map(
-      SINGULARITY_THRESHOLDS.flatMap(d =>
-        d.metrics.map(
-          m => [m.id, { verifiedAt: "2026-08-10", automated: true }] as const
-        )
-      )
-    );
-
-    expect(
-      bandOf(buildJarvisSystemPrompt(NOW, SINGULARITY_THRESHOLDS, allAutomated))
-    ).toBeLessThan(bandOf(buildJarvisSystemPrompt(NOW)));
-  });
 });

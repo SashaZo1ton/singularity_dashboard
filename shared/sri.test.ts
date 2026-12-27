@@ -5,6 +5,7 @@ import {
   calcMetricProgress,
   calculateSRI,
   calculateSRIUncertainty,
+  getUncertaintyParts,
   extrapolateSingularityDateForScenario,
   getProvenanceMix,
   buildTrendSeries,
@@ -289,8 +290,30 @@ describe("per-metric verification metadata", () => {
   });
 });
 
+/** The part of the band that depends on how far the values are trusted. */
+const dataUncertainty = (...args: Parameters<typeof getUncertaintyParts>) =>
+  getUncertaintyParts(...args).data;
+
 describe("index uncertainty", () => {
-  it("carries a non-zero band, because a third of the inputs are estimates", () => {
+  it("covers the index without any single metric that gets dropped", () => {
+    // The band claims other reasonable metric sets land inside it.
+    const band = calculateSRIUncertainty(
+      SINGULARITY_THRESHOLDS,
+      undefined,
+      NOW
+    );
+    for (const { id } of SINGULARITY_THRESHOLDS.flatMap(d => d.metrics)) {
+      const without = calculateSRI(
+        SINGULARITY_THRESHOLDS.map(d => ({
+          ...d,
+          metrics: d.metrics.filter(m => m.id !== id),
+        }))
+      );
+      expect(Math.abs(without - calculateSRI())).toBeLessThanOrEqual(band);
+    }
+  });
+
+  it("carries a non-zero band", () => {
     expect(
       calculateSRIUncertainty(SINGULARITY_THRESHOLDS, undefined, NOW)
     ).toBeGreaterThan(0);
@@ -299,12 +322,12 @@ describe("index uncertainty", () => {
   it("narrows when metrics are served by automated sources", () => {
     const today = NOW.toISOString().slice(0, 10);
     const auto = (verifiedAt: string) => ({ verifiedAt, automated: true });
-    const withoutAutomation = calculateSRIUncertainty(
+    const withoutAutomation = dataUncertainty(
       SINGULARITY_THRESHOLDS,
       new Map(),
       NOW
     );
-    const withAutomation = calculateSRIUncertainty(
+    const withAutomation = dataUncertainty(
       SINGULARITY_THRESHOLDS,
       new Map([
         ["swe_bench_verified", auto(today)],
@@ -321,12 +344,12 @@ describe("index uncertainty", () => {
   });
 
   it("widens as the metric set ages", () => {
-    const fresh = calculateSRIUncertainty(
+    const fresh = dataUncertainty(
       SINGULARITY_THRESHOLDS,
       undefined,
       new Date(`${METRICS_AS_OF}T00:00:00Z`)
     );
-    const aged = calculateSRIUncertainty(
+    const aged = dataUncertainty(
       SINGULARITY_THRESHOLDS,
       undefined,
       new Date("2028-01-01T00:00:00Z")
@@ -881,19 +904,13 @@ describe("manual entries vs automated readings", () => {
     );
 
     expect(
-      calculateSRIUncertainty(SINGULARITY_THRESHOLDS, allManual, NOW)
-    ).toBeLessThan(
-      calculateSRIUncertainty(SINGULARITY_THRESHOLDS, new Map(), NOW)
-    );
+      dataUncertainty(SINGULARITY_THRESHOLDS, allManual, NOW)
+    ).toBeLessThan(dataUncertainty(SINGULARITY_THRESHOLDS, new Map(), NOW));
   });
 
   it("trusts an automated reading more than a manual one of the same date", () => {
-    const byHand = calculateSRIUncertainty(SINGULARITY_THRESHOLDS, manual, NOW);
-    const byMachine = calculateSRIUncertainty(
-      SINGULARITY_THRESHOLDS,
-      automated,
-      NOW
-    );
+    const byHand = dataUncertainty(SINGULARITY_THRESHOLDS, manual, NOW);
+    const byMachine = dataUncertainty(SINGULARITY_THRESHOLDS, automated, NOW);
 
     expect(byMachine).toBeLessThan(byHand);
   });

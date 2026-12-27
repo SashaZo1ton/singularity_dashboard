@@ -71,7 +71,7 @@ export function buildJarvisSystemPrompt(
 Singularity Readiness Index: ${sri}% ± ${uncertainty} points
 Metric values last verified: ${METRICS_AS_OF}
 
-How solid this is: of ${mix.measured + mix.reported + mix.estimated} inputs, ${mix.measured} are measured against a public benchmark, ${mix.reported} are figures reported by the organisations involved, and ${mix.estimated} are this project's own estimates. ${Math.round(mix.measuredWeightShare * 100)}% of the index weight rests on measurement. That is where the ± comes from, and it is why single-year predictions are not defensible.
+How solid this is: of ${mix.measured + mix.reported + mix.estimated} inputs, ${mix.measured} are measured against a public benchmark, ${mix.reported} are figures reported by the organisations involved, and ${mix.estimated} are this project's own estimates. ${Math.round(mix.measuredWeightShare * 100)}% of the index weight rests on measurement. The ± combines doubt about the values with how much the result depends on which metrics were chosen, and it is why single-year predictions are not defensible.
 
 ${INDEX_REVISION_NOTE}
 

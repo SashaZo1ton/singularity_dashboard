@@ -94,9 +94,9 @@ export function IndexSummary({
             {config.label.toUpperCase()}
           </span>
           <span className="text-[7px] text-cyan-500/30">│</span>
-          {/* The band, not just the figure: a third of the index rests on this
-              project's own estimates, and a bare number would claim a precision
-              the inputs cannot support. */}
+          {/* The band, not just the figure: the values are uncertain and other
+              metrics would give another result, so a bare number would claim a
+              precision the inputs cannot support. */}
           <span
             className="text-[7px] text-cyan-500/50 tracking-[0.12em] whitespace-nowrap"
             style={{ fontFamily: "Space Grotesk, sans-serif" }}

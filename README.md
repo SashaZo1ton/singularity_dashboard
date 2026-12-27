@@ -138,7 +138,10 @@ one decimal place claimed a precision they cannot support.
 Each metric therefore carries a **provenance** and a confidence that decays from
 its verification date on a provenance-dependent half-life (a leaderboard from six
 months ago is probably superseded; an annual investment total probably is not).
-Those confidences propagate into a ± band on the index, and the band is projected
+Those confidences propagate into a ± band on the index, assuming errors move
+together rather than cancel out. The band also includes how much the index would
+move if other metrics stood for each domain, which is the larger part. It does
+not cover the thresholds, the domain weights or future growth. The band is projected
 through the same logistic curve to give every scenario an earliest and latest
 date rather than a single day.
 
@@ -152,7 +155,8 @@ Two things this deliberately does **not** do:
   three months ago decays like the stale value it is, instead of looking fresh
   forever.
 
-The practical consequence: automating a metric narrows the band. That is the
+The practical consequence: automating a metric narrows the data part of the
+band. That is the
 mechanism by which this dashboard gets more trustworthy over time, and it needs
 no maintenance to happen.
 

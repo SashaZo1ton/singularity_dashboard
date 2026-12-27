@@ -161,7 +161,7 @@ Runs entirely client-side so scenario switching is instant:
 2. `mergeObservedHistory()` splices this deployment's recorded snapshots onto the reconstructed prefix, dropping reconstructed points from the observed era.
 3. `fitLogisticTrend()` fits `SRI(t) = 100/(1 + e^(−k(t − t_mid)))` by least squares on the logit-transformed series, and reports R².
 4. `extrapolateSingularityDateForScenario()` scales k by the scenario multiplier, re-anchors the curve through today's actual SRI, and solves for the scenario's target.
-5. `calculateSRIUncertainty()` turns per-metric confidence into a ± band, which is projected through the same curve to give each scenario an `earliest`/`latest`.
+5. `calculateSRIUncertainty()` turns per-metric confidence and the disagreement between metrics into a ± band, which is projected through the same curve to give each scenario an `earliest`/`latest`.
 6. A wide sanity window guards against a degenerate fit. When it binds, the result is flagged `clamped` rather than silently presented as a projection.
 
 `getSingularityEstimate(scenario, now, inputs)` composes all of the above;
@@ -183,8 +183,10 @@ precision the inputs cannot support.
 metricConfidence()   base by provenance (measured 1.0 / reported 0.75 / estimated 0.45)
                      × 0.5 ^ (age / half-life), floored at 0.1
 metricUncertainty()  (1 − confidence) × 0.2
-combineAsMean()      √(Σσᵢ²)/n            — metrics within a domain
-combineWeighted()    √(Σ(wᵢσᵢ)²)/Σwᵢ      — domains within the index
+combineAsMean()      Σσᵢ/n                — metrics within a domain
+combineWeighted()    Σ(wᵢσᵢ)/Σwᵢ          — domains within the index
+choiceUncertainty()  s/√n of the metric progresses in a domain
+band                 √(data² + choice²), rounded to whole points
 ```
 
 Two properties are deliberate:
