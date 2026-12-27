@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  classifyItem,
   countCategoryMatches,
   detectCategory,
   isNoiseArticle,
@@ -234,4 +235,73 @@ describe("isRelevantToFeedCategory", () => {
       )
     ).toBe(false);
   });
+});
+
+describe("whole-word matching", () => {
+  it.each([
+    "How language models influence scientific conflict",
+    "Inflation and the cost of training frontier models",
+    "Old-fashioned optimisers still win",
+  ])("does not mistake part of a word for a noise keyword: %s", title => {
+    expect(isNoiseArticle(title, "")).toBe(false);
+  });
+
+  it("still drops real sports and gadget coverage", () => {
+    expect(isNoiseArticle("NFL teams try smart helmets", "")).toBe(true);
+    expect(isNoiseArticle("Galaxy S25 deals", "")).toBe(true);
+    expect(isNoiseArticle("Save $200 today", "")).toBe(true);
+  });
+
+  it("does not see domains inside unrelated words", () => {
+    const text = "Significant literature on artificial intelligence imaging";
+    expect(countCategoryMatches(text, "fusion")).toBe(0);
+    expect(countCategoryMatches(text, "compute")).toBe(0);
+    expect(countCategoryMatches(text, "ai")).toBe(1);
+  });
+
+  it("accepts plurals, versions and hyphenated forms", () => {
+    expect(countCategoryMatches("GPUs", "compute")).toBe(1);
+    expect(countCategoryMatches("GPT4 and LLM-based tools", "ai")).toBe(2);
+    expect(countCategoryMatches("ChatGPT", "ai")).toBe(1);
+  });
+});
+
+describe("classifyItem — only index topics reach the feed", () => {
+  it.each([
+    [
+      "ieee_spectrum",
+      "general",
+      "IEEE Commemorates 150 Years of the Telephone",
+    ],
+    [
+      "ars_technica_science",
+      "general",
+      "Hundreds of papers include random data",
+    ],
+    ["eetimes", "compute", "What Do You Want to Build This Holiday?"],
+    ["world_nuclear_news", "fusion", "Installation of Bailong 2 containment"],
+    ["world_nuclear_news", "fusion", "Argentina seeks SMR developers"],
+    ["techcrunch", "ai", "Are we in the middle of the next crypto war?"],
+  ] as const)("drops from %s (%s): %s", (source, category, title) => {
+    expect(classifyItem(source, category, title, "")).toBeNull();
+  });
+
+  it.each([
+    ["phys_org", "fusion", "Tokamak edge transition explained", "fusion"],
+    ["world_nuclear_news", "fusion", "AI speeds up plant design", "ai"],
+    [
+      "ars_technica_science",
+      "general",
+      "A robot that folds laundry",
+      "robotics",
+    ],
+    ["techcrunch", "ai", "Nvidia ships a new GPU", "compute"],
+    ["phys_org", "quantum", "Quantum bottleneck breaks open", "quantum"],
+    ["openai", "ai", "Animating worlds", "ai"],
+  ] as const)(
+    "files from %s (%s): %s as %s",
+    (source, feed, title, expected) => {
+      expect(classifyItem(source, feed, title, "")).toBe(expected);
+    }
+  );
 });

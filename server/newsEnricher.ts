@@ -1,6 +1,6 @@
 import { getDb } from "./db";
 import { newsArticles } from "../drizzle/schema";
-import { eq } from "drizzle-orm";
+import { and, desc, eq, gte } from "drizzle-orm";
 import { invokeLLM } from "./_core/llm";
 import { canonicalSourceId, getSourceTier } from "@shared/newsSources";
 import type { NewsCategory } from "@shared/categories";
@@ -51,6 +51,8 @@ For each article, return a JSON array with objects containing:
 - relevanceScore: integer 0-100 (how relevant this article is to singularity/technological acceleration topics — 0=irrelevant, 50=somewhat relevant, 100=directly about breakthrough)
 - aiSummary: one concise sentence (max 120 chars) summarizing the key finding or news
 - category: one of "ai", "quantum", "robotics", "fusion", "compute", "cybersecurity", "general"
+
+Use "fusion" only for nuclear fusion. Conventional nuclear power (fission, SMRs, plant operations) is "general".
 
 Be strict with relevanceScore: only score 80+ for genuine breakthroughs or major milestones. Most articles should score 30-70.`,
         },
@@ -133,8 +135,15 @@ Be strict with relevanceScore: only score 80+ for genuine breakthroughs or major
   return results;
 }
 
+/** The feed never shows anything older, so scoring it would waste LLM budget. */
+const ENRICH_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** Consecutive failed LLM calls after which a run gives up until the next one. */
+const MAX_FAILED_BATCHES = 2;
+
 /**
- * Enrich unenriched articles with LLM classification
+ * Enrich unenriched articles with LLM classification, newest first.
+ * An article the LLM did not answer for stays queued for the next run.
  * Processes in batches of 5 to avoid token limits
  * @param limit Max articles to enrich per run (default 20)
  */
@@ -156,8 +165,13 @@ export async function enrichNewArticles(
       source: newsArticles.source,
     })
     .from(newsArticles)
-    .where(eq(newsArticles.llmEnriched, false))
-    .orderBy(newsArticles.createdAt)
+    .where(
+      and(
+        eq(newsArticles.llmEnriched, false),
+        gte(newsArticles.publishedAt, new Date(Date.now() - ENRICH_MAX_AGE_MS))
+      )
+    )
+    .orderBy(desc(newsArticles.publishedAt), desc(newsArticles.id))
     .limit(limit);
 
   if (unenriched.length === 0) {
@@ -169,23 +183,35 @@ export async function enrichNewArticles(
 
   let enriched = 0;
   let errors = 0;
+  let failedBatches = 0;
   const BATCH_SIZE = 5;
 
   for (let i = 0; i < unenriched.length; i += BATCH_SIZE) {
     const batch = unenriched.slice(i, i + BATCH_SIZE);
     const results = await enrichBatch(batch);
 
+    failedBatches = results.size === 0 ? failedBatches + 1 : 0;
+    if (failedBatches >= MAX_FAILED_BATCHES) {
+      errors += batch.length;
+      console.error("[NewsEnricher] LLM keeps failing, stopping this run");
+      break;
+    }
+
     for (const article of batch) {
       const result = results.get(article.id);
+      if (!result) {
+        errors++;
+        continue;
+      }
       const tier = getSourceTier(canonicalSourceId(article.source));
 
       try {
         await db
           .update(newsArticles)
           .set({
-            relevanceScore: result?.relevanceScore ?? 50,
-            aiSummary: result?.aiSummary ?? null,
-            category: result?.category ?? "general",
+            relevanceScore: result.relevanceScore,
+            aiSummary: result.aiSummary || null,
+            category: result.category,
             sourceTier: tier,
             llmEnriched: true,
           })

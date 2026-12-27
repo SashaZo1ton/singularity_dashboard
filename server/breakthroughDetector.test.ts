@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   calculateBreakthroughScore,
   getBreakthroughKeywords,
+  isRecentEnoughToAlert,
 } from "./breakthroughDetector";
 
 // Mock the database module
@@ -198,5 +199,37 @@ describe("Breakthrough Detector", () => {
       );
       expect(["medium", "high"]).toContain(mediumResult.severity);
     });
+  });
+});
+
+describe("breakthrough false alarms", () => {
+  it("ignores text the publisher adds to every item", () => {
+    const { score } = calculateBreakthroughScore(
+      "Marginals before conditionals",
+      "arXiv:2603.12378v1 Announce Type: new \nAbstract: We study order.",
+      "ai"
+    );
+    expect(score).toBe(0);
+    expect(
+      calculateBreakthroughScore(
+        "Quarterly results",
+        "Sales grew.\nThe post Quarterly results appeared first on EE Times.",
+        "compute"
+      ).score
+    ).toBe(0);
+  });
+
+  it("does not find keywords inside other words", () => {
+    expect(
+      calculateBreakthroughScore("Imaging news from recordings", null, "ai")
+        .matchedKeywords
+    ).toEqual([]);
+  });
+
+  it("alerts only about articles from the last week", () => {
+    const now = new Date("2026-12-27T00:00:00Z");
+    expect(isRecentEnoughToAlert(new Date("2026-12-22"), now)).toBe(true);
+    expect(isRecentEnoughToAlert(new Date("2026-03-15"), now)).toBe(false);
+    expect(isRecentEnoughToAlert(null, now)).toBe(false);
   });
 });

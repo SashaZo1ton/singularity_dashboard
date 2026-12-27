@@ -43,6 +43,7 @@ vi.mock("./db", () => ({
 // Import after mocks
 import {
   runDailyUpdate,
+  runQuickRefresh,
   startAutoRefresh,
   stopAutoRefresh,
   getAutoRefreshStatus,
@@ -182,6 +183,20 @@ describe("dailyUpdate", () => {
     it("should return stats with source breakdown", async () => {
       const result = await runDailyUpdate(false);
       expect(result.stats.bySource).toHaveLength(3);
+    });
+  });
+
+  describe("runQuickRefresh", () => {
+    it("joins a run already in progress, then allows the next one", async () => {
+      const [first, second] = await Promise.all([
+        runQuickRefresh(),
+        runQuickRefresh(),
+      ]);
+      expect(second).toBe(first);
+      expect(fetchAllNews).toHaveBeenCalledOnce();
+
+      await runQuickRefresh();
+      expect(fetchAllNews).toHaveBeenCalledTimes(2);
     });
   });
 

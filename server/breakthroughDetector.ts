@@ -8,6 +8,8 @@ import {
 import { eq, desc, and, gte, sql } from "drizzle-orm";
 import { notifyOwner } from "./_core/notification";
 import type { AlertSeverity, NewsCategory } from "@shared/categories";
+import { matchKeywords } from "./keywords";
+import { stripFeedBoilerplate } from "./rssParser";
 
 // Breakthrough detection keywords with weights
 const BREAKTHROUGH_KEYWORDS = {
@@ -132,43 +134,36 @@ export function calculateBreakthroughScore(
   matchedKeywords: string[];
   severity: AlertSeverity;
 } {
-  const text = `${title} ${summary || ""}`.toLowerCase();
+  // Stored rows may predate the parser stripping this text itself.
+  const text = `${title} ${stripFeedBoilerplate(summary ?? "")}`;
   let score = 0;
   const matchedKeywords: string[] = [];
 
   // Check high impact keywords (30 points each)
-  for (const keyword of BREAKTHROUGH_KEYWORDS.high) {
-    if (text.includes(keyword.toLowerCase())) {
-      score += 30;
-      matchedKeywords.push(keyword);
-    }
+  for (const keyword of matchKeywords(text, BREAKTHROUGH_KEYWORDS.high)) {
+    score += 30;
+    matchedKeywords.push(keyword);
   }
 
   // Check medium impact keywords (20 points each)
-  for (const keyword of BREAKTHROUGH_KEYWORDS.medium) {
-    if (text.includes(keyword.toLowerCase())) {
-      score += 20;
-      matchedKeywords.push(keyword);
-    }
+  for (const keyword of matchKeywords(text, BREAKTHROUGH_KEYWORDS.medium)) {
+    score += 20;
+    matchedKeywords.push(keyword);
   }
 
   // Check low impact keywords (10 points each)
-  for (const keyword of BREAKTHROUGH_KEYWORDS.low) {
-    if (text.includes(keyword.toLowerCase())) {
-      score += 10;
-      matchedKeywords.push(keyword);
-    }
+  for (const keyword of matchKeywords(text, BREAKTHROUGH_KEYWORDS.low)) {
+    score += 10;
+    matchedKeywords.push(keyword);
   }
 
   // Check category-specific keywords (25 points each)
   const categoryKeywords =
     BREAKTHROUGH_KEYWORDS[category as keyof typeof BREAKTHROUGH_KEYWORDS];
   if (categoryKeywords && Array.isArray(categoryKeywords)) {
-    for (const keyword of categoryKeywords) {
-      if (text.includes(keyword.toLowerCase())) {
-        score += 25;
-        matchedKeywords.push(`[${category}] ${keyword}`);
-      }
+    for (const keyword of matchKeywords(text, categoryKeywords)) {
+      score += 25;
+      matchedKeywords.push(`[${category}] ${keyword}`);
     }
   }
 
@@ -236,14 +231,31 @@ export function analyzeArticle(article: {
 const SCAN_BATCH_SIZE = 100;
 
 /**
+ * Older articles are scored but raise no alert. An alert is stamped with the
+ * scan time, so working through a backlog used to announce months-old stories
+ * as today's breakthroughs.
+ */
+const ALERT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function isRecentEnoughToAlert(
+  publishedAt: Date | null,
+  now: Date = new Date()
+): boolean {
+  return (
+    publishedAt !== null &&
+    now.getTime() - publishedAt.getTime() <= ALERT_MAX_AGE_MS
+  );
+}
+
+/**
  * Score the next batch of unexamined articles.
  *
  * Selection is driven by the `isAnalyzed` flag rather than by
  * `breakthroughScore = 0`. Under the old predicate an article that legitimately
  * scored 0 was written back with score 0 and therefore stayed in the queue
  * permanently; with a large archive the scanner re-processed the same rows on
- * every run and never reached new articles. Ordering by id makes progress
- * deterministic instead of dependent on whatever order the engine returns.
+ * every run and never reached new articles. Newest first, so a backlog can
+ * never keep today's articles waiting.
  */
 export async function scanForBreakthroughs(): Promise<{
   scanned: number;
@@ -260,7 +272,7 @@ export async function scanForBreakthroughs(): Promise<{
     .select()
     .from(newsArticles)
     .where(eq(newsArticles.isAnalyzed, false))
-    .orderBy(newsArticles.id)
+    .orderBy(desc(newsArticles.id))
     .limit(SCAN_BATCH_SIZE);
 
   const alerts: InsertBreakthroughAlert[] = [];
@@ -289,7 +301,7 @@ export async function scanForBreakthroughs(): Promise<{
       continue;
     }
 
-    if (result.alert) {
+    if (result.alert && isRecentEnoughToAlert(article.publishedAt)) {
       try {
         await db.insert(breakthroughAlerts).values(result.alert);
         alerts.push(result.alert);

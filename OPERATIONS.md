@@ -70,6 +70,14 @@ machine-readable primary source exists.
   `server/newsClassifier.test.ts` before extending the noise filter. Avoid broad
   keywords that would suppress legitimate research.
 
+## Hourly collection
+
+The in-process timer runs only while the server does, and Autoscale hosting
+stops an idle site. `POST /api/scheduled/refresh` with
+`Authorization: Bearer <CRON_SECRET>` runs the same refresh and answers when it
+is done. Without `CRON_SECRET` the endpoint returns 503. Reserved hosting keeps
+the timer alive and needs no scheduler.
+
 ## Database and migrations
 
 1. Back up production data before structural changes.
@@ -89,13 +97,13 @@ adapters before moving to a non-Manus host.
 
 ## Incident response
 
-| Symptom                                       | First action                                                                                  |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Feed shows `SYNCING` for more than 30 seconds | Check `/api/trpc/news.list` and server logs; do not restart blindly.                          |
-| Feed shows `OFFLINE`                          | Verify database connectivity and the public read procedure; fallback cards are not live news. |
-| SRI looks inconsistent                        | Confirm all call sites use `shared/sri.ts` and check the latest overlay in `metric_values`.   |
-| Source probe fails                            | Keep it unverified, record the failure and look for a documented endpoint.                    |
-| Notifications are missing                     | Check the owner's alert policy, browser permission and whether the tab is inactive.           |
+| Symptom                                       | First action                                                                                |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Feed shows `SYNCING` for more than 30 seconds | Check `/api/trpc/news.list` and server logs; do not restart blindly.                        |
+| Feed shows `OFFLINE`                          | Verify database connectivity and the public read procedure. The feed shows no sample cards. |
+| SRI looks inconsistent                        | Confirm all call sites use `shared/sri.ts` and check the latest overlay in `metric_values`. |
+| Source probe fails                            | Keep it unverified, record the failure and look for a documented endpoint.                  |
+| Notifications are missing                     | Check the owner's alert policy, browser permission and whether the tab is inactive.         |
 
 ## Pre-publish checklist
 

@@ -11,6 +11,7 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import { startAutoRefresh } from "../dailyUpdate";
+import { registerScheduledRefresh } from "../scheduledRefresh";
 
 const isProduction = process.env.NODE_ENV === "production";
 
@@ -101,6 +102,7 @@ async function startServer() {
   app.use(express.urlencoded({ limit: MAX_BODY_SIZE, extended: true }));
 
   registerOAuthRoutes(app);
+  registerScheduledRefresh(app);
 
   app.use(
     "/api/trpc",

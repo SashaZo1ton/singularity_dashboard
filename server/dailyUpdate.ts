@@ -356,10 +356,24 @@ export function stopAutoRefresh(): void {
   }
 }
 
+type RefreshResult = NonNullable<AutoRefreshStatus["lastResult"]>;
+
+let refreshInFlight: Promise<RefreshResult> | null = null;
+
 /**
- * Quick refresh: fetch news + scan breakthroughs + LLM enrichment (no report)
+ * Quick refresh: fetch news + scan breakthroughs + LLM enrichment (no report).
+ *
+ * A call during a run joins it. A scheduler that wakes the server would
+ * otherwise start a second run beside the one every start performs.
  */
-async function runQuickRefresh(): Promise<void> {
+export function runQuickRefresh(): Promise<RefreshResult> {
+  refreshInFlight ??= performQuickRefresh().finally(() => {
+    refreshInFlight = null;
+  });
+  return refreshInFlight;
+}
+
+async function performQuickRefresh(): Promise<RefreshResult> {
   console.log("[DailyUpdate] Running quick refresh...");
 
   const startedAt = Date.now();
@@ -413,28 +427,27 @@ async function runQuickRefresh(): Promise<void> {
       `[DailyUpdate] Quick refresh: ${newsResult.added} new articles`
     );
 
-    if (newsResult.added > 0) {
-      // LLM enrichment: classify and score new articles
-      try {
-        const enrichResult = await enrichNewArticles(30);
-        console.log(
-          `[DailyUpdate] LLM enrichment: ${enrichResult.enriched} articles enriched`
-        );
-      } catch (enrichError) {
-        console.error(
-          "[DailyUpdate] LLM enrichment error (non-fatal):",
-          enrichError
-        );
-      }
+    // Both steps run even when nothing new arrived: one pass handles a limited
+    // number of articles, so an earlier run may have left some waiting.
+    try {
+      const enrichResult = await enrichNewArticles(30);
+      console.log(
+        `[DailyUpdate] LLM enrichment: ${enrichResult.enriched} articles enriched`
+      );
+    } catch (enrichError) {
+      console.error(
+        "[DailyUpdate] LLM enrichment error (non-fatal):",
+        enrichError
+      );
+    }
 
-      const breakthroughResult = await scanForBreakthroughs();
-      breakthroughsFound = breakthroughResult.breakthroughs;
-      if (breakthroughResult.breakthroughs > 0) {
-        console.log(
-          `[DailyUpdate] Found ${breakthroughResult.breakthroughs} new breakthroughs`
-        );
-        await sendBreakthroughNotifications();
-      }
+    const breakthroughResult = await scanForBreakthroughs();
+    breakthroughsFound = breakthroughResult.breakthroughs;
+    if (breakthroughResult.breakthroughs > 0) {
+      console.log(
+        `[DailyUpdate] Found ${breakthroughResult.breakthroughs} new breakthroughs`
+      );
+      await sendBreakthroughNotifications();
     }
   } catch (newsError) {
     console.error("[DailyUpdate] Quick refresh error:", newsError);
@@ -444,13 +457,15 @@ async function runQuickRefresh(): Promise<void> {
   // Recorded whether or not the run succeeded: an owner needs to distinguish
   // "ran and found nothing" from "has not run since Tuesday".
   lastRefreshAt = new Date();
-  lastRefreshResult = {
+  const result: RefreshResult = {
     articlesAdded,
     metricsUpdated,
     breakthroughsFound,
     durationMs: Date.now() - startedAt,
     error,
   };
+  lastRefreshResult = result;
+  return result;
 }
 
 function describeError(error: unknown): string {
