@@ -92,6 +92,12 @@ describe("isUsableReading", () => {
     expect(isUsableReading("swe_bench_verified", new Date())).toBe(false);
   });
 
+  it("keeps the owner's manual entry for a metric with no live source", () => {
+    const now = new Date("2026-12-28");
+    expect(isUsableReading("autonomy_level", now, "manual")).toBe(true);
+    expect(isUsableReading("swe_bench_verified", now, "manual")).toBe(true);
+  });
+
   it("ignores a reading older than the hand-verified value", () => {
     expect(isUsableReading("arc_agi_2", new Date("2026-12-28"))).toBe(true);
     expect(isUsableReading("arc_agi_2", new Date("2026-06-01"))).toBe(false);

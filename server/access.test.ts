@@ -48,6 +48,17 @@ const OWNER_ONLY: Route[] = [
   // Makes outbound requests to third-party publishers and writes the values
   // that drive the index.
   { path: "metrics.refresh" },
+  // Writes the numbers the whole index is computed from. Anonymous access
+  // here would let anyone move the countdown.
+  {
+    path: "metrics.setValue",
+    input: {
+      metricId: "swe_bench_verified",
+      value: 90,
+      sourceUrl: "https://example.com/leaderboard",
+    },
+  },
+  { path: "metrics.clearValue", input: { metricId: "swe_bench_verified" } },
 ];
 
 /** Must stay reachable without a session — this is a public dashboard. */

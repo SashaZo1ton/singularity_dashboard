@@ -64,6 +64,13 @@
       "when": 1786514182636,
       "tag": "0008_sri_snapshots",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "5",
+      "when": 1798352178437,
+      "tag": "0009_manual_metric_entries",
+      "breakpoints": true
     }
   ]
 }

@@ -11,12 +11,14 @@ import {
   Brain,
   Bot,
   Activity,
+  SlidersHorizontal,
 } from "lucide-react";
 import { BreakthroughToast } from "@/components/BreakthroughToast";
 import { UpdateStatus } from "@/components/UpdateStatus";
 import { IndexSummary } from "@/components/IndexSummary";
 import { useSRIInputs } from "@/hooks/useSRIInputs";
 import { useMountAfterFirstOpen } from "@/hooks/useMountAfterFirstOpen";
+import { trpc } from "@/lib/trpc";
 import {
   oneOf,
   STORAGE_KEYS,
@@ -56,6 +58,9 @@ const VoiceControl = lazy(() =>
 const SRITrendModal = lazy(() =>
   import("@/components/SRITrendModal").then(m => ({ default: m.SRITrendModal }))
 );
+const OwnerPanel = lazy(() =>
+  import("@/components/OwnerPanel").then(m => ({ default: m.OwnerPanel }))
+);
 
 // Tiny fallback for lazy panels
 const PanelSkeleton = () => (
@@ -82,6 +87,7 @@ export default function Home() {
     "ai" | "compute" | "robotics" | "fusion" | null
   >(null);
   const [showTrend, setShowTrend] = useState(false);
+  const [showOwner, setShowOwner] = useState(false);
   const [activeScenario, setActiveScenario] = usePersistentState<ScenarioType>(
     STORAGE_KEYS.scenario,
     "base",
@@ -97,6 +103,16 @@ export default function Home() {
   // Keep each modal's chunk off the critical path until it is first opened.
   const trendMounted = useMountAfterFirstOpen(showTrend);
   const detailMounted = useMountAfterFirstOpen(modalType !== null);
+  const ownerMounted = useMountAfterFirstOpen(showOwner);
+
+  // Owner-only controls. The server enforces the same rule on every mutation
+  // the panel can reach; this query only decides whether to draw the button,
+  // so a visitor never downloads the panel's chunk.
+  const { data: session } = trpc.auth.me.useQuery(undefined, {
+    staleTime: 10 * 60 * 1000,
+    retry: false,
+  });
+  const isOwner = session?.role === "admin";
 
   // The active scenario's projection, including its uncertainty range. Passed
   // to the countdown so the clock and the headline cannot disagree.
@@ -193,6 +209,25 @@ export default function Home() {
             </div>
 
             <UpdateStatus />
+
+            {/* Owner-only. The Settings button that used to sit here did
+                nothing — it had no onClick — and was removed; this is the
+                control it was always implying. */}
+            {isOwner && (
+              <button
+                type="button"
+                onClick={() => {
+                  playClickSound();
+                  setShowOwner(true);
+                }}
+                onMouseEnter={playHoverSound}
+                title="Owner control"
+                aria-label="Owner control"
+                className="p-1.5 border border-cyan-500/25 text-cyan-400/70 hover:border-cyan-400/60 hover:text-cyan-300 hover:bg-cyan-500/5 transition-colors flex-shrink-0"
+              >
+                <SlidersHorizontal size={13} />
+              </button>
+            )}
 
             {/* Volume slider + mute button group */}
             <div className="flex items-center gap-1">
@@ -1133,6 +1168,18 @@ export default function Home() {
             }}
             data={modalType ? SINGULARITY_DATA.details[modalType] : null}
             type={modalType || "ai"}
+          />
+        </Suspense>
+      )}
+
+      {/* Owner panel — only ever mounted for an admin who opens it, so the
+          chunk never reaches a visitor. */}
+      {ownerMounted && (
+        <Suspense fallback={null}>
+          <OwnerPanel
+            open={showOwner}
+            onClose={() => setShowOwner(false)}
+            inputs={inputs}
           />
         </Suspense>
       )}

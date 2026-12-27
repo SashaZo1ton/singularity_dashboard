@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   applyMetricOverlay,
+  buildLiveMetrics,
   calcMetricProgress,
   calculateSRI,
   calculateSRIUncertainty,
@@ -287,18 +288,19 @@ describe("index uncertainty", () => {
 
   it("narrows when metrics are served by automated sources", () => {
     const today = NOW.toISOString().slice(0, 10);
+    const auto = (verifiedAt: string) => ({ verifiedAt, automated: true });
     const withoutAutomation = calculateSRIUncertainty(
       SINGULARITY_THRESHOLDS,
-      new Map<MetricId, string>(),
+      new Map(),
       NOW
     );
     const withAutomation = calculateSRIUncertainty(
       SINGULARITY_THRESHOLDS,
-      new Map<MetricId, string>([
-        ["swe_bench_verified", today],
-        ["arc_agi_2", today],
-        ["gpqa_diamond", today],
-        ["flop_cost", today],
+      new Map([
+        ["swe_bench_verified", auto(today)],
+        ["arc_agi_2", auto(today)],
+        ["gpqa_diamond", auto(today)],
+        ["flop_cost", auto(today)],
       ]),
       NOW
     );
@@ -349,7 +351,9 @@ describe("getProvenanceMix", () => {
     const before = getProvenanceMix();
     const after = getProvenanceMix(
       SINGULARITY_THRESHOLDS,
-      new Map<MetricId, string>([["autonomy_level", "2026-08-11"]])
+      new Map([
+        ["autonomy_level", { verifiedAt: "2026-08-11", automated: true }],
+      ])
     );
 
     expect(after.measured).toBe(before.measured + 1);
@@ -764,5 +768,139 @@ describe("getSingularityEstimate", () => {
     const estimate = getSingularityEstimate("base", NOW);
     expect(estimate.fit.r2).toBeGreaterThan(0.9);
     expect(estimate.fitQuality).not.toBe("low");
+  });
+});
+
+describe("manual entries vs automated readings", () => {
+  const METRIC: MetricId = "autonomy_level"; // declared "estimated"
+  const TODAY = "2026-08-12";
+
+  const manual = new Map([[METRIC, { verifiedAt: TODAY, automated: false }]]);
+  const automated = new Map([[METRIC, { verifiedAt: TODAY, automated: true }]]);
+
+  it("does not let a hand-entered value claim to be measured", () => {
+    // The whole point of the distinction: the owner typing a figure out of a
+    // report has not turned that report into a measurement.
+    const before = getProvenanceMix();
+    const after = getProvenanceMix(SINGULARITY_THRESHOLDS, manual);
+
+    expect(after.measured).toBe(before.measured);
+    expect(after.estimated).toBe(before.estimated);
+    expect(after.measuredWeightShare).toBe(before.measuredWeightShare);
+  });
+
+  it("does let an automated reading count as measured", () => {
+    const before = getProvenanceMix();
+    const after = getProvenanceMix(SINGULARITY_THRESHOLDS, automated);
+
+    expect(after.measured).toBe(before.measured + 1);
+  });
+
+  it("still re-dates a hand-entered value, so its confidence stops decaying", () => {
+    // A metric checked today is worth more than the same metric checked in
+    // March, even when a human did the checking. Asserted per metric: the
+    // index-level figure is rounded to one decimal, which one metric out of
+    // eighteen does not reliably move.
+    const confidenceOf = (live: Parameters<typeof getSRIBreakdown>[1]) =>
+      getSRIBreakdown(SINGULARITY_THRESHOLDS, live, NOW)
+        .flatMap(d => d.metrics)
+        .find(m => m.id === METRIC)!.confidence;
+
+    expect(confidenceOf(manual)).toBeGreaterThan(confidenceOf(new Map()));
+  });
+
+  it("narrows the whole index when every metric is re-checked by hand", () => {
+    const allManual = new Map(
+      SINGULARITY_THRESHOLDS.flatMap(d =>
+        d.metrics.map(
+          m => [m.id, { verifiedAt: TODAY, automated: false }] as const
+        )
+      )
+    );
+
+    expect(
+      calculateSRIUncertainty(SINGULARITY_THRESHOLDS, allManual, NOW)
+    ).toBeLessThan(
+      calculateSRIUncertainty(SINGULARITY_THRESHOLDS, new Map(), NOW)
+    );
+  });
+
+  it("trusts an automated reading more than a manual one of the same date", () => {
+    const byHand = calculateSRIUncertainty(SINGULARITY_THRESHOLDS, manual, NOW);
+    const byMachine = calculateSRIUncertainty(
+      SINGULARITY_THRESHOLDS,
+      automated,
+      NOW
+    );
+
+    expect(byMachine).toBeLessThan(byHand);
+  });
+
+  it("reports the live date in the breakdown, not the compiled-in one", () => {
+    // Showing a stale `verifiedAt` beside a value that was updated today —
+    // while computing confidence from the new date — is the inconsistency
+    // this field used to have.
+    const row = getSRIBreakdown(SINGULARITY_THRESHOLDS, manual, NOW)
+      .flatMap(d => d.metrics)
+      .find(m => m.id === METRIC);
+
+    expect(row?.verifiedAt).toBe(TODAY);
+    expect(row?.manual).toBe(true);
+    expect(row?.automated).toBe(false);
+  });
+
+  it("leaves untouched metrics on their compiled-in date", () => {
+    const rows = getSRIBreakdown(SINGULARITY_THRESHOLDS, manual, NOW).flatMap(
+      d => d.metrics
+    );
+    const other = rows.find(m => m.id !== METRIC);
+
+    expect(other?.verifiedAt).not.toBe(TODAY);
+    expect(other?.manual).toBe(false);
+  });
+});
+
+describe("buildLiveMetrics", () => {
+  it("defaults a row with no entryKind to automated", () => {
+    // Rows written before manual entry existed carry no kind; treating them
+    // as manual would silently downgrade every ingested value.
+    const { live } = buildLiveMetrics([
+      { metricId: "flop_cost", value: 1, fetchedAt: "2026-08-12" },
+    ]);
+
+    expect(live.get("flop_cost")?.automated).toBe(true);
+  });
+
+  it("carries the value through to the overlay", () => {
+    const { overlay } = buildLiveMetrics([
+      { metricId: "flop_cost", value: 42, fetchedAt: "2026-08-12" },
+    ]);
+
+    expect(overlay.get("flop_cost")).toBe(42);
+  });
+
+  it("marks a manual row as not automated", () => {
+    const { live } = buildLiveMetrics([
+      {
+        metricId: "flop_cost",
+        value: 1,
+        fetchedAt: "2026-08-12",
+        entryKind: "manual",
+      },
+    ]);
+
+    expect(live.get("flop_cost")?.automated).toBe(false);
+  });
+
+  it("normalises a Date to an ISO day", () => {
+    const { live } = buildLiveMetrics([
+      {
+        metricId: "flop_cost",
+        value: 1,
+        fetchedAt: new Date("2026-08-12T22:45:00Z"),
+      },
+    ]);
+
+    expect(live.get("flop_cost")?.verifiedAt).toBe("2026-08-12");
   });
 });

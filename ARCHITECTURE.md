@@ -72,22 +72,31 @@ request
       → errorFormatter   redacts internal errors in production
 ```
 
+The client matches that posture. `ErrorBoundary` used to render `error.stack`
+to whoever hit it, undoing on the client what the `errorFormatter` does on the
+server; the trace is now shown only in development and always logged to the
+console. Content-Security-Policy lists no third-party image origin: the only
+one was an invisible CDN background, since removed. The OG image is still
+CDN-hosted, but social crawlers fetch it server-side, outside the policy.
+
 ### Access levels
 
 Declared in `server/procedures.ts`:
 
-| Level                   | Applied to                                            | Why                                                |
-| ----------------------- | ----------------------------------------------------- | -------------------------------------------------- |
-| `publicReadProcedure`   | Feed, stats, alerts, sources, pipeline status         | It is a public dashboard                           |
-| `meteredTextProcedure`  | `jarvis.askText`                                      | Anonymous by design, but each call bills the owner |
-| `meteredVoiceProcedure` | `jarvis.processVoice`                                 | Also uploads caller-supplied binary, so stricter   |
-| `adminProcedure`        | Crawls, enrichment, deletion, settings, notifications | Spends money or mutates shared state               |
+| Level                   | Applied to                                           | Why                                                |
+| ----------------------- | ---------------------------------------------------- | -------------------------------------------------- |
+| `publicReadProcedure`   | Feed, stats, alerts, sources, pipeline status        | It is a public dashboard                           |
+| `meteredTextProcedure`  | `jarvis.askText`                                     | Anonymous by design, but each call bills the owner |
+| `meteredVoiceProcedure` | `jarvis.processVoice`                                | Also uploads caller-supplied binary, so stricter   |
+| `adminProcedure`        | Crawls, enrichment, deletion, settings, metric edits | Spends money or mutates shared state               |
 
 `server/access.test.ts` enumerates the router and fails if a procedure is not classified, so a new route cannot ship public by accident.
 
 ### Rate limiting
 
 `server/rateLimit.ts` is a fixed-window per-IP counter held in process memory. Exact for a single instance; behind N replicas the effective ceiling is N × limit. Redis is the upgrade path if the app is ever scaled out. `trust proxy` must stay configured, or every visitor collapses into one bucket.
+
+`server/rateLimit.test.ts` exercises the limiter itself, not just which routes use it. It was written because `access.test.ts` would have passed unchanged against a limiter that silently stopped counting — and it immediately found one: the first call in a window skipped the budget check, so a limit of `0` returned a remaining allowance of `-1` and admitted the call. No configured budget is `0`, which is the only reason it was unreachable. The check now runs before the bucket is opened.
 
 ## Data flow
 
@@ -183,10 +192,28 @@ Two properties are deliberate:
 - **Confidence does not move the index.** It produces a band around it. An index
   that drifted because a value went stale would be reporting our ignorance as
   though it were change in the world.
-- **A metric served by a verified automated source is dated by its last
-  successful fetch**, not by the compiled-in `verifiedAt` it replaced — hence
-  `AutomatedMetrics` being a `Map<MetricId, isoDate>` rather than a set. A source
-  that broke three months ago decays like the stale value it is.
+- **A live metric is dated by when it was last confirmed**, not by the
+  compiled-in `verifiedAt` it replaced — hence `LiveMetrics` being a
+  `Map<MetricId, { verifiedAt, automated }>` rather than a set. A source that
+  broke three months ago decays like the stale value it is.
+
+`automated` is the second half of that record, and it carries the distinction
+the index's credibility rests on. Both an automated reading and an owner's
+manual entry re-date a metric; only the automated one upgrades its provenance to
+`measured`. Someone copying a figure out of a published report has not turned
+that report into a measurement, and the band stays wider to say so. The
+distinction is stored explicitly as `metric_values.entryKind` rather than
+inferred from the publisher name, and `buildLiveMetrics()` is the single
+function that derives both maps — the server, the JARVIS prompt and the client
+all call it, so none of them can disagree about what counts as measured.
+
+### The owner panel
+
+Seventeen owner-only mutations existed with no interface; `client/src/components/OwnerPanel.tsx` is their home. It is lazy-loaded behind `useMountAfterFirstOpen` and its button only renders when `auth.me` reports the admin role, so a visitor never downloads it.
+
+The part that matters is `metrics.setValue`. Before it, the index could not be updated by anyone: automated ingestion refuses a source until it has been probed against a live endpoint, no endpoint is currently reachable, and nothing else wrote to the overlay — so every figure was frozen on the date it was last hand-edited into `shared/sri.ts`. Manual entries are bounded by each metric's own `plausibleMin`/`plausibleMax`, require a source URL, and are stored as `manual`.
+
+The role check in the client is cosmetic. Every mutation the panel can reach goes through `adminProcedure`, verified by forcing the client gate open and watching the server return `FORBIDDEN` anyway.
 
 ### Recorded history
 
@@ -236,7 +263,7 @@ The system prompt is **generated per request** from the live index rather than w
 Seven tables (`drizzle/schema.ts`):
 
 - **`users`** — OAuth identity and role. `OWNER_OPEN_ID` is promoted to `admin` on login.
-- **`metric_values`** — current automated value per index metric, with provenance.
+- **`metric_values`** — current live value per index metric, with provenance. `entryKind` separates an automated reading from an owner's manual entry; only the former counts as measured.
 - **`metric_readings`** — append-only log of every ingestion attempt and why it was rejected.
 - **`sri_snapshots`** — one row per day: the index, its uncertainty band, the measured weight share and how many metrics were automated at the time. Unique on `observedOn`, so a re-run overwrites rather than skewing the fit.
 - **`news_articles`** — articles with enrichment and analysis state. Indexed on `isAnalyzed`, `publishedAt`, `(category, publishedAt)` and `llmEnriched`, matching the four hot query paths.
@@ -247,7 +274,7 @@ Seven tables (`drizzle/schema.ts`):
 
 ## Testing
 
-433 tests, all hermetic — no network, no database, no API keys. `vitest.setup.ts` injects fake credentials and removes `DATABASE_URL` so the data layer takes its documented degraded path.
+485 tests, all hermetic — no network, no database, no API keys. `vitest.setup.ts` injects fake credentials and removes `DATABASE_URL` so the data layer takes its documented degraded path.
 
 | Area                 | Covered                                                               |
 | -------------------- | --------------------------------------------------------------------- |
@@ -259,6 +286,8 @@ Seven tables (`drizzle/schema.ts`):
 | `rssParser`          | RSS and Atom fixtures, CDATA, entities, malformed input, item caps    |
 | `newsClassifier`     | Noise filter, category detection, feed-category override rules        |
 | `access`             | Every route's access level, plus a coverage check against the router  |
+| `rateLimit`          | Budget enforcement, window reset, bucket isolation, the sweep         |
+| `routers/metrics`    | The manual-entry guard, and who may call it at all                    |
 | `jarvis`             | Model routing, validation, provider failure, rate limiting            |
 | `dailyUpdate`        | Pipeline orchestration and error tolerance                            |
 

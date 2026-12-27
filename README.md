@@ -26,13 +26,13 @@ Key features:
 | Voice    | Whisper (transcription), Web Speech API (synthesis) |
 | Storage  | Manus Forge storage proxy                           |
 | Bundler  | Vite 7                                              |
-| Testing  | Vitest (433 tests)                                  |
+| Testing  | Vitest (485 tests)                                  |
 
 ## Project structure
 
 ```
 ├── client/src/
-│   ├── components/       # HUD panels, news feed, countdown, voice control
+│   ├── components/       # HUD panels, news feed, countdown, voice, owner panel
 │   ├── hooks/            # useAudioEngine, useSession, useVoiceRecorder, useWakeWord
 │   ├── contexts/         # ThemeContext
 │   ├── lib/              # data.ts (presentation), trpc client, utils
@@ -208,7 +208,7 @@ The news feed also tracks a **Cybersecurity** category. It is reported but delib
 
 ## Load speed
 
-The first paint costs **170 kB gzipped** across nine requests. What is _not_ in
+The first paint costs **158 kB gzipped** across seven requests. What is _not_ in
 that number is the point:
 
 | Kept off the critical path | gzip    | Loaded when                     |
@@ -216,8 +216,9 @@ that number is the point:
 | chart.js                   | 57.4 kB | a domain detail modal is opened |
 | framer-motion              | 25.2 kB | either modal is opened          |
 | 404 page                   | 0.8 kB  | an unknown route is visited     |
+| owner panel                | 4.1 kB  | the owner opens it              |
 
-Two rules keep it that way:
+Three rules keep it that way:
 
 1. **Code splitting only defers what is not rendered.** `React.lazy` starts its
    import when the component is _rendered_, not when it becomes visible. Both
@@ -229,6 +230,13 @@ Two rules keep it that way:
    `toast()` ever reached and a `<TooltipProvider>` wrapping no `<Tooltip>` cost
    every visitor sonner, next-themes and `@radix-ui/react-tooltip`. If a
    provider is mounted in `App.tsx`, something had better use it.
+3. **An invisible pixel still costs a round trip.** The page made three
+   third-party requests that did nothing: a second Google Fonts stylesheet
+   duplicating the first (16 weights across four families, one of them never
+   referenced), and a full-bleed CDN background on `body` sitting behind an
+   opaque full-viewport layer. Both were render-blocking. Neither was visible.
+   Checked by listing what the browser actually requests, not by reading the
+   markup.
 
 Also: static assets are served with a one-year immutable cache, HTML with
 `no-cache`; the Manus preview runtime is dev-only because it inlines ~367 kB

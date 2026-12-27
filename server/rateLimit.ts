@@ -65,6 +65,14 @@ export function consume(
   const existing = buckets.get(bucketKey);
 
   if (!existing || existing.resetAt <= now) {
+    // The budget is checked before the bucket is opened, not only on
+    // subsequent calls. The first call in a window used to be admitted
+    // unconditionally, so a limit of 0 — "this route is closed" — returned a
+    // remaining allowance of -1 and let the call through. No configured budget
+    // is 0 today, which is the only reason that was never reachable; a control
+    // that depends on its configuration never being set to "deny" is not one.
+    if (options.limit < 1) return null;
+
     const bucket = { count: 1, resetAt: now + options.windowMs };
     buckets.set(bucketKey, bucket);
     return { remaining: options.limit - 1, resetAt: bucket.resetAt };
@@ -83,6 +91,17 @@ export function consume(
 export function resetRateLimits() {
   buckets.clear();
   lastSweep = Date.now();
+}
+
+/**
+ * Test seam: how many buckets are currently held.
+ *
+ * Exposed so the sweep can be asserted. The sweep is the only thing stopping
+ * one bucket per distinct IP from accumulating for the life of the process, so
+ * "it still works" needs to be checkable rather than assumed.
+ */
+export function rateLimitBucketCount(): number {
+  return buckets.size;
 }
 
 /**

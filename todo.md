@@ -64,7 +64,8 @@
       closes on its own; nothing to do but let it run.
 - [ ] Refresh the ten metrics marked `no-fresh-data` in
       `shared/metricEvidence.ts` when newer sources appear. The other eight were
-      confirmed on 2026-12-27.
+      confirmed on 2026-12-27. Use the owner panel (stored in the
+      database) or `pnpm metrics:update` (committed to the source file).
 
 ### Product
 
@@ -72,7 +73,9 @@
       repaired; remaining work is polish, not repair
 - [ ] News bookmarking / read-later
 - [ ] Push notifications for breakthrough alerts
-- [ ] Owner panel for managing sources and thresholds
+- [x] Owner panel — metric editing and the pipeline actions, gated on the admin
+      role. Editing a threshold (the target, not the current value) is still
+      source-file only; a target is a definition of the index, not data.
 
 ### Infrastructure
 

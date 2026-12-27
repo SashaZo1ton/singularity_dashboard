@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useEffect, useState } from "react";
 
 type Theme = "light" | "dark";
 
@@ -55,10 +55,14 @@ export function ThemeProvider({
   );
 }
 
-export function useTheme() {
-  const context = useContext(ThemeContext);
-  if (!context) {
-    throw new Error("useTheme must be used within ThemeProvider");
-  }
-  return context;
-}
+/*
+ * There is deliberately no `useTheme` hook any more. Its only consumer was the
+ * shadcn `ui/sonner.tsx` toaster, deleted when the unused shadcn components
+ * went; the hook outlived it by one commit.
+ *
+ * The provider itself stays. It is called with `switchable={false}`, so all it
+ * does is put a permanent `dark` class on <html> — but the `.dark` block in
+ * index.css still supplies `--border` and `--foreground`, which the base layer
+ * applies to every element. Removing it is a visual change, not a cleanup, so
+ * it is not bundled into one.
+ */
