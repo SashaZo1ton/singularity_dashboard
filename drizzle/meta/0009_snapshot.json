@@ -236,7 +236,13 @@
           "default": "(now())"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "metric_readings_metric_attempted_idx": {
+          "name": "metric_readings_metric_attempted_idx",
+          "columns": ["metricId", "attemptedAt"],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "metric_readings_id": {
