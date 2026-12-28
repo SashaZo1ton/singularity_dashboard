@@ -8,9 +8,9 @@ import { runQuickRefresh } from "./dailyUpdate";
 export const SCHEDULED_REFRESH_PATH = "/api/scheduled/refresh";
 
 /**
- * Only a run that may still be going holds a scheduled one back. A visitor's
- * run is no substitute: Autoscale gives the process no CPU between requests, so
- * it often stops halfway, while the open scheduled request keeps this one alive.
+ * Only a run that may still be going holds a scheduled one back. The timer's
+ * run is no substitute: Autoscale does not support background work, so it may
+ * stop halfway, while the open scheduled request keeps this one alive.
  */
 const SCHEDULED_WINDOW_MS = 5 * 60 * 1000;
 

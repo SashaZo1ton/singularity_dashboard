@@ -120,7 +120,9 @@ describe.skipIf(!databaseUrl)("news pipeline with a database", () => {
     vi.stubGlobal("fetch", async () => {
       throw new Error("The operation was aborted due to timeout");
     });
-    expect((await runQuickRefresh()).error).toBe("No news feed could be read");
+    expect((await runQuickRefresh()).error).toMatch(
+      /^No news feed could be read \((\d+) of \1 failed: The operation was aborted due to timeout\)$/
+    );
 
     serveFeed("A new model");
     expect(await runQuickRefresh()).toMatchObject({

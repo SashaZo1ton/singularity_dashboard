@@ -80,8 +80,8 @@ holds that schedule's id, and refuses every other caller.
 - A refresh is skipped when one started within the last 48 minutes (5 for a
   scheduled call). A failed one, including one that read no feed, may be retried
   at once.
-- Autoscale gives the process no CPU between requests, so runs started by a
-  visit often stop halfway. The schedule is what collects news reliably.
+- Autoscale does not support background work, so a run of the timer may stop
+  halfway. Rely on the schedule.
 - Scoring news uses at most `NEWS_AI_CALLS_PER_DAY` LLM calls per UTC day
   (`server/pipelineState.ts`), one per run. Articles beyond that stay unscored.
 

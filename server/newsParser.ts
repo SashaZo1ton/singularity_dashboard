@@ -23,7 +23,8 @@ const USER_AGENT = "SingularityDashboard/2.0 (Research News Aggregator)";
 async function fetchFeed(
   feedUrl: string,
   sourceId: string,
-  feedCategory: NewsCategory
+  feedCategory: NewsCategory,
+  failures: string[]
 ): Promise<ParsedArticle[]> {
   try {
     const response = await fetch(feedUrl, {
@@ -37,15 +38,15 @@ async function fetchFeed(
 
     if (!response.ok) {
       console.warn(`[NewsParser] ${feedUrl} responded ${response.status}`);
+      failures.push(`HTTP ${response.status}`);
       return [];
     }
 
     return parseRSSXML(await response.text(), sourceId, feedCategory);
   } catch (error) {
-    console.warn(
-      `[NewsParser] ${feedUrl} failed:`,
-      error instanceof Error ? error.message : error
-    );
+    const reason = error instanceof Error ? error.message : String(error);
+    console.warn(`[NewsParser] ${feedUrl} failed:`, reason);
+    failures.push(reason);
     return [];
   }
 }
@@ -72,9 +73,10 @@ export async function fetchAllNews(): Promise<{
     source.feeds.map(feed => ({ source, feed }))
   );
 
+  const failures: string[] = [];
   const results = await Promise.all(
     feedJobs.map(({ source, feed }) =>
-      fetchFeed(feed.url, source.id, feed.category)
+      fetchFeed(feed.url, source.id, feed.category, failures)
     )
   );
 
@@ -89,10 +91,15 @@ export async function fetchAllNews(): Promise<{
       articles.set(article.sourceId, article);
     }
   }
-  // Every feed failing at once is our problem, not theirs: usually the host
-  // paused the process until the requests timed out. Reported as a failure, or
-  // the run would count as a collection and hold back the next one.
-  if (articles.size === 0) throw new Error("No news feed could be read");
+  // Every feed failing at once is our problem, not theirs. Reported as a
+  // failure, with the reasons, or the run would count as a collection and hold
+  // back the next one.
+  if (articles.size === 0) {
+    const reasons = Array.from(new Set(failures)).slice(0, 5).join("; ");
+    throw new Error(
+      `No news feed could be read (${failures.length} of ${feedJobs.length} failed: ${reasons})`
+    );
+  }
 
   // One lookup for the whole run instead of one per article, which took over
   // two minutes and risked the process being stopped halfway.
