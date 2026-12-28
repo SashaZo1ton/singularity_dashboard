@@ -282,7 +282,7 @@ export const NEWS_SOURCES: readonly NewsSource[] = [
         category: "ai",
       },
       {
-        url: "https://techxplore.com/rss-feed/breaking/semiconductors-news/",
+        url: "https://techxplore.com/rss-feed/semiconductors-news/",
         category: "compute",
       },
     ],

@@ -77,8 +77,11 @@ stops an idle site. A Manus website schedule calls `POST /api/scheduled/refresh`
 to run the same refresh. The endpoint returns 503 until `HEARTBEAT_TASK_UID`
 holds that schedule's id, and refuses every other caller.
 
-- A refresh is skipped when one started within the last 48 minutes. A failed one
-  may be retried at once.
+- A refresh is skipped when one started within the last 48 minutes (5 for a
+  scheduled call). A failed one, including one that read no feed, may be retried
+  at once.
+- Autoscale does not support background work, so a run of the timer may stop
+  halfway. Rely on the schedule.
 - Scoring news uses at most `NEWS_AI_CALLS_PER_DAY` LLM calls per UTC day
   (`server/pipelineState.ts`), one per run. Articles beyond that stay unscored.
 

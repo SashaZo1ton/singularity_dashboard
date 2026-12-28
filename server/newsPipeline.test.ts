@@ -35,6 +35,7 @@ import {
 } from "../drizzle/schema";
 import { invokeLLM } from "./_core/llm";
 import { scanForBreakthroughs } from "./breakthroughDetector";
+import { runQuickRefresh } from "./dailyUpdate";
 import { enrichNewArticles } from "./newsEnricher";
 import { fetchAllNews, getNews } from "./newsParser";
 import {
@@ -113,6 +114,24 @@ describe.skipIf(!databaseUrl)("news pipeline with a database", () => {
     expect(stored).toHaveLength(1);
     expect(stored[0].title).toBe("A new model");
     expect(stored[0].llmEnriched).toBe(true);
+  });
+
+  it("lets the next refresh run when no feed could be read", async () => {
+    vi.stubGlobal("fetch", async () => {
+      throw new Error("The operation was aborted due to timeout");
+    });
+    expect((await runQuickRefresh()).error).toMatch(
+      /^No news feed could be read \((\d+) of \1 failed: The operation was aborted due to timeout\)$/
+    );
+
+    serveFeed("A new model");
+    expect(await runQuickRefresh()).toMatchObject({
+      articlesAdded: 1,
+      error: null,
+    });
+    expect(await runQuickRefresh()).toMatchObject({ skipped: true });
+    // A window that has passed runs again, as a scheduled call does.
+    expect((await runQuickRefresh(0)).skipped).toBeUndefined();
   });
 
   it("scores the newest articles first and skips those off the feed", async () => {

@@ -64,6 +64,8 @@ describe("scheduled refresh endpoint", () => {
     );
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(OK);
+    // Well under the 48 minutes for which a visit holds back the timer.
+    expect(vi.mocked(runQuickRefresh).mock.calls[0][0]).toBe(5 * 60 * 1000);
   });
 
   it("stays closed until a schedule id is set", async () => {
