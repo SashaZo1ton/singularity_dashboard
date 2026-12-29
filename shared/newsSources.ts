@@ -137,18 +137,6 @@ export const NEWS_SOURCES: readonly NewsSource[] = [
     ],
   },
   {
-    id: "ieee_robotics",
-    name: "IEEE Spectrum Robotics",
-    tier: 2,
-    onTopic: true,
-    feeds: [
-      {
-        url: "https://spectrum.ieee.org/feeds/topic/robotics.rss",
-        category: "robotics",
-      },
-    ],
-  },
-  {
     id: "arxiv_robotics",
     name: "arXiv cs.RO",
     tier: 2,
@@ -174,48 +162,10 @@ export const NEWS_SOURCES: readonly NewsSource[] = [
 
   // ── Compute ────────────────────────────────────────────────────────────────
   {
-    id: "next_platform",
-    name: "The Next Platform",
-    tier: 2,
-    feeds: [{ url: "https://www.nextplatform.com/feed/", category: "compute" }],
-  },
-  {
     id: "eetimes",
     name: "EE Times",
     tier: 2,
     feeds: [{ url: "https://www.eetimes.com/feed/", category: "compute" }],
-  },
-  {
-    id: "ars_technica_tech",
-    name: "Ars Technica Tech",
-    tier: 3,
-    feeds: [
-      {
-        url: "https://feeds.arstechnica.com/arstechnica/technology-lab",
-        category: "compute",
-      },
-    ],
-  },
-
-  // ── General science ────────────────────────────────────────────────────────
-  {
-    id: "ieee_spectrum",
-    name: "IEEE Spectrum",
-    tier: 2,
-    feeds: [
-      { url: "https://spectrum.ieee.org/feeds/feed.rss", category: "general" },
-    ],
-  },
-  {
-    id: "ars_technica_science",
-    name: "Ars Technica Science",
-    tier: 3,
-    feeds: [
-      {
-        url: "https://feeds.arstechnica.com/arstechnica/science",
-        category: "general",
-      },
-    ],
   },
 
   // ── Cybersecurity ──────────────────────────────────────────────────────────
@@ -247,14 +197,6 @@ export const NEWS_SOURCES: readonly NewsSource[] = [
         url: "https://www.bleepingcomputer.com/feed/",
         category: "cybersecurity",
       },
-    ],
-  },
-  {
-    id: "dark_reading",
-    name: "Dark Reading",
-    tier: 3,
-    feeds: [
-      { url: "https://www.darkreading.com/rss.xml", category: "cybersecurity" },
     ],
   },
   {
@@ -305,8 +247,9 @@ export const NEWS_SOURCES: readonly NewsSource[] = [
 ] as const;
 
 /**
- * No longer collected or listed: their terms forbid commercial use or automated
- * collection. Kept so that saved bookmarks still show a proper name.
+ * No longer collected or listed: they do not allow commercial use or automated
+ * collection without permission. Kept so that saved bookmarks still show a
+ * proper name.
  */
 export const RETIRED_SOURCES: readonly NewsSource[] = [
   { id: "science", name: "Science", tier: 1, feeds: [] },
@@ -316,6 +259,17 @@ export const RETIRED_SOURCES: readonly NewsSource[] = [
   { id: "quantum_insider", name: "The Quantum Insider", tier: 3, feeds: [] },
   { id: "lastweekinai", name: "Last Week in AI", tier: 4, feeds: [] },
   { id: "semianalysis", name: "SemiAnalysis", tier: 2, feeds: [] },
+  { id: "ieee_robotics", name: "IEEE Spectrum Robotics", tier: 2, feeds: [] },
+  { id: "ieee_spectrum", name: "IEEE Spectrum", tier: 2, feeds: [] },
+  { id: "next_platform", name: "The Next Platform", tier: 2, feeds: [] },
+  { id: "ars_technica_tech", name: "Ars Technica Tech", tier: 3, feeds: [] },
+  {
+    id: "ars_technica_science",
+    name: "Ars Technica Science",
+    tier: 3,
+    feeds: [],
+  },
+  { id: "dark_reading", name: "Dark Reading", tier: 3, feeds: [] },
 ];
 
 const BY_ID = new Map(
