@@ -247,7 +247,7 @@ The news feed also tracks a **Cybersecurity** category. It is reported but delib
 
 ## News sources
 
-30 sources across six categories, each carrying a credibility tier (1 = lab announcements and top journals, 4 = unclassified). The registry is `shared/newsSources.ts`; add a source there and the parser, the tier lookup and the UI all pick it up.
+19 sources across six categories, each carrying a credibility tier (1 = lab announcements and top journals, 4 = unclassified). The registry is `shared/newsSources.ts`; add a source there and the parser, the tier lookup and the UI all pick it up.
 
 ## Load speed
 

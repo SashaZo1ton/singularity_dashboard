@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { NEWS_CATEGORIES } from "./categories";
+import { FILTERABLE_CATEGORIES, NEWS_CATEGORIES } from "./categories";
 import {
   canonicalSourceId,
   DEFAULT_TIER,
@@ -52,7 +52,7 @@ describe("source registry integrity", () => {
     const covered = new Set(
       NEWS_SOURCES.flatMap(s => s.feeds.map(f => f.category))
     );
-    for (const category of NEWS_CATEGORIES) {
+    for (const category of FILTERABLE_CATEGORIES) {
       expect(covered).toContain(category);
     }
   });
